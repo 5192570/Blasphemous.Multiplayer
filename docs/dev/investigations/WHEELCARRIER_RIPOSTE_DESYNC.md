@@ -1,5 +1,7 @@
 # WheelCarrier riposte desync — diagnosis
 
+> **Historical.** Original diagnosis; fixes have since landed. Current state and hard rules: [../ENEMY_SYNC.md](../ENEMY_SYNC.md).
+
 Symptom (from the report):
 
 * P2 parries and ripostes the WheelCarrier.

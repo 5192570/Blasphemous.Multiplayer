@@ -1,5 +1,7 @@
 # WheelCarrier: complete call surface and the execution chain
 
+> **Reference.** Line numbers and branch status reflect when it was written. Its call-chain analysis is still the reason behind the hard rules in [../ENEMY_SYNC.md](../ENEMY_SYNC.md#hard-rules).
+
 Source of truth: the shipped assemblies (`Gameplay.GameControllers.Enemies.WheelCarrier*`,
 `Tools.Level`, `Gameplay.GameControllers.Combat`, `Gameplay.GameControllers.AnimationBehaviours.*`).
 Line numbers refer to the decompiled files.

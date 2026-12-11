@@ -8,7 +8,7 @@ Offline (single-player) debug tool for testing ordinary enemies without needing 
 | --- | --- | --- |
 | `fool` | `Fool` / `EV11` | User-validated (both placement forms) |
 | `wheelcarrier` | `WheelCarrier` / `EV10` | User/log-validated, both placement forms |
-| `waxcrawler`, `mudcrawler`, `sewercrawler` | `WaxCrawler` / `EN06`, `MudCrawler` / `EV08`, `SewerCrawler` / `EV12` | Step 2: `-relative center` placement validated after floor search; `-scene` from label coordinates and behaviour checks pending |
+| `waxcrawler`, `mudcrawler`, `sewercrawler` | `WaxCrawler` / `EN06`, `MudCrawler` / `EV08`, `SewerCrawler` / `EV12` | Step 2: user-validated — both placement forms (MudCrawler), all three spawn and behave alike |
 | `spawn catalog` | — | User-validated: 82 loaded prefabs, targets and sync flags correct |
 | `spawn clear` | — | User/log-validated (live, mixed live/dead, authored enemies untouched, HP labels removed) |
 
@@ -100,7 +100,10 @@ Test MudCrawler fully, then quick checks for the other two. The spawner now find
 4. `spawn clear` removes it and the log names it.
 5. `waxcrawler` and `sewercrawler`: spawn, emerge, hit, die, sound.
 6. ✅ `-relative center` lands on the floor; the log showed `floor=GEO_Block (128x32) (5) (layer Floor) 5 below at y=8`.
-7. An authored crawler's label shows `-scene x y`; `spawn mudcrawler -scene x y` with those exact values (decimals included) places one in the same spot, including in the mud.
+7. ✅ `spawn mudcrawler -scene x y` with an authored crawler's label coordinates (floor at y=8.81) spawned correctly.
+8. ✅ `waxcrawler` and `sewercrawler` spawn and behave like `mudcrawler`, as expected from the shared class/graph. Per prefab they differ only in data: damage element (Mud `Contact`, Wax `Fire`, Sewer `Normal`), contact damage (Sewer 8, others 4), Mud's `enemyAttackAreaLayer`, animator controller (visuals) and per-ID stats from the level's `EnemyStatsImporter`.
+
+The report did not itemise death, sounds or named `spawn clear` per crawler, so those are not claimed separately.
 
 ## Limitations
 
@@ -128,8 +131,8 @@ Camera centre and explicit coordinates are only coordinate sources. They can lan
 ## Plan to finish the local spawner
 
 1. **Step 1 — target table, catalog, clear.** Done: catalog, WheelCarrier `-scene` and the main `spawn clear` cases are validated.
-2. **Step 2 — crawler family.** Implemented; awaiting the step 2 checklist.
-3. **Step 3 — optional placement helper** (ground snap), only if bad placement proves annoying.
+2. **Step 2 — crawler family.** Done and user-validated (placement, spawning, shared behaviour).
+3. **Step 3 — placement helper.** Done as part of step 2: floor search for `-relative center` on non-falling targets, and `-scene x y` coordinates on HP labels.
 
 Further non-boss enemies follow the same one-at-a-time pattern; sharing the generic wrapper does not prove a prefab is self-contained. Multiplayer spawning is a separate design task (see [ENEMY_SYNC.md](ENEMY_SYNC.md#future-work-multiplayer-debug-spawning)).
 

@@ -1,3 +1,4 @@
+using Blasphemous.ModdingAPI;
 using Gameplay.GameControllers.Entities;
 using System;
 using System.Collections.Generic;
@@ -45,6 +46,61 @@ internal static class EnemyPrefabCatalog
 
         prefab = null;
         return false;
+    }
+
+    /// <summary>
+    /// Read-only listing of every loaded enemy prefab asset, so new debug targets can be chosen
+    /// from real prefab name/ID pairs. Nothing is instantiated, cached or modified.
+    /// </summary>
+    internal static void Describe(Action<string> write)
+    {
+        var seen = new HashSet<int>();
+        var lines = new List<string>();
+
+        foreach (PreloadReferenceScriptableAsset catalog in Resources.FindObjectsOfTypeAll<PreloadReferenceScriptableAsset>())
+        {
+            if (catalog == null || catalog.enemyPrefabs == null) continue;
+            foreach (GameObject candidate in catalog.enemyPrefabs) AddLine(candidate, "preload", seen, lines);
+        }
+
+        foreach (Enemy enemy in Resources.FindObjectsOfTypeAll<Enemy>())
+        {
+            if (enemy == null) continue;
+            AddLine(enemy.transform.root.gameObject, "loaded", seen, lines);
+        }
+
+        lines.Sort(StringComparer.OrdinalIgnoreCase);
+        string summary = $"Enemy prefab catalog: {lines.Count} loaded prefab(s). Format: prefab | id | type | source | synced | spawnTarget";
+        write(summary);
+        ModLog.Info($"[EnemyPrefabCatalog] {summary}");
+        foreach (string line in lines)
+        {
+            write(line);
+            ModLog.Info($"[EnemyPrefabCatalog] {line}");
+        }
+    }
+
+    private static void AddLine(GameObject prefab, string source, HashSet<int> seen, List<string> lines)
+    {
+        if (prefab == null || !string.IsNullOrEmpty(prefab.scene.name) || !seen.Add(prefab.GetInstanceID())) return;
+
+        foreach (Enemy enemy in prefab.GetComponentsInChildren<Enemy>(true))
+        {
+            if (enemy == null) continue;
+            string target = FindTargetCommand(prefab.name, enemy.Id) ?? "-";
+            bool synced = EnemySyncManager.Supports(enemy);
+            lines.Add($"{prefab.name} | {enemy.Id} | {enemy.GetType().Name} | {source} | {(synced ? "yes" : "no")} | {target}");
+        }
+    }
+
+    private static string FindTargetCommand(string prefabName, string enemyId)
+    {
+        foreach (DebugEnemySpawner.Target target in DebugEnemySpawner.Targets)
+        {
+            if (string.Equals(target.PrefabName, prefabName, StringComparison.Ordinal) &&
+                string.Equals(target.EnemyId, enemyId, StringComparison.Ordinal)) return target.Command;
+        }
+        return null;
     }
 
     private static bool UseCandidate(GameObject candidate, string prefabName, string enemyId, string key, out GameObject prefab)

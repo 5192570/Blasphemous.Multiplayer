@@ -4,6 +4,7 @@ using Framework.Managers;
 using Gameplay.GameControllers.Enemies.Framework.IA;
 using Gameplay.GameControllers.Entities;
 using System;
+using System.Collections.Generic;
 using Tools.Level.Layout;
 using UnityEngine;
 
@@ -14,18 +15,67 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// </summary>
 internal static class DebugEnemySpawner
 {
-    internal static bool TrySpawnFool(Vector3 position, out string message)
+    /// <summary>An explicitly registered debug spawn target: exact prefab name plus enemy ID.</summary>
+    internal sealed class Target
     {
-        return TrySpawn("Fool", "EV11", position, out message);
+        internal readonly string Command;
+        internal readonly string PrefabName;
+        internal readonly string EnemyId;
+
+        internal Target(string command, string prefabName, string enemyId)
+        {
+            Command = command;
+            PrefabName = prefabName;
+            EnemyId = enemyId;
+        }
     }
 
-    internal static bool TrySpawnWheelCarrier(Vector3 position, out string message)
+    /// <summary>
+    /// The only place that decides which enemies can be debug spawned. Add one row per
+    /// target after its exact prefab/ID pair has been confirmed (see <c>spawn catalog</c>)
+    /// and its focused runtime checks have been agreed.
+    /// </summary>
+    internal static readonly Target[] Targets =
     {
-        return TrySpawn("WheelCarrier", "EV10", position, out message);
+        new Target("fool", "Fool", "EV11"),
+        new Target("wheelcarrier", "WheelCarrier", "EV10"),
+    };
+
+    // Instances created by this spawner, so `spawn clear` never touches authored enemies.
+    private static readonly List<GameObject> Spawned = new List<GameObject>();
+
+    internal static bool TrySpawn(Target target, Vector3 position, out string message)
+    {
+        bool spawned = TrySpawn(target.PrefabName, target.EnemyId, position, out message, out GameObject instance);
+        if (spawned)
+        {
+            Spawned.RemoveAll(existing => existing == null);
+            Spawned.Add(instance);
+        }
+        return spawned;
     }
 
-    private static bool TrySpawn(string prefabName, string enemyId, Vector3 position, out string message)
+    /// <summary>
+    /// Destroys every remaining debug instance object, including a lingering corpse. This is a removal, not a kill: no death,
+    /// reward or bestiary events fire. Instances from earlier rooms are already gone.
+    /// </summary>
+    internal static int ClearSpawned()
     {
+        int cleared = 0;
+        foreach (GameObject instance in Spawned)
+        {
+            if (instance == null) continue;
+            UnityEngine.Object.Destroy(instance);
+            cleared++;
+        }
+        Spawned.Clear();
+        ModLog.Info($"[DebugEnemySpawner] Cleared {cleared} debug enemy instance(s).");
+        return cleared;
+    }
+
+    private static bool TrySpawn(string prefabName, string enemyId, Vector3 position, out string message, out GameObject spawned)
+    {
+        spawned = null;
         if (Main.Multiplayer.NetworkManager != null && Main.Multiplayer.NetworkManager.IsConnected)
         {
             message = "Debug enemy spawning is currently single-player only. Disconnect before using spawn.";
@@ -82,6 +132,7 @@ internal static class DebugEnemySpawner
 
             string sceneName = Core.LevelManager.currentLevel == null ? currentLevel.name : Core.LevelManager.currentLevel.LevelName;
             message = $"Spawned debug {prefabName} at {enemy.transform.position} in {sceneName}.";
+            spawned = instance;
             ModLog.Info($"[DebugEnemySpawner] {message} prefabInstance={prefab.GetInstanceID()}, enemyInstance={enemy.GetInstanceID()}, enemyType={enemyType.Name}, audioCatalogs={audioCatalogs}");
             return true;
         }

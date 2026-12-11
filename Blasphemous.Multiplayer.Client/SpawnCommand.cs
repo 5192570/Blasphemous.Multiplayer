@@ -13,31 +13,40 @@ namespace Blasphemous.Multiplayer.Client;
 /// </summary>
 public sealed class SpawnCommand : ModCommand
 {
-    private delegate bool SpawnEnemy(Vector3 position, out string message);
-
     protected override string CommandName => "spawn";
 
     protected override bool AllowUppercase => false;
 
     protected override Dictionary<string, Action<string[]>> AddSubCommands()
     {
-        return new Dictionary<string, Action<string[]>>
+        var commands = new Dictionary<string, Action<string[]>>
         {
             { "help", Help },
             { "probe", Probe },
-            { "fool", Fool },
-            { "wheelcarrier", WheelCarrier },
+            { "catalog", Catalog },
+            { "clear", Clear },
         };
+
+        foreach (DebugEnemySpawner.Target target in DebugEnemySpawner.Targets)
+        {
+            DebugEnemySpawner.Target captured = target;
+            commands.Add(captured.Command, parameters => Spawn(parameters, captured));
+        }
+
+        return commands;
     }
 
     private void Help(string[] parameters)
     {
         if (!ValidateParameterList(parameters, 0)) return;
 
-        Write("spawn fool -relative center: Spawn a debug Fool at the center of the current camera view");
-        Write("spawn fool -scene x y: Spawn a debug Fool at scene/world coordinates");
-        Write("spawn wheelcarrier -relative center: Spawn a debug WheelCarrier at the center of the current camera view");
-        Write("spawn wheelcarrier -scene x y: Spawn a debug WheelCarrier at scene/world coordinates");
+        foreach (DebugEnemySpawner.Target target in DebugEnemySpawner.Targets)
+        {
+            Write($"spawn {target.Command} -relative center: Spawn a debug {target.PrefabName} at the center of the current camera view");
+            Write($"spawn {target.Command} -scene x y: Spawn a debug {target.PrefabName} at scene/world coordinates");
+        }
+        Write("spawn clear: Remove every remaining debug-spawned enemy object in this room (no death or reward events)");
+        Write("spawn catalog: List every loaded enemy prefab with its ID, type and sync/spawn support");
         Write("spawn probe: Inspect loaded enemy prefab sources without spawning or modifying anything");
         Write("Debug enemy spawning is currently single-player only");
     }
@@ -49,18 +58,24 @@ public sealed class SpawnCommand : ModCommand
         EnemyPrefabProbe.Run(Write);
     }
 
-    private void Fool(string[] parameters)
+    private void Catalog(string[] parameters)
     {
-        Spawn(parameters, "fool", DebugEnemySpawner.TrySpawnFool);
+        if (!ValidateParameterList(parameters, 0)) return;
+
+        EnemyPrefabCatalog.Describe(Write);
     }
 
-    private void WheelCarrier(string[] parameters)
+    private void Clear(string[] parameters)
     {
-        Spawn(parameters, "wheelcarrier", DebugEnemySpawner.TrySpawnWheelCarrier);
+        if (!ValidateParameterList(parameters, 0)) return;
+
+        int cleared = DebugEnemySpawner.ClearSpawned();
+        Write(cleared == 0 ? "No debug-spawned enemies remain." : $"Removed {cleared} debug-spawned enemy instance(s).");
     }
 
-    private void Spawn(string[] parameters, string enemyName, SpawnEnemy spawnEnemy)
+    private void Spawn(string[] parameters, DebugEnemySpawner.Target target)
     {
+        string enemyName = target.Command;
         Vector3 position;
 
         if (parameters.Length == 2 && parameters[0] == "-relative" && parameters[1] == "center")
@@ -83,7 +98,7 @@ public sealed class SpawnCommand : ModCommand
             return;
         }
 
-        spawnEnemy(position, out string message);
+        DebugEnemySpawner.TrySpawn(target, position, out string message);
         Write(message);
     }
 

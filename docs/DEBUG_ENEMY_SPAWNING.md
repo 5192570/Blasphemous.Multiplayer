@@ -12,6 +12,8 @@ The commands use the installed game's real prefab and FMOD catalog assets. They 
 | --- | --- |
 | `spawn help` | Lists the available spawn commands. |
 | `spawn probe` | Reports loaded enemy-prefab sources and retained cache references without spawning or modifying anything. |
+| `spawn catalog` | Read-only. Lists every loaded enemy prefab as `prefab \| id \| type \| source \| synced \| spawnTarget`, in the console and the mod log. Use it to choose the next exact prefab/ID pair. |
+| `spawn clear` | Destroys every remaining debug-spawned instance (alive or corpse). It is a removal, not a kill: no death, reward or bestiary events fire. Authored enemies are never touched. |
 | `spawn fool -relative center` | Spawns a Fool at the world position corresponding to the center of the current game camera view. |
 | `spawn fool -scene x y` | Spawns a Fool at explicit scene/world coordinates. Z is set to `0`. |
 | `spawn wheelcarrier -relative center` | Spawns a WheelCarrier at the world position corresponding to the center of the current game camera view. |
@@ -30,6 +32,14 @@ The room's authored Fools were logged at approximately `(-553, 11.8)` and `(-555
 Debug spawning requires an active gameplay scene and refuses to run while connected to a multiplayer server. The existing enemy discovery may still attach the mod's normal HP/sync components to the new entity, but disconnected `EnemySync` resolves to local authority. The debug spawner does not attach or coordinate those components itself.
 
 ## Implementation decisions
+
+### Target table (step 1 of finishing the local spawner — not yet runtime-validated)
+
+`DebugEnemySpawner.Targets` is now the single explicit table of `command → prefab name + enemy ID`. Subcommands and help are generated from it, and `spawn catalog` marks which loaded prefabs are already targets. Adding a target is one row after its pair is confirmed from catalog output; it is still not a mass registration by class.
+
+The spawner tracks only instances it created, for `spawn clear`. Unity `Destroy` removes the entity from `Entity.LivingEntities` in `Entity.OnDestroy`, and the HP label unsubscribes on the same path. Tracked references from earlier rooms are already destroyed and are pruned.
+
+The existing Fool/WheelCarrier spawn path is unchanged apart from routing through the table.
 
 ### Exact prefab selection
 
@@ -110,9 +120,17 @@ Explicit coordinates have the same limitation. Use known safe positions, such as
 ## Files
 
 - `Blasphemous.Multiplayer.Client/SpawnCommand.cs` — console parsing, camera-center conversion, and command help.
-- `Blasphemous.Multiplayer.Client/ProgressSync/EnemyPrefabCatalog.cs` — exact prefab/ID resolution and validated reference cache.
-- `Blasphemous.Multiplayer.Client/ProgressSync/DebugEnemySpawner.cs` — explicit target prefab/ID pairs, offline guard, generic direct lifecycle wrapper, and native audio registration by runtime enemy type.
+- `Blasphemous.Multiplayer.Client/ProgressSync/EnemyPrefabCatalog.cs` — exact prefab/ID resolution, validated reference cache and the read-only `spawn catalog` listing.
+- `Blasphemous.Multiplayer.Client/ProgressSync/DebugEnemySpawner.cs` — explicit target table, debug-instance tracking for `spawn clear`, offline guard, generic direct lifecycle wrapper, and native audio registration by runtime enemy type.
 - `Blasphemous.Multiplayer.Client/ProgressSync/EnemyPrefabProbe.cs` — read-only asset/cache diagnostics.
+
+## Plan to finish the local spawner
+
+1. **Step 1 (this change, awaiting in-game test):** target table, `spawn catalog`, `spawn clear`. Checks: Fool and WheelCarrier still spawn with both placement forms; `spawn catalog` lists ~71 prefabs and marks `fool`/`wheelcarrier`; `spawn clear` removes a live and a dead debug enemy without `ENTITY_DEAD`, and leaves authored enemies alone; a distinct `spawn wheelcarrier -scene x y` run can be recorded.
+2. **Step 2:** from the catalog log, add the crawler family already supported by sync (`WaxCrawler`, `MudCrawler`, `SewerCrawler` — exact IDs still unknown) one at a time. Crawlers wake through their hearing sensor and `Rise()`, so focused checks include emergence/submerge, not only grounding.
+3. **Step 3 (optional):** placement helpers such as a ground snap, only if midair/terrain placement proves annoying in practice.
+
+Multiplayer coordination stays out of scope until the local spawner is considered finished.
 
 ## Next phase
 

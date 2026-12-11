@@ -50,6 +50,40 @@ internal static class DebugEnemySpawner
         new Target("waxcrawler", "WaxCrawler", "EN06", true),
         new Target("mudcrawler", "MudCrawler", "EV08", true),
         new Target("sewercrawler", "SewerCrawler", "EV12", true),
+
+        // Tier 1 bulk pass: ground enemies whose code was scanned for room dependencies (scene
+        // object lookups, spawn points, teleport/trap/awakener objects) and showed none. Spawn-point
+        // configurators only pass optional tuning (dontWalk, float params); defaults apply here.
+        // Each row is untested until its smoke test passes; see DEBUG_ENEMY_SPAWNING.md.
+        new Target("acolyte", "Acolyte", "EN02", true),
+        new Target("acolyteb", "AcolyteVariant_B", "EV02", true),
+        new Target("axeroller", "AxeRoller", "EN201", true),
+        new Target("bellcarrier", "Bell Carrier", "EN03", true),
+        new Target("bishop", "Bishop", "EN14", true),
+        new Target("chimeringer", "ChimeRinger", "EV13", true),
+        new Target("cowardtrapper", "CowardTrapper", "EN29", true),
+        new Target("crosscrawler", "CrossCrawler", "EN13", true),
+        new Target("drownedcorpse", "DrownedCorpse", "EN203", true),
+        new Target("firethrower", "Firethrower", "EN21", true),
+        new Target("flagellant", "Flagellant", "EN01", true),
+        new Target("flagellantb", "FlagellantVariant_B", "EV01", true),
+        new Target("newflagellant", "NewFlagellant", "EN01", true),
+        new Target("headthrower", "HeadThrower", "EN09", true),
+        new Target("headthrowerexploding", "HeadThrower_Exploding", "EN09", true),
+        new Target("jarthrower", "JarThrower", "EN32", true),
+        new Target("jumper", "Jumper", "EN22", true),
+        new Target("jumperb", "JumperVariant", "EV24", true),
+        new Target("legionary", "Legionary", "EN34", true),
+        new Target("menina", "Menina", "EN15", true),
+        new Target("nun", "Nun", "EN12", true),
+        new Target("rangedboomerang", "RangedBoomerang", "EN17", true),
+        new Target("rangedboomerangb", "RangedBoomerang_Var", "EV22", true),
+        new Target("reek", "Reek", "EN08", true),
+        new Target("roller", "Roller", "EN20", true),
+        new Target("runner", "Runner", "EN33", true),
+        new Target("shieldmaiden", "ShieldMaiden", "EN24", true),
+        new Target("viciousdasher", "ViciousDasher", "EN26", true),
+        new Target("walkingtomb", "WalkingTomb_King", "EV21", true),
     };
 
     // How far below the requested point to look for a floor, and how high above it to place the
@@ -184,12 +218,21 @@ internal static class DebugEnemySpawner
             return false;
         }
 
-        // Same layers the enemy's own floor search uses.
-        RaycastHit2D hit = Physics2D.Raycast(position, Vector2.down, FloorSearchDistance, behaviour.BlockLayerMask);
+        // Same layers the enemy's own floor search uses. Many ground enemies leave BlockLayerMask
+        // unset because they find the floor another way; fall back to the Floor layer for those.
+        int mask = behaviour.BlockLayerMask.value;
+        if (mask == 0) mask = LayerMask.GetMask("Floor");
+        if (mask == 0)
+        {
+            floorInfo = "skipped (no floor layer known)";
+            return true;
+        }
+
+        RaycastHit2D hit = Physics2D.Raycast(position, Vector2.down, FloorSearchDistance, mask);
         if (hit.collider == null)
         {
             message = $"No floor found within {FloorSearchDistance:0} units below {position}. Spawn {prefabName} over solid ground.";
-            ModLog.Info($"[DebugEnemySpawner] Floor search failed for {prefabName} at {position}, mask={behaviour.BlockLayerMask.value}");
+            ModLog.Info($"[DebugEnemySpawner] Floor search failed for {prefabName} at {position}, mask={mask}");
             return false;
         }
         if (hit.distance <= 0f)

@@ -9,6 +9,7 @@ Offline (single-player) debug tool for testing ordinary enemies without needing 
 | `fool` | `Fool` / `EV11` | User-validated (both placement forms) |
 | `wheelcarrier` | `WheelCarrier` / `EV10` | User/log-validated, both placement forms |
 | `waxcrawler`, `mudcrawler`, `sewercrawler` | `WaxCrawler` / `EN06`, `MudCrawler` / `EV08`, `SewerCrawler` / `EV12` | Step 2: user-validated — both placement forms (MudCrawler), all three spawn and behave alike |
+| Tier 1 bulk pass (29 targets, see below) | exact pairs in `DebugEnemySpawner.Targets` | Added; awaiting smoke test |
 | `spawn catalog` | — | User-validated: 82 loaded prefabs, targets and sync flags correct |
 | `spawn clear` | — | User/log-validated (live, mixed live/dead, authored enemies untouched, HP labels removed) |
 
@@ -126,7 +127,7 @@ Audio parity: native `AudioLoader` also registers the **first** catalog owned by
 ### General
 
 
-Camera centre and explicit coordinates are only coordinate sources. They can land midair or inside terrain and do not copy an authored spawn point's settings. There is no offset, ground snap or terrain correction; so far gravity has carried enemies to valid ground. Prefer known safe positions and avoid spawning on top of another enemy.
+Explicit coordinates do not copy an authored spawn point's settings (configurator orientation or tuning). Every non-boss enemy prefab uses a **kinematic** Rigidbody2D; whether an enemy settles onto the floor depends on its own code (Fool and WheelCarrier do, crawlers only within 5 units). Targets flagged `SnapToFloor` get the floor search for `-relative center`; it uses the behaviour's `BlockLayerMask`, or the `Floor` layer when that mask is unset (many ground enemies leave it at 0). Prefer known safe positions and avoid spawning on top of another enemy.
 
 ## Plan to finish the local spawner
 
@@ -134,7 +135,31 @@ Camera centre and explicit coordinates are only coordinate sources. They can lan
 2. **Step 2 — crawler family.** Done and user-validated (placement, spawning, shared behaviour).
 3. **Step 3 — placement helper.** Done as part of step 2: floor search for `-relative center` on non-falling targets, and `-scene x y` coordinates on HP labels.
 
-Further non-boss enemies follow the same one-at-a-time pattern; sharing the generic wrapper does not prove a prefab is self-contained. Multiplayer spawning is a separate design task (see [ENEMY_SYNC.md](ENEMY_SYNC.md#future-work-multiplayer-debug-spawning)).
+## Bulk expansion by tier
+
+The prefab export showed that physics does not separate enemies (all are kinematic). What matters is what an enemy needs from the room. Before the bulk pass, each tier 1 class's decompiled namespace was scanned for scene-object lookups (`FindObject(s)OfType`, `GameObject.Find`, spawn points, waypoints/patrol points, teleport points, PlayMaker, flags). Spawn-point configurators were also checked: `EnemySpawnConfigurator` only sets orientation and calls `ReadSpawnerConfig` (`dontWalk`, float params), overridden by `CauldronNun`, `WheelCarrier`, `RangedBoomerang` and `CrossCrawler`. Without it, defaults apply, as already validated for WheelCarrier.
+
+| Tier | Targets | Status |
+| --- | --- | --- |
+| **1. Self-contained ground** | `acolyte`, `acolyteb`, `axeroller`, `bellcarrier`, `bishop`, `chimeringer`, `cowardtrapper`, `crosscrawler`, `drownedcorpse`, `firethrower`, `flagellant`, `flagellantb`, `newflagellant`, `headthrower`, `headthrowerexploding`, `jarthrower`, `jumper`, `jumperb`, `legionary`, `menina`, `nun`, `rangedboomerang`, `rangedboomerangb`, `reek`, `roller`, `runner`, `shieldmaiden`, `viciousdasher`, `walkingtomb` | Added, untested. Scan found no room dependencies; summons/projectiles come from prefab references. |
+| **2. Flyers / floaters** | BellGhost ×2, ChainedAngel ×2, ChasingHead, ExplodingHead, FlyingPortrait, GhostKnight, LanceAngel, PatrollingFlyingEnemy ×2 (+ `_Cannon`) | Not added. Check patrol routes (`FlyingPatrollingEnemySpawnConfigurator`) and skip floor search. |
+| **3. Need room objects** | GoldenCorpse (woken by a scene `GoldenCorpseAwakener`), CauldronNun (uses scene `CauldronTrap`s), MeltedLady / InkLady (needs `MeltedLadyTeleportPoint`s, deactivates without), ReekLeader (needs `ReekSpawnPoint`s), WallEnemy ×6, Swimmers ×2, Stoners, HomingTurret, ShooterProcessioner ×2 | Not added. One at a time after reading setup code. |
+| **4. Excluded** | CollectibleCherubCaptor (progression), Isabel, LionHead, Menina_Prison (scripted Menina variants), Legionary_Special, OldFlagellant (no ID), Demake variants, TrinityMinion, Pontiff husks, bosses | Out of scope. |
+
+`flagellant` and `newflagellant` are two prefabs with the same `EN01` ID and `NewFlagellant` class; both are kept until the smoke test shows whether they differ.
+
+### Tier 1 smoke test
+
+For each target, in a disposable save, offline, on flat ground: `spawn <target> -relative center`.
+
+1. It spawns on the floor (log has `floor=...`), not midair or in a wall.
+2. It notices you, moves and attacks.
+3. It takes damage and dies (`ENTITY_DEAD`), with sound.
+4. No errors or exceptions in the log.
+
+Report per target as pass, or as the first step that failed with its log lines. A failing target is removed or moved to tier 3; it does not block the others.
+
+Sharing the generic wrapper does not prove a prefab is self-contained; that is what the smoke test is for. Multiplayer spawning is a separate design task (see [ENEMY_SYNC.md](ENEMY_SYNC.md#future-work-multiplayer-debug-spawning)).
 
 ## Files
 

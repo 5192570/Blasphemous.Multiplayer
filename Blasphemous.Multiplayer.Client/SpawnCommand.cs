@@ -40,11 +40,11 @@ public sealed class SpawnCommand : ModCommand
     {
         if (!ValidateParameterList(parameters, 0)) return;
 
-        foreach (DebugEnemySpawner.Target target in DebugEnemySpawner.Targets)
-        {
-            Write($"spawn {target.Command} -relative center: Spawn a debug {target.PrefabName} at the center of the current camera view");
-            Write($"spawn {target.Command} -scene x y: Spawn a debug {target.PrefabName} at scene/world coordinates");
-        }
+        Write("spawn <target> -relative center: Spawn at the centre of the camera view (finds the floor below for ground enemies)");
+        Write("spawn <target> -scene x y: Spawn at exact scene/world coordinates (HP labels show authored -scene x y)");
+        var names = new List<string>();
+        foreach (DebugEnemySpawner.Target target in DebugEnemySpawner.Targets) names.Add(target.Command);
+        Write("Targets: " + string.Join(", ", names.ToArray()));
         Write("spawn clear: Remove every remaining debug-spawned enemy object in this room (no death or reward events)");
         Write("spawn catalog: List every loaded enemy prefab with its ID, type and sync/spawn support");
         Write("spawn probe: Inspect loaded enemy prefab sources without spawning or modifying anything");

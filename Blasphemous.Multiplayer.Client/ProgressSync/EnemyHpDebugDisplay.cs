@@ -2,6 +2,7 @@ using System.Globalization;
 using Framework.FrameworkCore;
 using Framework.FrameworkCore.Attributes;
 using Gameplay.GameControllers.Entities;
+using Tools.Level.Layout;
 using UnityEngine;
 
 namespace Blasphemous.Multiplayer.Client.ProgressSync;
@@ -67,6 +68,11 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
     private Life _life;
     private Transform _labelTransform;
     private TextMesh _text;
+    private string _spawnLine;
+
+    // Spawn points looked up once per frame, shared by every label attached in that frame.
+    private static EnemySpawnPoint[] _spawnPoints;
+    private static int _spawnPointsFrame = -1;
 
     internal void Attach(Enemy owner)
     {
@@ -85,6 +91,7 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
         _life.OnChanged += Refresh;
         _owner.OnDeath += Hide;
         _owner.OnDestroyEntity += Hide;
+        _spawnLine = DescribeSpawnPoint(owner);
 
         CreateLabel();
         Refresh();
@@ -131,10 +138,33 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
 
         _text.text = string.Format(
             CultureInfo.InvariantCulture,
-            "{0}: {1:0.##}/{2:0.##}",
+            "{0}: {1:0.##}/{2:0.##}\n{3}",
             internalName,
             _life.Current,
-            _life.Final);
+            _life.Final,
+            _spawnLine);
+    }
+
+    /// <summary>
+    /// The authored spawn point's coordinates, written as `spawn &lt;target&gt; -scene x y` takes them,
+    /// so an authored enemy's spot can be reused for a debug spawn.
+    /// </summary>
+    private static string DescribeSpawnPoint(Enemy owner)
+    {
+        if (_spawnPointsFrame != Time.frameCount || _spawnPoints == null)
+        {
+            _spawnPoints = FindObjectsOfType<EnemySpawnPoint>();
+            _spawnPointsFrame = Time.frameCount;
+        }
+
+        foreach (EnemySpawnPoint point in _spawnPoints)
+        {
+            if (point == null || point.SpawnedEnemy != owner) continue;
+            Vector3 p = point.Position;
+            return string.Format(CultureInfo.InvariantCulture, "-scene {0:0.##} {1:0.##}", p.x, p.y);
+        }
+
+        return owner.gameObject.name.StartsWith("Debug") ? "debug spawn" : "spawn: no authored point";
     }
 
     private void LateUpdate()

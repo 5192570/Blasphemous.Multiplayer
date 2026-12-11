@@ -39,6 +39,12 @@ internal static class DebugEnemySpawner
     {
         new Target("fool", "Fool", "EV11"),
         new Target("wheelcarrier", "WheelCarrier", "EV10"),
+        // Crawler family: one WaxCrawler class, WaxCrawlerBT graph and sensor/attack set; the
+        // variants differ only in animator controller and damage data. Kinematic bodies: they do
+        // not fall, but snap to floor (BlockLayerMask) found within 5 units below on first update.
+        new Target("waxcrawler", "WaxCrawler", "EN06"),
+        new Target("mudcrawler", "MudCrawler", "EV08"),
+        new Target("sewercrawler", "SewerCrawler", "EV12"),
     };
 
     // Instances created by this spawner, so `spawn clear` never touches authored enemies.
@@ -61,15 +67,16 @@ internal static class DebugEnemySpawner
     /// </summary>
     internal static int ClearSpawned()
     {
-        int cleared = 0;
+        var names = new List<string>();
         foreach (GameObject instance in Spawned)
         {
             if (instance == null) continue;
+            names.Add(instance.name);
             UnityEngine.Object.Destroy(instance);
-            cleared++;
         }
         Spawned.Clear();
-        ModLog.Info($"[DebugEnemySpawner] Cleared {cleared} debug enemy instance(s).");
+        int cleared = names.Count;
+        ModLog.Info($"[DebugEnemySpawner] Cleared {cleared} debug enemy instance(s): {(cleared == 0 ? "<none>" : string.Join(", ", names.ToArray()))}");
         return cleared;
     }
 

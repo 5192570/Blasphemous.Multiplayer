@@ -8,8 +8,9 @@ Offline (single-player) debug tool for testing ordinary enemies without needing 
 | --- | --- | --- |
 | `fool` | `Fool` / `EV11` | User-validated (both placement forms) |
 | `wheelcarrier` | `WheelCarrier` / `EV10` | User/log-validated, both placement forms |
+| `waxcrawler`, `mudcrawler`, `sewercrawler` | `WaxCrawler` / `EN06`, `MudCrawler` / `EV08`, `SewerCrawler` / `EV12` | Step 2: added as a family; awaiting in-game test |
 | `spawn catalog` | — | User-validated: 82 loaded prefabs, targets and sync flags correct |
-| `spawn clear` | — | User/log-validated for live and mixed live/dead cases; edge cases 6–8 not explicitly reported |
+| `spawn clear` | — | User/log-validated (live, mixed live/dead, authored enemies untouched, HP labels removed) |
 
 It uses the installed game's real prefabs and FMOD catalogs. It does not bundle extracted assets, load donor scenes or parse `sharedassets*.assets` / `resources.assets`. Spawning refuses to run while connected to a server.
 
@@ -85,18 +86,40 @@ This does not cover multiplayer, every sound, or terrain safety.
 3. ✅ WheelCarrier works at `-scene x y`. (Fool `-relative center` not retested; the path is unchanged.)
 4. ✅ `spawn clear` on one live WheelCarrier (`D01Z02S05`): `Cleared 1`, no `ENTITY_DEAD`, no reward.
 5. ✅ Two WheelCarriers spawned, one executed natively (`ENTITY_DEAD`, AC27/AC41 progress), then `spawn clear` reported `Cleared 1` with no errors. The count implies the executed one's object was already gone, but the log does not name which instance was cleared.
-6. In a room with authored enemies, only debug enemies disappear.
+6. ✅ In `D01Z03S01`, only the debug WheelCarrier was removed; authored enemies stayed.
 7. `spawn clear` with nothing spawned reports none remain; after a room change it reports 0 without errors.
-8. HP labels disappear with cleared enemies; no NullReference errors.
+8. ✅ HP labels disappeared with the cleared enemy; no NullReference errors.
+
+### Step 2 checklist (crawler family)
+
+Test MudCrawler fully, then quick checks for the other two. Spawn on or just above a floor (see "Crawler placement").
+
+1. `spawn mudcrawler -relative center` while standing on flat ground: nothing visible at first (crawlers start hidden), then it emerges as you approach.
+2. It chases, attacks, submerges after losing you, and re-emerges.
+3. It takes damage and dies with `ENTITY_DEAD`; sounds play (emerge, hurt, death).
+4. `spawn clear` removes it and the log names it.
+5. `waxcrawler` and `sewercrawler`: spawn, emerge, hit, die, sound.
+6. Optional: spawn one high in the air and note whether it floats; that confirms the placement limit below.
 
 ## Limitations
+
+### Crawler placement
+
+Crawlers have a **kinematic** Rigidbody2D, so unlike Fool/WheelCarrier they do not fall. On their first update, `WaxCrawler.SetPositionAtStart` raycasts **5 units** down against `BlockLayerMask` and snaps to that floor, which also becomes the `Origin` they return to when submerging. If no floor is within 5 units, or the point is inside terrain, the distance is 0 and the crawler stays where it was placed. Spawn crawlers on, or just above, a floor.
+
+Crawlers also start hidden (sprite off, animator speed 0) and only appear when their sensor wakes them (`Rise()`), which is native behaviour.
+
+Audio parity: native `AudioLoader` also registers the **first** catalog owned by the `WaxCrawler` type for every variant, so debug crawlers get the same catalogs an authored crawler room would.
+
+### General
+
 
 Camera centre and explicit coordinates are only coordinate sources. They can land midair or inside terrain and do not copy an authored spawn point's settings. There is no offset, ground snap or terrain correction; so far gravity has carried enemies to valid ground. Prefer known safe positions and avoid spawning on top of another enemy.
 
 ## Plan to finish the local spawner
 
 1. **Step 1 — target table, catalog, clear.** Done: catalog, WheelCarrier `-scene` and the main `spawn clear` cases are validated.
-2. **Step 2 — crawlers.** Using catalog output, add `WaxCrawler`, `MudCrawler`, `SewerCrawler` one at a time. They wake via hearing sensor and `Rise()`, so checks include emergence and submerging, not just grounding.
+2. **Step 2 — crawler family.** Implemented; awaiting the step 2 checklist.
 3. **Step 3 — optional placement helper** (ground snap), only if bad placement proves annoying.
 
 Further non-boss enemies follow the same one-at-a-time pattern; sharing the generic wrapper does not prove a prefab is self-contained. Multiplayer spawning is a separate design task (see [ENEMY_SYNC.md](ENEMY_SYNC.md#future-work-multiplayer-debug-spawning)).

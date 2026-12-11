@@ -5,6 +5,7 @@ using Gameplay.GameControllers.Enemies.Framework.IA;
 using Gameplay.GameControllers.Entities;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Tools.Level.Layout;
 using UnityEngine;
 
@@ -21,12 +22,15 @@ internal static class DebugEnemySpawner
         internal readonly string Command;
         internal readonly string PrefabName;
         internal readonly string EnemyId;
+        // Place on the floor below the requested point before spawning (for enemies that do not fall).
+        internal readonly bool SnapToFloor;
 
-        internal Target(string command, string prefabName, string enemyId)
+        internal Target(string command, string prefabName, string enemyId, bool snapToFloor = false)
         {
             Command = command;
             PrefabName = prefabName;
             EnemyId = enemyId;
+            SnapToFloor = snapToFloor;
         }
     }
 
@@ -41,18 +45,24 @@ internal static class DebugEnemySpawner
         new Target("wheelcarrier", "WheelCarrier", "EV10"),
         // Crawler family: one WaxCrawler class, WaxCrawlerBT graph and sensor/attack set; the
         // variants differ only in animator controller and damage data. Kinematic bodies: they do
-        // not fall, but snap to floor (BlockLayerMask) found within 5 units below on first update.
-        new Target("waxcrawler", "WaxCrawler", "EN06"),
-        new Target("mudcrawler", "MudCrawler", "EV08"),
-        new Target("sewercrawler", "SewerCrawler", "EV12"),
+        // not fall, and native SetPositionAtStart only searches 5 units down for the floor, so the
+        // spawner finds the floor first (see SnapToFloor).
+        new Target("waxcrawler", "WaxCrawler", "EN06", true),
+        new Target("mudcrawler", "MudCrawler", "EV08", true),
+        new Target("sewercrawler", "SewerCrawler", "EV12", true),
     };
+
+    // How far below the requested point to look for a floor, and how high above it to place the
+    // enemy so the native 5-unit search finds the same floor at once.
+    private const float FloorSearchDistance = 30f;
+    private const float FloorClearance = 0.1f;
 
     // Instances created by this spawner, so `spawn clear` never touches authored enemies.
     private static readonly List<GameObject> Spawned = new List<GameObject>();
 
     internal static bool TrySpawn(Target target, Vector3 position, out string message)
     {
-        bool spawned = TrySpawn(target.PrefabName, target.EnemyId, position, out message, out GameObject instance);
+        bool spawned = TrySpawn(target.PrefabName, target.EnemyId, target.SnapToFloor, position, out message, out GameObject instance);
         if (spawned)
         {
             Spawned.RemoveAll(existing => existing == null);
@@ -80,7 +90,7 @@ internal static class DebugEnemySpawner
         return cleared;
     }
 
-    private static bool TrySpawn(string prefabName, string enemyId, Vector3 position, out string message, out GameObject spawned)
+    private static bool TrySpawn(string prefabName, string enemyId, bool snapToFloor, Vector3 position, out string message, out GameObject spawned)
     {
         spawned = null;
         if (Main.Multiplayer.NetworkManager != null && Main.Multiplayer.NetworkManager.IsConnected)
@@ -116,6 +126,11 @@ internal static class DebugEnemySpawner
             LevelInitializer currentLevel = Core.Logic.CurrentLevelConfig;
             Enemy prefabEnemy = FindEnemy(prefab, enemyId);
             Type enemyType = prefabEnemy.GetType();
+
+            string floorInfo = "not requested";
+            if (snapToFloor && !TrySnapToFloor(prefabEnemy, prefabName, ref position, out floorInfo, out message))
+                return false;
+
             int audioCatalogs = RegisterAudioCatalogs(enemyType);
 
             instance = UnityEngine.Object.Instantiate(prefab, position, Quaternion.identity);
@@ -140,7 +155,7 @@ internal static class DebugEnemySpawner
             string sceneName = Core.LevelManager.currentLevel == null ? currentLevel.name : Core.LevelManager.currentLevel.LevelName;
             message = $"Spawned debug {prefabName} at {enemy.transform.position} in {sceneName}.";
             spawned = instance;
-            ModLog.Info($"[DebugEnemySpawner] {message} prefabInstance={prefab.GetInstanceID()}, enemyInstance={enemy.GetInstanceID()}, enemyType={enemyType.Name}, audioCatalogs={audioCatalogs}");
+            ModLog.Info($"[DebugEnemySpawner] {message} prefabInstance={prefab.GetInstanceID()}, enemyInstance={enemy.GetInstanceID()}, enemyType={enemyType.Name}, audioCatalogs={audioCatalogs}, floor={floorInfo}");
             return true;
         }
         catch (Exception ex)
@@ -150,6 +165,39 @@ internal static class DebugEnemySpawner
             message = $"Failed to spawn the debug {prefabName}. See the mod log for details.";
             return false;
         }
+    }
+
+    private static bool TrySnapToFloor(Enemy prefabEnemy, string prefabName, ref Vector3 position, out string floorInfo, out string message)
+    {
+        floorInfo = null;
+        message = null;
+
+        EnemyBehaviour behaviour = prefabEnemy.GetComponentInChildren<EnemyBehaviour>(true);
+        if (behaviour == null)
+        {
+            message = $"The {prefabName} prefab has no behaviour to read its floor layers from.";
+            return false;
+        }
+
+        // Same layers the enemy's own floor search uses.
+        RaycastHit2D hit = Physics2D.Raycast(position, Vector2.down, FloorSearchDistance, behaviour.BlockLayerMask);
+        if (hit.collider == null)
+        {
+            message = $"No floor found within {FloorSearchDistance:0} units below {position}. Spawn {prefabName} over solid ground.";
+            ModLog.Info($"[DebugEnemySpawner] Floor search failed for {prefabName} at {position}, mask={behaviour.BlockLayerMask.value}");
+            return false;
+        }
+        if (hit.distance <= 0f)
+        {
+            message = $"The point {position} is inside terrain ({hit.collider.name}). Spawn {prefabName} a little higher.";
+            ModLog.Info($"[DebugEnemySpawner] Floor search started inside {hit.collider.name} (layer {LayerMask.LayerToName(hit.collider.gameObject.layer)}) for {prefabName} at {position}");
+            return false;
+        }
+
+        floorInfo = string.Format(CultureInfo.InvariantCulture, "{0} (layer {1}) {2:0.##} below at y={3:0.##}",
+            hit.collider.name, LayerMask.LayerToName(hit.collider.gameObject.layer), hit.distance, hit.point.y);
+        position.y = hit.point.y + FloorClearance;
+        return true;
     }
 
     private static Enemy FindEnemy(GameObject root, string enemyId)

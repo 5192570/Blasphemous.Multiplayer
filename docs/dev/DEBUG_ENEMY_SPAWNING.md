@@ -8,7 +8,7 @@ Offline (single-player) debug tool for testing ordinary enemies without needing 
 | --- | --- | --- |
 | `fool` | `Fool` / `EV11` | User-validated (both placement forms) |
 | `wheelcarrier` | `WheelCarrier` / `EV10` | User/log-validated, both placement forms |
-| `waxcrawler`, `mudcrawler`, `sewercrawler` | `WaxCrawler` / `EN06`, `MudCrawler` / `EV08`, `SewerCrawler` / `EV12` | Step 2: added as a family; awaiting in-game test |
+| `waxcrawler`, `mudcrawler`, `sewercrawler` | `WaxCrawler` / `EN06`, `MudCrawler` / `EV08`, `SewerCrawler` / `EV12` | Step 2: first test floated midair; floor search added, awaiting retest |
 | `spawn catalog` | — | User-validated: 82 loaded prefabs, targets and sync flags correct |
 | `spawn clear` | — | User/log-validated (live, mixed live/dead, authored enemies untouched, HP labels removed) |
 
@@ -92,20 +92,27 @@ This does not cover multiplayer, every sound, or terrain safety.
 
 ### Step 2 checklist (crawler family)
 
-Test MudCrawler fully, then quick checks for the other two. Spawn on or just above a floor (see "Crawler placement").
+Test MudCrawler fully, then quick checks for the other two. The spawner now finds the floor (see "Crawler placement"); the HP labels of authored crawlers show reusable `spawn x y` coordinates.
 
 1. `spawn mudcrawler -relative center` while standing on flat ground: nothing visible at first (crawlers start hidden), then it emerges as you approach.
 2. It chases, attacks, submerges after losing you, and re-emerges.
 3. It takes damage and dies with `ENTITY_DEAD`; sounds play (emerge, hurt, death).
 4. `spawn clear` removes it and the log names it.
 5. `waxcrawler` and `sewercrawler`: spawn, emerge, hit, die, sound.
-6. Optional: spawn one high in the air and note whether it floats; that confirms the placement limit below.
+6. `-relative center` lands on the floor; the log shows `floor=<collider> (layer ...)`. Over a pit or inside a wall it refuses with a message.
+7. An authored crawler's label shows `spawn x y`; `spawn mudcrawler -scene x y` with those values places one in the same spot.
 
 ## Limitations
 
 ### Crawler placement
 
-Crawlers have a **kinematic** Rigidbody2D, so unlike Fool/WheelCarrier they do not fall. On their first update, `WaxCrawler.SetPositionAtStart` raycasts **5 units** down against `BlockLayerMask` and snaps to that floor, which also becomes the `Origin` they return to when submerging. If no floor is within 5 units, or the point is inside terrain, the distance is 0 and the crawler stays where it was placed. Spawn crawlers on, or just above, a floor.
+Crawlers have a **kinematic** Rigidbody2D, so unlike Fool/WheelCarrier they do not fall. On their first update, native `WaxCrawler.SetPositionAtStart` raycasts only **5 units** down against `BlockLayerMask` and snaps to that floor, which also becomes the `Origin` they return to when submerging. If nothing is found, they stay where they were placed. **User-observed:** `-relative center` crawlers floated midair, both on a ledge and in the mud.
+
+Fix (targets with `SnapToFloor`, currently the crawler family): before instantiating, the spawner raycasts up to **30 units** down from the requested point against the prefab's own `BlockLayerMask` and places the enemy 0.1 above the hit, so the native 5-unit search lands on the same floor. No floor → the spawn is refused; a point inside terrain → refused with "spawn a little higher". The spawn log line records the floor collider, its layer and the distance. Native code is not patched.
+
+### Spawn-point coordinates on HP labels
+
+The HP label has a second line: `spawn x y` with the authored spawn point's position (the value used in sync identities), ready for `spawn <target> -scene x y`. Debug instances show `debug spawn`; enemies without a matching authored point show `spawn: no authored point`.
 
 Crawlers also start hidden (sprite off, animator speed 0) and only appear when their sensor wakes them (`Rise()`), which is native behaviour.
 

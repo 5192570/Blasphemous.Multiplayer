@@ -60,9 +60,14 @@ internal static class DebugEnemySpawner
     // Instances created by this spawner, so `spawn clear` never touches authored enemies.
     private static readonly List<GameObject> Spawned = new List<GameObject>();
 
-    internal static bool TrySpawn(Target target, Vector3 position, out string message)
+    /// <param name="findFloor">
+    /// True for approximate placement (camera centre). Explicit coordinates are used exactly, like an
+    /// authored spawn point, so the enemy's own native floor handling decides where it settles.
+    /// </param>
+    internal static bool TrySpawn(Target target, Vector3 position, bool findFloor, out string message)
     {
-        bool spawned = TrySpawn(target.PrefabName, target.EnemyId, target.SnapToFloor, position, out message, out GameObject instance);
+        bool snap = target.SnapToFloor && findFloor;
+        bool spawned = TrySpawn(target.PrefabName, target.EnemyId, snap, position, out message, out GameObject instance);
         if (spawned)
         {
             Spawned.RemoveAll(existing => existing == null);
@@ -127,7 +132,7 @@ internal static class DebugEnemySpawner
             Enemy prefabEnemy = FindEnemy(prefab, enemyId);
             Type enemyType = prefabEnemy.GetType();
 
-            string floorInfo = "not requested";
+            string floorInfo = snapToFloor ? null : "not searched";
             if (snapToFloor && !TrySnapToFloor(prefabEnemy, prefabName, ref position, out floorInfo, out message))
                 return false;
 

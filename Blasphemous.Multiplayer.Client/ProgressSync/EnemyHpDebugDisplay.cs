@@ -146,7 +146,7 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
     }
 
     /// <summary>
-    /// The authored spawn point's coordinates, written as `spawn ... -scene x y` takes them,
+    /// The authored spawn point's coordinates, written as `spawn &lt;target&gt; -scene x y` takes them,
     /// so an authored enemy's spot can be reused for a debug spawn.
     /// </summary>
     private static string DescribeSpawnPoint(Enemy owner)
@@ -161,7 +161,7 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
         {
             if (point == null || point.SpawnedEnemy != owner) continue;
             Vector3 p = point.Position;
-            return string.Format(CultureInfo.InvariantCulture, "spawn {0:0.##} {1:0.##}", p.x, p.y);
+            return string.Format(CultureInfo.InvariantCulture, "-scene {0:0.##} {1:0.##}", p.x, p.y);
         }
 
         return owner.gameObject.name.StartsWith("Debug") ? "debug spawn" : "spawn: no authored point";

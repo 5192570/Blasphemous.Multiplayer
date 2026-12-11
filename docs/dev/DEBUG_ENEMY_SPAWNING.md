@@ -8,7 +8,7 @@ Offline (single-player) debug tool for testing ordinary enemies without needing 
 | --- | --- | --- |
 | `fool` | `Fool` / `EV11` | User-validated (both placement forms) |
 | `wheelcarrier` | `WheelCarrier` / `EV10` | User/log-validated, both placement forms |
-| `waxcrawler`, `mudcrawler`, `sewercrawler` | `WaxCrawler` / `EN06`, `MudCrawler` / `EV08`, `SewerCrawler` / `EV12` | Step 2: first test floated midair; floor search added, awaiting retest |
+| `waxcrawler`, `mudcrawler`, `sewercrawler` | `WaxCrawler` / `EN06`, `MudCrawler` / `EV08`, `SewerCrawler` / `EV12` | Step 2: `-relative center` placement validated after floor search; `-scene` from label coordinates and behaviour checks pending |
 | `spawn catalog` | — | User-validated: 82 loaded prefabs, targets and sync flags correct |
 | `spawn clear` | — | User/log-validated (live, mixed live/dead, authored enemies untouched, HP labels removed) |
 
@@ -99,8 +99,8 @@ Test MudCrawler fully, then quick checks for the other two. The spawner now find
 3. It takes damage and dies with `ENTITY_DEAD`; sounds play (emerge, hurt, death).
 4. `spawn clear` removes it and the log names it.
 5. `waxcrawler` and `sewercrawler`: spawn, emerge, hit, die, sound.
-6. `-relative center` lands on the floor; the log shows `floor=<collider> (layer ...)`. Over a pit or inside a wall it refuses with a message.
-7. An authored crawler's label shows `spawn x y`; `spawn mudcrawler -scene x y` with those values places one in the same spot.
+6. ✅ `-relative center` lands on the floor; the log showed `floor=GEO_Block (128x32) (5) (layer Floor) 5 below at y=8`.
+7. An authored crawler's label shows `-scene x y`; `spawn mudcrawler -scene x y` with those exact values (decimals included) places one in the same spot, including in the mud.
 
 ## Limitations
 
@@ -108,11 +108,13 @@ Test MudCrawler fully, then quick checks for the other two. The spawner now find
 
 Crawlers have a **kinematic** Rigidbody2D, so unlike Fool/WheelCarrier they do not fall. On their first update, native `WaxCrawler.SetPositionAtStart` raycasts only **5 units** down against `BlockLayerMask` and snaps to that floor, which also becomes the `Origin` they return to when submerging. If nothing is found, they stay where they were placed. **User-observed:** `-relative center` crawlers floated midair, both on a ledge and in the mud.
 
-Fix (targets with `SnapToFloor`, currently the crawler family): before instantiating, the spawner raycasts up to **30 units** down from the requested point against the prefab's own `BlockLayerMask` and places the enemy 0.1 above the hit, so the native 5-unit search lands on the same floor. No floor → the spawn is refused; a point inside terrain → refused with "spawn a little higher". The spawn log line records the floor collider, its layer and the distance. Native code is not patched.
+Fix (targets with `SnapToFloor`, currently the crawler family), **for `-relative center` only**: before instantiating, the spawner raycasts up to **30 units** down from the camera centre against the prefab's own `BlockLayerMask` and places the enemy 0.1 above the hit, so the native 5-unit search lands on the same floor. No floor → refused; a point inside terrain → refused with "spawn a little higher". The log line records the floor collider, layer and distance. User-validated in `D01Z01S02`: camera centre 5 units above `GEO_Block` (layer `Floor`), spawned at y=8.1.
+
+`-scene x y` is used **exactly**, like an authored spawn point, with no floor search; the enemy's native floor handling decides where it settles. Reason (user test): authored mud crawlers sit at designer-placed points where no `Floor`-layer collider is below (the mud is not on `BlockLayerMask`), so natively they simply stay at their point. A strict floor search refused those spots, and refused `y` values typed exactly on a floor's top surface. Type the label's coordinates **with decimals**; truncating (e.g. `8` instead of `8.81`) can put the point in the ground.
 
 ### Spawn-point coordinates on HP labels
 
-The HP label has a second line: `spawn x y` with the authored spawn point's position (the value used in sync identities), ready for `spawn <target> -scene x y`. Debug instances show `debug spawn`; enemies without a matching authored point show `spawn: no authored point`.
+The HP label has a second line: `-scene x y` with the authored spawn point's position (the value used in sync identities), ready for `spawn <target> -scene x y`. Debug instances show `debug spawn`; enemies without a matching authored point show `spawn: no authored point`.
 
 Crawlers also start hidden (sprite off, animator speed 0) and only appear when their sensor wakes them (`Rise()`), which is native behaviour.
 

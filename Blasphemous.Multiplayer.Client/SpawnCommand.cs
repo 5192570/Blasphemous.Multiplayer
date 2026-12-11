@@ -77,6 +77,7 @@ public sealed class SpawnCommand : ModCommand
     {
         string enemyName = target.Command;
         Vector3 position;
+        bool findFloor;
 
         if (parameters.Length == 2 && parameters[0] == "-relative" && parameters[1] == "center")
         {
@@ -85,11 +86,13 @@ public sealed class SpawnCommand : ModCommand
                 Write(cameraError);
                 return;
             }
+            findFloor = true;
         }
         else if (parameters.Length == 3 && parameters[0] == "-scene" &&
             TryParseCoordinate(parameters[1], out float x) && TryParseCoordinate(parameters[2], out float y))
         {
             position = new Vector3(x, y, 0f);
+            findFloor = false;
         }
         else
         {
@@ -98,7 +101,7 @@ public sealed class SpawnCommand : ModCommand
             return;
         }
 
-        DebugEnemySpawner.TrySpawn(target, position, out string message);
+        DebugEnemySpawner.TrySpawn(target, position, findFloor, out string message);
         Write(message);
     }
 

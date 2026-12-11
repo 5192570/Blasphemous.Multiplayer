@@ -46,6 +46,7 @@ Output is copied to `C:\Program Files (x86)\Steam\steamapps\common\Blasphemous\M
 ## Tooling and references
 
 - Decompiled game code: [`EKQRCalamity/Assemblies-Unity-Games`](https://github.com/EKQRCalamity/Assemblies-Unity-Games/tree/main/Blasphemous), `Blasphemous/` directory. A sparse, shallow clone of that directory is enough. Verify game API names there before coding.
+- Prefab reference: private repo `5192570/BlasphemousPrefabRef` (text-only AssetRipper export). Read its `ENEMY_INDEX.md` first — prefab, ID, class, behaviour graph, animator and shared building blocks for all 74 entity prefabs — then the YAML for details. Never copy its contents into this public repo.
 - `[SharedDiagMerged]` log entries relay the same events from the peer: deduplicate by session/source sequence and segment by session/epoch before counting. Logs may be trimmed; a missing line is not proof of absence.
 - [`BrandenEK/Blasphemous.DebugMod`](https://github.com/BrandenEK/Blasphemous.DebugMod) offers scene/position display, hitboxes, noclip and free camera (handy for picking spawn coordinates); its multiplayer compatibility is unverified. No original debug room is documented.
 

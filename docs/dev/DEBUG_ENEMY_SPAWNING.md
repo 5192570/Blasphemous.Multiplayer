@@ -7,8 +7,9 @@ Offline (single-player) debug tool for testing ordinary enemies without needing 
 | Target | Prefab / ID | Status |
 | --- | --- | --- |
 | `fool` | `Fool` / `EV11` | User-validated (both placement forms) |
-| `wheelcarrier` | `WheelCarrier` / `EV10` | User/log-validated; `-scene` form not separately confirmed |
-| `spawn catalog`, `spawn clear` | — | Compiles; awaiting in-game test (step 1 below) |
+| `wheelcarrier` | `WheelCarrier` / `EV10` | User/log-validated, both placement forms |
+| `spawn catalog` | — | User-validated: 82 loaded prefabs, targets and sync flags correct |
+| `spawn clear` | — | Compiles; awaiting in-game test (step 1 below) |
 
 It uses the installed game's real prefabs and FMOD catalogs. It does not bundle extracted assets, load donor scenes or parse `sharedassets*.assets` / `resources.assets`. Spawning refuses to run while connected to a server.
 
@@ -67,7 +68,7 @@ Only instances the spawner created are tracked. Unity `Destroy` removes the enti
 | Check | Fool | WheelCarrier |
 | --- | --- | --- |
 | Spawn at camera centre, falls to ground | Yes (`D01Z02S01`, `(-517, 15.3)`) | Yes (`(-524, 15.3)`, grounded at Y≈11) |
-| Spawn at `-scene x y` | Yes | Not separately confirmed |
+| Spawn at `-scene x y` | Yes | Yes |
 | Movement and attacks | Yes | Yes, including parry |
 | Damage and death (`ENTITY_DEAD`) | Yes | Yes, via native execution; achievement flag progressed |
 | Native SFX | Yes, after catalog registration | Catalog registered, no missing-catalog errors |
@@ -77,11 +78,11 @@ Only instances the spawner created are tracked. Unity `Destroy` removes the enti
 
 This does not cover multiplayer, every sound, or terrain safety.
 
-### Step 1 checklist (pending)
+### Step 1 checklist
 
 1. `spawn help` lists both targets plus `clear`, `catalog` and `probe`.
-2. `spawn catalog` lists about 71 prefabs; `Fool | EV11` and `WheelCarrier | EV10` show their targets. Keep the crawler lines.
-3. Fool still works at `-relative center`; WheelCarrier works at `-scene x y`.
+2. ✅ `spawn catalog` listed 82 prefabs (preload plus other loaded assets); `fool`/`wheelcarrier` targets marked; crawlers `WaxCrawler EN06`, `MudCrawler EV08`, `SewerCrawler EV12` match the prefab export.
+3. ✅ WheelCarrier works at `-scene x y`. (Fool `-relative center` not retested; the path is unchanged.)
 4. `spawn clear` after spawning two enemies removes both, with no `ENTITY_DEAD` or reward.
 5. `spawn clear` after killing one removes its corpse, or reports 0.
 6. In a room with authored enemies, only debug enemies disappear.
@@ -94,7 +95,7 @@ Camera centre and explicit coordinates are only coordinate sources. They can lan
 
 ## Plan to finish the local spawner
 
-1. **Step 1 — target table, catalog, clear.** Implemented; awaiting the checklist above.
+1. **Step 1 — target table, catalog, clear.** Implemented. Catalog and WheelCarrier `-scene` confirmed; `spawn clear` checks (4–8) pending.
 2. **Step 2 — crawlers.** Using catalog output, add `WaxCrawler`, `MudCrawler`, `SewerCrawler` one at a time. They wake via hearing sensor and `Rise()`, so checks include emergence and submerging, not just grounding.
 3. **Step 3 — optional placement helper** (ground snap), only if bad placement proves annoying.
 

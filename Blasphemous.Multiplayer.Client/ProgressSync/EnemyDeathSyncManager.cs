@@ -73,7 +73,7 @@ public static class EnemyDeathSyncManager
             return false;
 
         string sceneName = Core.LevelManager.currentLevel == null ? null : Core.LevelManager.currentLevel.LevelName;
-        if (string.IsNullOrEmpty(sceneName) || !TryFindSpawnPoint(sceneName, enemy, out EnemySpawnPoint spawnPoint, out string spawnPointId))
+        if (string.IsNullOrEmpty(sceneName) || !TryResolveIdentity(sceneName, enemy, out string spawnPointId))
             return false;
         if (!SceneAuthorityState.TryGet(sceneName, out string hostName, out long epoch) || string.IsNullOrEmpty(hostName))
             return false;
@@ -237,6 +237,15 @@ public static class EnemyDeathSyncManager
 
         string key = MakeGenerationKey(sceneName, spawnPointId);
         if (GetGeneration(key) != generation) return;
+        if (DebugEnemyRegistry.IsDebugId(spawnPointId))
+        {
+            // Debug instances have no spawn point to create or queue against: apply or drop.
+            if (DebugEnemyRegistry.TryGetEnemy(sceneName, spawnPointId, out Enemy debugEnemy))
+                ApplyDamageReportToEnemy(sceneName, spawnPointId, generation, epoch, sourcePlayerName, hitId, resolvedDamage, impactAudioId, damageType, orientation, debugEnemy);
+            else
+                SharedDiagnosticLogger.Warn($"[EnemyDamageSync] Dropped hit for unknown debug enemy scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, hit={hitId}");
+            return;
+        }
         if (!TryFindSpawnPoint(sceneName, spawnPointId, out EnemySpawnPoint point))
         {
             QueuePendingDamageReport(key, sourcePlayerName, hitId, generation, resolvedDamage, impactAudioId, damageType, epoch, orientation);
@@ -363,7 +372,7 @@ public static class EnemyDeathSyncManager
         sceneName = Core.LevelManager.currentLevel == null ? null : Core.LevelManager.currentLevel.LevelName;
         spawnPointId = null; generation = -1;
         if (!EnemySyncManager.Supports(enemy) || string.IsNullOrEmpty(sceneName) ||
-            !TryFindSpawnPoint(sceneName, enemy, out EnemySpawnPoint point, out spawnPointId)) return false;
+            !TryResolveIdentity(sceneName, enemy, out spawnPointId)) return false;
         generation = GetGeneration(MakeGenerationKey(sceneName, spawnPointId));
         return true;
     }
@@ -373,8 +382,7 @@ public static class EnemyDeathSyncManager
         enemy = null;
         if (Core.LevelManager.currentLevel == null || Core.LevelManager.currentLevel.LevelName != sceneName || generation < 0 ||
             GetGeneration(MakeGenerationKey(sceneName, spawnPointId)) != generation ||
-            !TryFindSpawnPoint(sceneName, spawnPointId, out EnemySpawnPoint point)) return false;
-        enemy = point.SpawnedEnemy;
+            !TryResolveEnemy(sceneName, spawnPointId, out enemy, out EnemySpawnPoint _)) return false;
         return EnemySyncManager.Supports(enemy) && !enemy.Status.Dead;
     }
 
@@ -410,13 +418,12 @@ public static class EnemyDeathSyncManager
         }
         if (!AcceptRevision(sceneName, spawnPointId, generation, epoch, revision, "attack")) return;
 
-        if (!TryFindSpawnPoint(sceneName, spawnPointId, out EnemySpawnPoint point))
+        if (!TryResolveEnemy(sceneName, spawnPointId, out Enemy enemy, out EnemySpawnPoint _))
         {
             SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Rejected attack: spawn point not found or identity ambiguous scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}");
             return;
         }
 
-        Enemy enemy = point.SpawnedEnemy;
         if (enemy == null)
         {
             SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Rejected attack: spawn point has no spawned enemy scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}");
@@ -511,6 +518,7 @@ public static class EnemyDeathSyncManager
         string hostName = null;
         long currentEpoch = -1;
         EnemySpawnPoint point = null;
+        Enemy resolved = null;
         if (string.IsNullOrEmpty(sourcePlayerName) || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(spawnPointId) ||
             generation < 0 || epoch < 0 || observedRevision < 0 || state > 2 || orientation > 1)
             rejection = "invalid report fields";
@@ -524,7 +532,7 @@ public static class EnemyDeathSyncManager
             rejection = "source is host";
         else if (GetGeneration(MakeGenerationKey(sceneName, spawnPointId)) != generation)
             rejection = $"generation mismatch current={GetGeneration(MakeGenerationKey(sceneName, spawnPointId))}";
-        else if (!TryFindSpawnPoint(sceneName, spawnPointId, out point))
+        else if (!TryResolveEnemy(sceneName, spawnPointId, out resolved, out point))
             rejection = "spawn point not found";
 
         if (rejection != null)
@@ -533,11 +541,14 @@ public static class EnemyDeathSyncManager
             return;
         }
 
-        if (point.SpawnedEnemy == null)
-            point.CreateEnemy();
-        if (!(point.SpawnedEnemy is WheelCarrier wheelCarrier))
+        if (resolved == null && point != null)
         {
-            if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierStateDiag] Host report rejected scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, reason=spawned enemy is {point.SpawnedEnemy?.GetType().Name ?? "null"}");
+            point.CreateEnemy();
+            resolved = point.SpawnedEnemy;
+        }
+        if (!(resolved is WheelCarrier wheelCarrier))
+        {
+            if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierStateDiag] Host report rejected scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, reason=spawned enemy is {resolved?.GetType().Name ?? "null"}");
             return;
         }
 
@@ -593,7 +604,7 @@ public static class EnemyDeathSyncManager
     {
         if (EnemyDiagnostics.EnableWheelCarrierExecutionDiagnostics) SharedDiagnosticLogger.Info($"[WheelCarrierExecutionDiag] Report received scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, epoch={epoch}, side={side}, localPlayer={Main.Multiplayer?.PlayerName}, time={Time.realtimeSinceStartup:0.000}");
         string rejection = null;
-        EnemySpawnPoint point = null;
+        Enemy resolved = null;
         if (string.IsNullOrEmpty(sourcePlayerName) || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(spawnPointId) ||
             generation < 0 || epoch < 0 || side > 2)
             rejection = "invalid report fields";
@@ -605,7 +616,7 @@ public static class EnemyDeathSyncManager
             rejection = $"authority epoch mismatch host={hostName}, currentEpoch={currentEpoch}";
         else if (GetGeneration(MakeGenerationKey(sceneName, spawnPointId)) != generation)
             rejection = $"generation mismatch current={GetGeneration(MakeGenerationKey(sceneName, spawnPointId))}";
-        else if (!TryFindSpawnPoint(sceneName, spawnPointId, out point))
+        else if (!TryResolveEnemy(sceneName, spawnPointId, out resolved, out EnemySpawnPoint _))
             rejection = "spawn point not found";
 
         if (rejection != null)
@@ -614,9 +625,9 @@ public static class EnemyDeathSyncManager
             return;
         }
 
-        if (!(point.SpawnedEnemy is WheelCarrier wheelCarrier))
+        if (!(resolved is WheelCarrier wheelCarrier))
         {
-            if (EnemyDiagnostics.EnableWheelCarrierExecutionDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierExecutionDiag] Report rejected scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, reason=spawned enemy is {point.SpawnedEnemy?.GetType().Name ?? "null"}");
+            if (EnemyDiagnostics.EnableWheelCarrierExecutionDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierExecutionDiag] Report rejected scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, reason=spawned enemy is {resolved?.GetType().Name ?? "null"}");
             return;
         }
 
@@ -644,11 +655,10 @@ public static class EnemyDeathSyncManager
         if (!AcceptRevision(sceneName, spawnPointId, generation, epoch, revision, "snapshot")) return;
         pendingEnemyHealth[key] = new PendingEnemyHealth(generation, currentHealth);
 
-        if (!TryFindSpawnPoint(sceneName, spawnPointId, out EnemySpawnPoint point) ||
-            !EnemySyncManager.Supports(point.SpawnedEnemy) || point.SpawnedEnemy.Status.Dead)
+        if (!TryResolveEnemy(sceneName, spawnPointId, out Enemy enemy, out EnemySpawnPoint _) ||
+            !EnemySyncManager.Supports(enemy) || enemy.Status.Dead)
             return;
 
-        Enemy enemy = point.SpawnedEnemy;
         EnemySync sync = enemy.GetComponent<EnemySync>();
         if (sync == null)
         {
@@ -699,6 +709,16 @@ public static class EnemyDeathSyncManager
         // record survives scene changes and is consumed by CreateEnemy before native spawning.
         if (!AcceptRevision(sceneName, spawnPointId, generation, epoch, revision, "death")) return;
         generations[key] = current + 1;
+
+        if (DebugEnemyRegistry.IsDebugId(spawnPointId))
+        {
+            // Debug instances never respawn, so there is nothing to suppress later: apply now or not at all.
+            if (Core.LevelManager.currentLevel != null && Core.LevelManager.currentLevel.LevelName == sceneName &&
+                DebugEnemyRegistry.TryGetEnemy(sceneName, spawnPointId, out Enemy debugEnemy))
+                ApplyNativeRemoteDeath(sceneName, spawnPointId, generation, debugEnemy);
+            SharedDiagnosticLogger.Info($"[EnemyDeathSync] Recorded remote debug-enemy death scene={sceneName}, spawn={spawnPointId}, generation={generation}, epoch={epoch}, revision={revision}");
+            return;
+        }
         pendingRemoteDeaths[key] = generation;
 
         if (Core.LevelManager.currentLevel != null && Core.LevelManager.currentLevel.LevelName == sceneName &&
@@ -810,6 +830,7 @@ public static class EnemyDeathSyncManager
         activeLocalHitContext = null;
         processedHitIds.Clear();
         processedHitOrder.Clear();
+        DebugEnemyRegistry.Clear();
     }
 
     private readonly struct PendingDamageReport
@@ -949,6 +970,28 @@ public static class EnemyDeathSyncManager
             return true;
         }
         return false;
+    }
+
+    /// <summary>Enemy → sync ID: a debug-registry ID, else the authored spawn-point identity.</summary>
+    private static bool TryResolveIdentity(string sceneName, Enemy enemy, out string identity)
+    {
+        if (DebugEnemyRegistry.TryGetId(sceneName, enemy, out identity)) return true;
+        return TryFindSpawnPoint(sceneName, enemy, out EnemySpawnPoint _, out identity);
+    }
+
+    /// <summary>
+    /// Sync ID → enemy. Debug IDs resolve through the registry (point stays null); authored IDs
+    /// through their spawn point, where the enemy may still be null (not spawned yet).
+    /// </summary>
+    private static bool TryResolveEnemy(string sceneName, string identity, out Enemy enemy, out EnemySpawnPoint point)
+    {
+        enemy = null;
+        point = null;
+        if (DebugEnemyRegistry.IsDebugId(identity))
+            return DebugEnemyRegistry.TryGetEnemy(sceneName, identity, out enemy);
+        if (!TryFindSpawnPoint(sceneName, identity, out point)) return false;
+        enemy = point.SpawnedEnemy;
+        return true;
     }
 
     private static bool TryFindSpawnPoint(string sceneName, Enemy enemy, out EnemySpawnPoint match, out string identity)

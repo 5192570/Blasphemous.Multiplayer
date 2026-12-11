@@ -2,7 +2,7 @@
 
 ## Status
 
-Offline (single-player) debug tool for testing ordinary enemies without needing progression-gated rooms.
+Debug tool for testing ordinary enemies without needing progression-gated rooms. Offline it spawns any target; while connected it spawns only synced types, for everyone in the room, via the server ([DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md), untested).
 
 | Target | Prefab / ID | Status |
 | --- | --- | --- |
@@ -159,11 +159,12 @@ For each target, in a disposable save, offline, on flat ground: `spawn <target> 
 
 Report per target as pass, or as the first step that failed with its log lines. A failing target is removed or moved to tier 3; it does not block the others.
 
-Sharing the generic wrapper does not prove a prefab is self-contained; that is what the smoke test is for. Multiplayer spawning is a separate design task (see [ENEMY_SYNC.md](ENEMY_SYNC.md#future-work-multiplayer-debug-spawning)).
+Sharing the generic wrapper does not prove a prefab is self-contained; that is what the smoke test is for. Multiplayer spawning: see [DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md).
 
 ## Files
 
 - `Blasphemous.Multiplayer.Client/SpawnCommand.cs` — console commands, parsing, camera-centre conversion.
-- `ProgressSync/DebugEnemySpawner.cs` — target table, offline guard, lifecycle wrapper, audio registration, debug-instance tracking.
+- `ProgressSync/DebugEnemySpawner.cs` — target table, lifecycle wrapper, audio registration, debug-instance tracking, multiplayer request/apply.
+- `ProgressSync/DebugEnemyRegistry.cs` — server-assigned debug IDs ↔ instances, used by `EnemyDeathSyncManager`.
 - `ProgressSync/EnemyPrefabCatalog.cs` — exact prefab resolution, cache, `spawn catalog` listing.
 - `ProgressSync/EnemyPrefabProbe.cs` — read-only `spawn probe` diagnostics.

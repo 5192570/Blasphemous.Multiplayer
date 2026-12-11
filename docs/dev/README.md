@@ -9,7 +9,7 @@ Start here. Player-facing docs (`../README.md`, `../SETTINGS.md`, `../PVP_BALANC
 | [HANDOFF.md](HANDOFF.md) | Where work stands right now and what comes next. Read first each session. | Current |
 | [ENEMY_SYNC.md](ENEMY_SYNC.md) | Enemy sync architecture, validated behaviour, open issues and hard rules. | Current |
 | [DEBUG_ENEMY_SPAWNING.md](DEBUG_ENEMY_SPAWNING.md) | The offline `spawn` debug commands: usage, design, test evidence, plan. | Current |
-| [DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md) | Proposal for syncing debug-spawned enemies in multiplayer, with open decisions. | Proposal, not implemented |
+| [DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md) | Syncing debug-spawned enemies in multiplayer: design, as-implemented notes, test plan. | Implemented (protocol 16), untested |
 | [investigations/WHEELCARRIER_EXECUTION_CHAIN.md](investigations/WHEELCARRIER_EXECUTION_CHAIN.md) | WheelCarrier call surface and riposte → execution → death chain; why native calls must not run on observers. | Reference (still accurate for the "do not" rules) |
 | [investigations/WHEELCARRIER_RIPOSTE_DESYNC.md](investigations/WHEELCARRIER_RIPOSTE_DESYNC.md) | Original riposte desync diagnosis and fixes. | Historical |
 | [investigations/WAX_PERCEPTION.md](investigations/WAX_PERCEPTION.md) | WaxCrawler follower-perception bug hunt. | Historical (resolved; see ENEMY_SYNC.md) |

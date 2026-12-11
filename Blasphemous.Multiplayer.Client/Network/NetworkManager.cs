@@ -211,6 +211,7 @@ namespace Blasphemous.Multiplayer.Client.Network
                         case NetworkType.PlayerImpact: ReceivePlayerImpact(messageData); break;
                         case NetworkType.EnemyAttack: ReceiveEnemyAttack(messageData); break;
                         case NetworkType.EnemyExecutionStarted: ReceiveEnemyExecutionStarted(messageData); break;
+                        case NetworkType.EnemyDebugSpawn: ReceiveEnemyDebugSpawn(messageData); break;
                         case NetworkType.DiagnosticControl: ReceiveDiagnosticControl(messageData); break;
                         case NetworkType.DiagnosticBatch: SharedDiagnosticLogger.ReceiveMergedBatch(messageData); break;
                         case NetworkType.SceneAuthority: ReceiveSceneAuthority(messageData); break;
@@ -674,6 +675,58 @@ namespace Blasphemous.Multiplayer.Client.Network
                 }
             }
             catch (Exception ex) { ModLog.Warn($"Ignored malformed WheelCarrier state report: {ex.GetType().Name}: {ex.Message}"); }
+        }
+
+        // Debug enemy spawning (server assigns the shared ID; see DebugEnemySpawner)
+
+        public void SendEnemyDebugSpawnRequest(string sceneName, string target, Vector3 position)
+        {
+            if (!IsConnected || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(target)) return;
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8))
+            {
+                writer.Write((byte)0); writer.Write(sceneName); writer.Write(target);
+                writer.Write(position.x); writer.Write(position.y);
+                QueueMesssage(stream.ToArray(), NetworkType.EnemyDebugSpawn);
+            }
+        }
+
+        public void SendEnemyDebugClearRequest(string sceneName)
+        {
+            if (!IsConnected || string.IsNullOrEmpty(sceneName)) return;
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8))
+            {
+                writer.Write((byte)1); writer.Write(sceneName);
+                QueueMesssage(stream.ToArray(), NetworkType.EnemyDebugSpawn);
+            }
+        }
+
+        private void ReceiveEnemyDebugSpawn(byte[] data)
+        {
+            try
+            {
+                int offset = ExtractNameFromData(data, out string requesterName);
+                using (MemoryStream stream = new MemoryStream(data, offset, data.Length - offset))
+                using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+                {
+                    byte op = reader.ReadByte();
+                    string sceneName = reader.ReadString();
+                    if (op == 0)
+                    {
+                        string id = reader.ReadString(); string target = reader.ReadString();
+                        float x = reader.ReadSingle(); float y = reader.ReadSingle();
+                        if (stream.Position != stream.Length) return;
+                        DebugEnemySpawner.ApplyNetworkSpawn(requesterName, sceneName, id, target, new Vector3(x, y, 0f));
+                    }
+                    else if (op == 1)
+                    {
+                        if (stream.Position != stream.Length) return;
+                        DebugEnemySpawner.ApplyNetworkClear(requesterName, sceneName);
+                    }
+                }
+            }
+            catch (Exception ex) { ModLog.Warn($"Ignored malformed debug enemy spawn packet: {ex.GetType().Name}: {ex.Message}"); }
         }
 
         public void SendEnemyExecutionStarted(string sceneName, string spawnPointId, int generation, long epoch, byte side)

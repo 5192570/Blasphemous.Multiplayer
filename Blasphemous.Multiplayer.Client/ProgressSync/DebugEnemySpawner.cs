@@ -100,14 +100,117 @@ internal static class DebugEnemySpawner
     /// </param>
     internal static bool TrySpawn(Target target, Vector3 position, bool findFloor, out string message)
     {
+        if (IsConnected) return TryRequestNetworkSpawn(target, position, findFloor, out message);
+
         bool snap = target.SnapToFloor && findFloor;
         bool spawned = TrySpawn(target.PrefabName, target.EnemyId, snap, position, out message, out GameObject instance);
-        if (spawned)
-        {
-            Spawned.RemoveAll(existing => existing == null);
-            Spawned.Add(instance);
-        }
+        if (spawned) Track(instance);
         return spawned;
+    }
+
+    private static bool IsConnected => Main.Multiplayer.NetworkManager != null && Main.Multiplayer.NetworkManager.IsConnected;
+
+    private static void Track(GameObject instance)
+    {
+        Spawned.RemoveAll(existing => existing == null);
+        Spawned.Add(instance);
+    }
+
+    private static string CurrentSceneName =>
+        Core.LevelManager.currentLevel == null ? null : Core.LevelManager.currentLevel.LevelName;
+
+    /// <summary>
+    /// Multiplayer: resolve the final position here (camera and floor search are the typing
+    /// client's), then ask the server, which assigns a shared ID and tells everyone in the room.
+    /// Only types with a sync handler are allowed; others would run separate AI on each client.
+    /// </summary>
+    private static bool TryRequestNetworkSpawn(Target target, Vector3 position, bool findFloor, out string message)
+    {
+        if (!TryValidate(target.PrefabName, target.EnemyId, position, out GameObject prefab, out Enemy prefabEnemy, out message))
+            return false;
+
+        if (!EnemySyncManager.Supports(prefabEnemy))
+        {
+            message = $"{target.PrefabName} has no multiplayer sync yet, so it can only be debug spawned offline.";
+            return false;
+        }
+
+        string sceneName = CurrentSceneName;
+        if (string.IsNullOrEmpty(sceneName))
+        {
+            message = "Debug enemy spawning requires an active gameplay scene.";
+            return false;
+        }
+
+        position.z = 0f;
+        string floorInfo = "not searched";
+        if (target.SnapToFloor && findFloor && !TrySnapToFloor(prefabEnemy, target.PrefabName, ref position, out floorInfo, out message))
+            return false;
+
+        Main.Multiplayer.NetworkManager.SendEnemyDebugSpawnRequest(sceneName, target.Command, position);
+        message = $"Requested debug {target.PrefabName} at {position} in {sceneName}; the server will spawn it for everyone in the room.";
+        ModLog.Info($"[DebugEnemySpawner] {message} floor={floorInfo}");
+        return true;
+    }
+
+    /// <summary>Server broadcast: create the shared instance and register its sync ID.</summary>
+    internal static void ApplyNetworkSpawn(string requesterName, string sceneName, string id, string command, Vector3 position)
+    {
+        if (!DebugEnemyRegistry.IsDebugId(id)) return;
+        if (CurrentSceneName != sceneName)
+        {
+            ModLog.Info($"[DebugEnemySpawner] Ignored network spawn {id} for {sceneName}; local scene is {CurrentSceneName}");
+            return;
+        }
+
+        Target target = FindTarget(command);
+        if (target == null)
+        {
+            ModLog.Warn($"[DebugEnemySpawner] Ignored network spawn {id}: unknown target '{command}' (mod versions differ?)");
+            return;
+        }
+
+        if (!TrySpawn(target.PrefabName, target.EnemyId, false, position, out string message, out GameObject instance))
+        {
+            ModLog.Warn($"[DebugEnemySpawner] Network spawn {id} from {requesterName} failed: {message}");
+            return;
+        }
+
+        Enemy enemy = FindEnemy(instance, target.EnemyId);
+        DebugEnemyRegistry.Register(sceneName, id, enemy);
+        instance.name = $"Debug{target.PrefabName}_{id}";
+        Track(instance);
+        ModLog.Info($"[DebugEnemySpawner] Network spawn {id} from {requesterName}: {message}");
+    }
+
+    /// <summary>Server broadcast: every client removes all debug instances in that room.</summary>
+    internal static void ApplyNetworkClear(string requesterName, string sceneName)
+    {
+        if (CurrentSceneName != sceneName) return;
+        int cleared = ClearSpawned();
+        ModLog.Info($"[DebugEnemySpawner] Network clear from {requesterName} removed {cleared} instance(s) in {sceneName}");
+    }
+
+    /// <summary>`spawn clear`: local offline; in multiplayer, a room-wide clear through the server.</summary>
+    internal static string RequestClear()
+    {
+        if (!IsConnected)
+        {
+            int cleared = ClearSpawned();
+            return cleared == 0 ? "No debug-spawned enemies remain." : $"Removed {cleared} debug-spawned enemy instance(s).";
+        }
+
+        string sceneName = CurrentSceneName;
+        if (string.IsNullOrEmpty(sceneName)) return "Debug enemy clearing requires an active gameplay scene.";
+        Main.Multiplayer.NetworkManager.SendEnemyDebugClearRequest(sceneName);
+        return "Requested a room-wide clear of debug-spawned enemies.";
+    }
+
+    private static Target FindTarget(string command)
+    {
+        foreach (Target target in Targets)
+            if (string.Equals(target.Command, command, StringComparison.Ordinal)) return target;
+        return null;
     }
 
     /// <summary>
@@ -129,14 +232,38 @@ internal static class DebugEnemySpawner
         return cleared;
     }
 
+    private static bool TryValidate(string prefabName, string enemyId, Vector3 position, out GameObject prefab, out Enemy prefabEnemy, out string message)
+    {
+        prefab = null;
+        prefabEnemy = null;
+        message = null;
+        if (!Main.Multiplayer.CurrentlyInLevel || Core.Logic.Penitent == null || Core.Logic.CurrentLevelConfig == null)
+        {
+            message = "Debug enemy spawning requires an active gameplay scene.";
+            return false;
+        }
+        if (float.IsNaN(position.x) || float.IsNaN(position.y) || float.IsInfinity(position.x) || float.IsInfinity(position.y))
+        {
+            message = "Spawn coordinates must be finite numbers.";
+            return false;
+        }
+        if (!EnemyPrefabCatalog.TryGetPrefab(prefabName, enemyId, out prefab))
+        {
+            message = $"The {prefabName} prefab ({enemyId}) is not available in the loaded game assets.";
+            return false;
+        }
+        prefabEnemy = FindEnemy(prefab, enemyId);
+        if (prefabEnemy == null)
+        {
+            message = $"The {prefabName} prefab did not contain its expected {enemyId} component.";
+            return false;
+        }
+        return true;
+    }
+
     private static bool TrySpawn(string prefabName, string enemyId, bool snapToFloor, Vector3 position, out string message, out GameObject spawned)
     {
         spawned = null;
-        if (Main.Multiplayer.NetworkManager != null && Main.Multiplayer.NetworkManager.IsConnected)
-        {
-            message = "Debug enemy spawning is currently single-player only. Disconnect before using spawn.";
-            return false;
-        }
 
         if (!Main.Multiplayer.CurrentlyInLevel || Core.Logic.Penitent == null || Core.Logic.CurrentLevelConfig == null)
         {

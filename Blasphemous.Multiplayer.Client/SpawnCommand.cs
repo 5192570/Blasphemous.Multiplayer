@@ -48,7 +48,7 @@ public sealed class SpawnCommand : ModCommand
         Write("spawn clear: Remove every remaining debug-spawned enemy object in this room (no death or reward events)");
         Write("spawn catalog: List every loaded enemy prefab with its ID, type and sync/spawn support");
         Write("spawn probe: Inspect loaded enemy prefab sources without spawning or modifying anything");
-        Write("Debug enemy spawning is currently single-player only");
+        Write("Multiplayer: only synced types spawn, for everyone in the room; clear is room-wide");
     }
 
     private void Probe(string[] parameters)
@@ -69,8 +69,7 @@ public sealed class SpawnCommand : ModCommand
     {
         if (!ValidateParameterList(parameters, 0)) return;
 
-        int cleared = DebugEnemySpawner.ClearSpawned();
-        Write(cleared == 0 ? "No debug-spawned enemies remain." : $"Removed {cleared} debug-spawned enemy instance(s).");
+        Write(DebugEnemySpawner.RequestClear());
     }
 
     private void Spawn(string[] parameters, DebugEnemySpawner.Target target)

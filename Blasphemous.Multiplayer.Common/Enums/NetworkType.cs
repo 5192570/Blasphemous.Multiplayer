@@ -29,4 +29,6 @@ public enum NetworkType
     EnemyDamageReport = 23,
     EnemyStateReport = 24,
     EnemyExecutionStarted = 25,
+    // Debug enemy spawn/clear, coordinated by the server (op byte: 0 = spawn, 1 = clear).
+    EnemyDebugSpawn = 26,
 }

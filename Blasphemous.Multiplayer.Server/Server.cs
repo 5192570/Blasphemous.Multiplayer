@@ -18,6 +18,8 @@ public class Server
     private SimpleTcpServer server;
     private Dictionary<string, PlayerInfo> connectedPlayers;
     private readonly List<string> _connectionOrder = new List<string>();
+    // Debug enemy IDs are assigned here so every client in a room uses the same one; never reused in a session.
+    private long _debugSpawnSequence;
     private SceneAuthorityManager _sceneAuthority = new SceneAuthorityManager();
     private readonly object _diagnosticLock = new object();
     private string _diagnosticSessionId;
@@ -137,6 +139,7 @@ public class Server
                 case NetworkType.EnemyDamageReport: receivePlayerEnemyDamageReport(e.ip, data); break;
                 case NetworkType.EnemyStateReport: receivePlayerEnemyStateReport(e.ip, data); break;
                 case NetworkType.EnemyExecutionStarted: receivePlayerEnemyExecutionStarted(e.ip, data); break;
+                case NetworkType.EnemyDebugSpawn: receivePlayerEnemyDebugSpawn(e.ip, data); break;
                 case NetworkType.EnemyPosition: receivePlayerEnemyPosition(e.ip, data); break;
                 case NetworkType.PlayerImpact: receivePlayerImpact(e.ip, data); break;
                 case NetworkType.EnemyAttack: receivePlayerEnemyAttack(e.ip, data); break;
@@ -1002,6 +1005,71 @@ public class Server
             }
         }
         catch (Exception ex) { Logger.Warn($"Ignored malformed WheelCarrier execution packet: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    // Debug enemy spawning: the server assigns the shared ID and tells every player in the room,
+    // the requester included, to create the same instance. Clear is relayed the same way.
+    private void receivePlayerEnemyDebugSpawn(string playerIp, byte[] data)
+    {
+        if (data == null || data.Length == 0) return;
+        try
+        {
+            byte op; string sceneName; string target = null; float x = 0f, y = 0f;
+            using (MemoryStream stream = new MemoryStream(data))
+            using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+            {
+                op = reader.ReadByte();
+                sceneName = reader.ReadString();
+                if (op == 0)
+                {
+                    target = reader.ReadString(); x = reader.ReadSingle(); y = reader.ReadSingle();
+                }
+                else if (op != 1) return;
+                if (stream.Position != stream.Length || string.IsNullOrEmpty(sceneName)) return;
+            }
+            if (op == 0 && (!IsValidDebugTarget(target) || float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(y) || float.IsInfinity(y))) return;
+
+            PlayerInfo sender = getCurrentPlayer(playerIp);
+            if (sender == null || string.IsNullOrEmpty(sender.name) || sender.sceneName != sceneName)
+            {
+                Logger.Warn($"Rejected debug enemy {(op == 0 ? "spawn" : "clear")} from wrong scene: player={sender?.name}, scene={sceneName}");
+                return;
+            }
+
+            List<byte> routed = addPlayerNameToData(sender.name);
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8))
+            {
+                writer.Write(op);
+                writer.Write(sceneName);
+                if (op == 0)
+                {
+                    long sequence = System.Threading.Interlocked.Increment(ref _debugSpawnSequence);
+                    string id = "DEBUG|" + sequence + "|" + target;
+                    writer.Write(id); writer.Write(target); writer.Write(x); writer.Write(y);
+                    Logger.Info($"Debug enemy spawn {id} in {sceneName} requested by {sender.name}");
+                }
+                else Logger.Info($"Debug enemy clear in {sceneName} requested by {sender.name}");
+                routed.AddRange(stream.ToArray());
+            }
+
+            byte[] packet = routed.ToArray();
+            foreach (string ip in connectedPlayers.Keys)
+            {
+                PlayerInfo other = connectedPlayers[ip];
+                if (other != null && other.sceneName == sceneName)
+                    Send(ip, packet, NetworkType.EnemyDebugSpawn);
+            }
+        }
+        catch (Exception ex) { Logger.Warn($"Ignored malformed debug enemy spawn packet: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    private static bool IsValidDebugTarget(string target)
+    {
+        if (string.IsNullOrEmpty(target) || target.Length > 64) return false;
+        foreach (char c in target)
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) return false;
+        return true;
     }
 
     // Shared enemy health delta

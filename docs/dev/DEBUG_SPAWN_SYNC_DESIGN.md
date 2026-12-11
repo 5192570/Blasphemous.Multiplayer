@@ -1,6 +1,6 @@
-# Design proposal: syncing debug-spawned enemies
+# Syncing debug-spawned enemies
 
-**Status: proposal, not implemented. Needs the user's agreement before coding.** Written from a read of the current client/server code; nothing here is tested.
+**Status: implemented (protocol 16), not yet tested in game.** Decisions below were agreed with the user. Nothing in this document is validated until the test plan has been run.
 
 ## Goal
 
@@ -55,9 +55,17 @@ New: one `NetworkType` value (`EnemyDebugSpawn = 26`, with an op byte for spawn/
 6. Leave and re-enter: no ghost instances; new spawns work.
 7. Host leaves the room mid-fight: hand-off behaves like authored enemies (observe; don't assume).
 
-## Decisions needed from the user
+## Decisions (agreed)
 
-1. Registry approach (recommended) vs synthetic spawn points.
-2. Protocol bump to 16 with one new packet type: acceptable?
-3. Allow only already-synced types in multiplayer (recommended), or allow any target with "unsynced" warnings?
-4. Late join replay now, or later?
+1. Registry approach (`DebugEnemyRegistry`), not synthetic spawn points.
+2. Protocol 15 → 16, one new packet type `EnemyDebugSpawn = 26` (op 0 spawn, op 1 clear).
+3. Only `EnemySyncManager.Supports` types can be spawned while connected; others are refused.
+4. Late-join replay deferred.
+
+## As implemented
+
+- **Request** (`DebugEnemySpawner.TryRequestNetworkSpawn`): the typing client validates the target, refuses unsynced types, resolves the final position (camera centre + floor search are local), and sends `op 0, scene, target, x, y`. `spawn clear` sends `op 1, scene`.
+- **Server** (`receivePlayerEnemyDebugSpawn`): checks the sender is in that scene, target is `[a-z0-9]{1,64}`, coordinates finite; assigns `DEBUG|<sequence>|<target>`; sends the name-prefixed packet to everyone in the scene, **requester included**, so all clients spawn from the same message.
+- **Apply** (`ApplyNetworkSpawn`): ignored if the client is in another scene or the target is unknown; spawns at the exact position (no second floor search), registers the instance under the server ID, names it `Debug<Prefab>_DEBUG|…`.
+- **Identity** (`EnemyDeathSyncManager.TryResolveIdentity` / `TryResolveEnemy`): registry first, then authored spawn points. Damage reports and deaths for debug IDs apply directly to the registered instance (no pending-death queue). `ResetSession` clears the registry.
+- **Clear** (`ApplyNetworkClear`): every client in the room removes its tracked debug instances.

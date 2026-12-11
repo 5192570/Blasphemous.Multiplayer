@@ -9,7 +9,7 @@ Offline (single-player) debug tool for testing ordinary enemies without needing 
 | `fool` | `Fool` / `EV11` | User-validated (both placement forms) |
 | `wheelcarrier` | `WheelCarrier` / `EV10` | User/log-validated, both placement forms |
 | `spawn catalog` | — | User-validated: 82 loaded prefabs, targets and sync flags correct |
-| `spawn clear` | — | Compiles; awaiting in-game test (step 1 below) |
+| `spawn clear` | — | User/log-validated for live and mixed live/dead cases; edge cases 6–8 not explicitly reported |
 
 It uses the installed game's real prefabs and FMOD catalogs. It does not bundle extracted assets, load donor scenes or parse `sharedassets*.assets` / `resources.assets`. Spawning refuses to run while connected to a server.
 
@@ -83,8 +83,8 @@ This does not cover multiplayer, every sound, or terrain safety.
 1. `spawn help` lists both targets plus `clear`, `catalog` and `probe`.
 2. ✅ `spawn catalog` listed 82 prefabs (preload plus other loaded assets); `fool`/`wheelcarrier` targets marked; crawlers `WaxCrawler EN06`, `MudCrawler EV08`, `SewerCrawler EV12` match the prefab export.
 3. ✅ WheelCarrier works at `-scene x y`. (Fool `-relative center` not retested; the path is unchanged.)
-4. `spawn clear` after spawning two enemies removes both, with no `ENTITY_DEAD` or reward.
-5. `spawn clear` after killing one removes its corpse, or reports 0.
+4. ✅ `spawn clear` on one live WheelCarrier (`D01Z02S05`): `Cleared 1`, no `ENTITY_DEAD`, no reward.
+5. ✅ Two WheelCarriers spawned, one executed natively (`ENTITY_DEAD`, AC27/AC41 progress), then `spawn clear` reported `Cleared 1` with no errors. The count implies the executed one's object was already gone, but the log does not name which instance was cleared.
 6. In a room with authored enemies, only debug enemies disappear.
 7. `spawn clear` with nothing spawned reports none remain; after a room change it reports 0 without errors.
 8. HP labels disappear with cleared enemies; no NullReference errors.
@@ -95,7 +95,7 @@ Camera centre and explicit coordinates are only coordinate sources. They can lan
 
 ## Plan to finish the local spawner
 
-1. **Step 1 — target table, catalog, clear.** Implemented. Catalog and WheelCarrier `-scene` confirmed; `spawn clear` checks (4–8) pending.
+1. **Step 1 — target table, catalog, clear.** Done: catalog, WheelCarrier `-scene` and the main `spawn clear` cases are validated.
 2. **Step 2 — crawlers.** Using catalog output, add `WaxCrawler`, `MudCrawler`, `SewerCrawler` one at a time. They wake via hearing sensor and `Rise()`, so checks include emergence and submerging, not just grounding.
 3. **Step 3 — optional placement helper** (ground snap), only if bad placement proves annoying.
 

@@ -63,7 +63,7 @@ See [investigations/WHEELCARRIER_EXECUTION_CHAIN.md](investigations/WHEELCARRIER
 
 ## Future work: multiplayer debug spawning
 
-Not started. Constraints already known:
+Not started. A concrete proposal is in [DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md). Constraints already known:
 
 - Resolve camera-relative placement on the typing client and send world position, enemy choice and scene to the scene host; never convert per camera.
 - Current identity relies on authored spawn points, so matching positions or a local `Instantiate` alone cannot pair instances across clients. A targeted identity or protocol change will likely be needed; neither is proven yet.

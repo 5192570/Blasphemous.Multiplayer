@@ -12,7 +12,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 ## Next steps, in order
 
 1. Tier 1 smoke test (DEBUG_ENEMY_SPAWNING.md, "Bulk expansion by tier"); drop or demote failing targets.
-2. Multiplayer sync of debug-spawned enemies: one infrastructure step, proven with the Fool (see ENEMY_SYNC.md, "Future work").
+2. Multiplayer sync of debug-spawned enemies: one infrastructure step, proven with the Fool. Proposal and open decisions: [DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md).
 3. Then per family: sync adapter, tested in multiplayer with the spawner. Tier 2 flyers can be added to the spawner alongside.
 
 ## Suggested opening for the next session

@@ -1,3 +1,4 @@
+using Blasphemous.Multiplayer.Client.Network;
 using Framework.FrameworkCore;
 using Framework.Managers;
 using Gameplay.GameControllers.Enemies.Jumper;
@@ -45,6 +46,11 @@ public sealed class JumperEnemySyncHandler : EnemySyncHandler
     private bool _isAuthority = true;
     private byte _appliedPhase = PhaseIdle;
 
+    // [JumperDiag] bookkeeping (EnemyDiagnostics.EnableJumperDiagnostics).
+    private byte _diagLastPhase = byte.MaxValue;
+    private float _diagTrailUntil;
+    private float _diagNextTrail;
+
     protected override void OnAttach()
     {
         _jumper = Enemy as Jumper;
@@ -56,17 +62,43 @@ public sealed class JumperEnemySyncHandler : EnemySyncHandler
 
     private bool IsDead => _jumper == null || _jumper.Status.Dead;
 
-    internal override byte SpecialState
+    internal override byte SpecialState => CurrentAnimatorPhase(out _);
+
+    private byte CurrentAnimatorPhase(out string stateName)
     {
-        get
+        stateName = "none";
+        Animator animator = _jumper == null ? null : _jumper.Animator;
+        if (animator == null) return PhaseIdle;
+        int hash = animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
+        for (byte phase = 0; phase < PhaseHashes.Length; phase++)
         {
-            Animator animator = _jumper == null ? null : _jumper.Animator;
-            if (animator == null) return PhaseIdle;
-            int hash = animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
-            for (byte phase = 0; phase < PhaseHashes.Length; phase++)
-                if (PhaseHashes[phase] == hash) return phase;
-            return PhaseIdle;
+            if (PhaseHashes[phase] != hash) continue;
+            stateName = PhaseStates[phase];
+            return phase;
         }
+        stateName = hash == DeathStateHash ? "Death" : "other:" + hash;
+        return PhaseIdle;
+    }
+
+    internal override void OnSyncUpdate()
+    {
+        if (!EnemyDiagnostics.EnableJumperDiagnostics || _jumper == null || !EnemySyncManager.IsConnected) return;
+
+        if (_isAuthority)
+        {
+            byte phase = CurrentAnimatorPhase(out string stateName);
+            if (phase == _diagLastPhase) return;
+            _diagLastPhase = phase;
+            float vSpeed = _jumper.Controller != null && _jumper.Controller.PlatformCharacterPhysics != null ? _jumper.Controller.PlatformCharacterPhysics.VSpeed : 0f;
+            SharedDiagnosticLogger.Info($"[JumperDiag] AUTH phase={PhaseStates[phase]} anim={stateName} pos={_jumper.transform.position} vSpeed={vSpeed:0.00} grounded={_jumper.Status.IsGrounded} t={Time.realtimeSinceStartup:0.000}");
+            return;
+        }
+
+        // Follower: trail the root position for 1.5 s after each applied phase change.
+        if (Time.realtimeSinceStartup > _diagTrailUntil || Time.realtimeSinceStartup < _diagNextTrail) return;
+        _diagNextTrail = Time.realtimeSinceStartup + 0.1f;
+        CurrentAnimatorPhase(out string followerState);
+        SharedDiagnosticLogger.Info($"[JumperDiag] FOLLOW trail anim={followerState} pos={_jumper.transform.position} t={Time.realtimeSinceStartup:0.000}");
     }
 
     internal override void SetAuthority(bool authority)
@@ -119,6 +151,12 @@ public sealed class JumperEnemySyncHandler : EnemySyncHandler
         _jumper.Status.IsGrounded = state != PhaseAscending && state != PhaseMax && state != PhaseDescending;
         if (state == _appliedPhase) return;
         _appliedPhase = state;
+        if (EnemyDiagnostics.EnableJumperDiagnostics)
+        {
+            CurrentAnimatorPhase(out string before);
+            SharedDiagnosticLogger.Info($"[JumperDiag] FOLLOW recv phase={PhaseStates[state]} animBefore={before} pos={_jumper.transform.position} t={Time.realtimeSinceStartup:0.000}");
+            _diagTrailUntil = Time.realtimeSinceStartup + 1.5f;
+        }
 
         Animator animator = _jumper.Animator;
         if (animator == null) return;

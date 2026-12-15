@@ -15,14 +15,14 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `waxcrawler` | `WaxCrawler` / `EN06` | On floor | ✅ Validated | ✅ `WaxCrawlerEnemySyncHandler` | ✅ Validated |
 | `mudcrawler` | `MudCrawler` / `EV08` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
 | `sewercrawler` | `SewerCrawler` / `EV12` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
-| `stoners` (stone thrower) | `Stoners` / `EN05` | On floor | ✅ Spawns and behaves offline (user) | ✅ `StonersEnemySyncHandler` | 🟡 Works (user); remote-player wake/throw added, re-test |
+| `stoners` (stone thrower) | `Stoners` / `EN05` | On floor | ✅ Spawns and behaves offline (user) | ✅ `StonersEnemySyncHandler` | ✅ Validated (user), including a guest alone |
 | `acolyte` | `Acolyte` / `EN02` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `axeroller` | `AxeRoller` / `EN201` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `bishop` | `Bishop` / `EN14` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | ✅ Works after the player-spawn signal fix (user) | ❌ No handler | 🚫 Refused while connected |
-| `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | ✅ Spawns and behaves (user) | 🧪 `CrossCrawlerEnemySyncHandler`, untested (no execution online) | ⏳ Untested |
+| `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | ✅ Spawns and behaves (user) | ✅ `CrossCrawlerEnemySyncHandler` (no execution online) | 🟡 Syncs (user); chased only the host, chase-target fix untested |
 | `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | ✅ Spawns; unkillable by design (its Damage() only vanishes it). HP label 500/9999 cosmetic | ❌ No handler | 🚫 Refused while connected |
 | `firethrower` | `Firethrower` / `EN21` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `flagellant` | `Flagellant` / `EN01` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
@@ -55,7 +55,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated except remote perception (fix untested); `crosscrawler` synced, untested.
+Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` syncs, chase-target fix untested.
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 

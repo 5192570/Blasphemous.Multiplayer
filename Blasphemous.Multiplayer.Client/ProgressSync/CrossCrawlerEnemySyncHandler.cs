@@ -20,6 +20,10 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 ///
 /// Its tree (prefab graph) is GetTarget → CanSeeTarget → Chase(target) / Attack / Idle, and
 /// GetTarget returns Entity.Target, which EnemySync points at the committed (nearest) player.
+/// The GetTarget node sits under a Filter limited to one run, so the tree's "target" variable keeps
+/// the first target (the host) while DistanceToTarget follows Entity.Target live. User-observed: it
+/// kept walking to the host and only hit a guest standing in its way. <see cref="CrossCrawlerChaseTargetPatch"/>
+/// makes Chase use the live target.
 /// CanSeeTarget's line of sight only succeeds when the linecast hits the "Penitent" layer, which a
 /// remote puppet never has, so <see cref="CrossCrawlerRemoteSightPatch"/> repeats the same distance
 /// and angle test for a puppet target and accepts a clear line instead.
@@ -183,6 +187,22 @@ internal static class CrossCrawlerRemoteSightPatch
         if (Physics2D.Linecast(eye, aim, mask).collider != null) return;
 
         __result = true;
+    }
+}
+
+/// <summary>
+/// Online: Chase receives the target cached once by the tree (see handler summary); use the live
+/// Entity.Target instead, so the crawler walks toward the player EnemySync chose.
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(CrossCrawlerBehaviour), nameof(CrossCrawlerBehaviour.Chase), typeof(Vector3))]
+internal static class CrossCrawlerChaseTargetPatch
+{
+    [HarmonyLib.HarmonyPrefix]
+    private static void Prefix(CrossCrawlerBehaviour __instance, ref Vector3 position)
+    {
+        if (__instance == null || !EnemySyncManager.IsConnected) return;
+        Transform target = __instance.GetTarget();
+        if (target != null) position = target.position;
     }
 }
 

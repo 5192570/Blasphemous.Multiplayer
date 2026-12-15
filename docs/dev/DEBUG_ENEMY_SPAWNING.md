@@ -30,7 +30,7 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `newflagellant` | `NewFlagellant` / `EN01` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `headthrower` | `HeadThrower` / `EN09` | On floor | ✅ Spawns heads; no throw animation exists in its code (vanilla) | ❌ No handler | 🚫 Refused while connected |
 | `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | ✅ Same as `headthrower` | ❌ No handler | 🚫 Refused while connected |
-| `jarthrower` | `JarThrower` / `EN32` | Above floor | ❌ No attack, no death; broke the next level load → player-spawn signal fix, re-test | ❌ No handler | 🚫 Refused while connected |
+| `jarthrower` | `JarThrower` / `EN32` | Above floor | ❌ No attack, no death; its leftover subscription threw in `SpawnManager.CreatePlayer` on the next level load (endless loading screen) → player-spawn signal fix, re-test | ❌ No handler | 🚫 Refused while connected |
 | `jumper` | `Jumper` / `EN22` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `legionary` | `Legionary` / `EN34` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |

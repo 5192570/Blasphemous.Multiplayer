@@ -51,7 +51,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 
 - **R** — reacts to a parry: the riposte opens it up. Without R, a parry just bounces you back (CrossCrawler, user-observed).
 - **H** — its attack is Heavy. The player's parry turns a heavy hit into a guard slide (pushback) and never opens a riposte (vanilla `Penitent.Damage`), so its R, if the class has one, is never reached. User-observed on `crosscrawler` and `acolyteb`.
-- **G** — guards ordinary hits from the front. The Legionary takes damage only from ripostes (probe log).
+- **G** — guards ordinary hits on one side (prefab `Guard`): the front for the Legionary and the Shield maiden, the back for the Walking tomb. The Legionary takes damage only from ripostes (probe log).
 - **X** — executable. The executable prefab calls `Enemy.Execution`, so a lethal heavy hit, a charged attack or lunge that lands while it attacks, a stun hit, or a triggered riposte stuns it for the finisher. R+X enemies are executed through the riposte; X alone or H+X needs one of the other routes.
 - **—** — none of the above. `rangedboomerang` and `bellcarrier` prefabs are not executable; `rangedboomerangb` is.
 - **Online:** a synced X enemy has execution disabled while connected (the killing hit kills), until the execution chain is synced: CrossCrawler and Acolyte today. WheelCarrier's riposte finisher is the exception, already handled by its adapter.

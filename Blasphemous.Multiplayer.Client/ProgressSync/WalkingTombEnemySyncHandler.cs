@@ -19,8 +19,8 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// snapshots, and mirror the authority's ATTACK bool, carried as SpecialState. The follower's own
 /// attack clip then fires AnimationEvent_Attack, whose weapon hits the follower's local Penitent.
 ///
-/// The front guard is resolved on the attacker's own copy (facing from snapshots, attacker = local
-/// Penitent), and a guarded hit changes no life, so it is not reported. That copy must guard like
+/// The guard (the prefab guards its back: GuardSide.Back, vanilla GuardHit) is resolved on the
+/// attacker's own copy (facing from snapshots, attacker = local Penitent), and a guarded hit changes no life, so it is not reported. That copy must guard like
 /// the authority's: vanilla only sets IsGuarding in the behaviour's OnStart, so OnAttach sets it.
 /// Online, execution is disabled until the execution chain is synced.
 /// </summary>
@@ -38,7 +38,7 @@ public sealed class WalkingTombEnemySyncHandler : EnemySyncHandler
         _tomb = Enemy as WalkingTomb;
         // Vanilla sets this in WalkingTombBehaviour.OnStart, which a follower never runs (its
         // behaviour stays disabled), and Enemy.IsHitGuarded requires it. Without it a follower
-        // copy took hits from the front too: the remote player could damage it from any side.
+        // copy took hits on its guarded back too: the remote player could damage it from any side.
         if (_tomb != null) _tomb.IsGuarding = true;
     }
 

@@ -6,44 +6,52 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 
 ### Spawn targets and sync
 
-"Synced" means `EnemySyncManager` has a handler for the class (`CrossCrawler` is its own class, not a `WaxCrawler`, so it is not synced). "Multiplayer" is the debug-spawn sync test plan. Validated = user-tested in game.
+"Synced" means `EnemySyncManager` has a handler for the class (variants such as `acolyteb` or `mudcrawler` share their base class's handler). "Combat" is explained below the table. "Multiplayer" is the debug-spawn sync test plan. Validated = user-tested in game.
 
-| Target | Prefab / ID | Placement | Offline spawn | Synced | Multiplayer debug spawn |
-| --- | --- | --- | --- | --- | --- |
-| `fool` | `Fool` / `EV11` | As requested | ✅ Validated | ✅ `FoolEnemySyncHandler` | ✅ Validated |
-| `wheelcarrier` | `WheelCarrier` / `EV10` | As requested | ✅ Validated | ✅ `WheelCarrierEnemySyncHandler` | ✅ Validated |
-| `waxcrawler` | `WaxCrawler` / `EN06` | On floor | ✅ Validated | ✅ `WaxCrawlerEnemySyncHandler` | ✅ Validated |
-| `mudcrawler` | `MudCrawler` / `EV08` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
-| `sewercrawler` | `SewerCrawler` / `EV12` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
-| `stoners` (stone thrower) | `Stoners` / `EN05` | On floor | ✅ Spawns and behaves offline (user) | ✅ `StonersEnemySyncHandler` | ✅ Validated (user), including a guest alone |
-| `acolyte` | `Acolyte` / `EN02` | Above floor | ✅ Spawns and behaves (user) | 🧪 `AcolyteEnemySyncHandler`, untested (no execution online) | ⏳ Untested |
-| `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | ✅ Spawns and behaves (user) | 🧪 `AcolyteEnemySyncHandler`, untested (no execution online) | ⏳ Untested |
-| `axeroller` | `AxeRoller` / `EN201` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `bishop` | `Bishop` / `EN14` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | ✅ Works after the player-spawn signal fix (user) | ❌ No handler | 🚫 Refused while connected |
-| `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | ✅ Spawns and behaves (user) | ✅ `CrossCrawlerEnemySyncHandler` (no execution online) | ✅ Validated (user), including chasing the guest |
-| `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | ✅ Spawns; unkillable by design (its Damage() only vanishes it). HP label 500/9999 cosmetic | ❌ No handler | 🚫 Refused while connected |
-| `firethrower` | `Firethrower` / `EN21` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `flagellant` | `Flagellant` / `EN01` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `newflagellant` | `NewFlagellant` / `EN01` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `headthrower` | `HeadThrower` / `EN09` | On floor | ✅ Spawns heads; no throw animation exists in its code (vanilla) | ❌ No handler | 🚫 Refused while connected |
-| `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | ✅ Same as `headthrower` | ❌ No handler | 🚫 Refused while connected |
-| `jarthrower` | `JarThrower` / `EN32` | Above floor | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ❌ No handler | 🚫 Refused while connected |
-| `jumper` | `Jumper` / `EN22` | Above floor | ✅ Spawns and behaves (user) | 🧪 `JumperEnemySyncHandler`, untested | ⏳ Untested |
-| `jumperb` | `JumperVariant` / `EV24` | Above floor | ✅ Spawns and behaves (user) | 🧪 `JumperEnemySyncHandler`, untested | ⏳ Untested |
-| `legionary` | `Legionary` / `EN34` | Above floor | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |
-| `menina` | `Menina` / `EN15` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `nun` | `Nun` / `EN12` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `reek` | `Reek` / `EN08` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `roller` | `Roller` / `EN20` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `runner` | `Runner` / `EN33` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| Target | Prefab / ID | Placement | Combat | Offline spawn | Synced | Multiplayer debug spawn |
+| --- | --- | --- | --- | --- | --- | --- |
+| `fool` | `Fool` / `EV11` | As requested | — | ✅ Validated | ✅ `FoolEnemySyncHandler` | ✅ Validated |
+| `wheelcarrier` | `WheelCarrier` / `EV10` | As requested | R X | ✅ Validated | ✅ `WheelCarrierEnemySyncHandler` | ✅ Validated |
+| `waxcrawler` | `WaxCrawler` / `EN06` | On floor | — | ✅ Validated | ✅ `WaxCrawlerEnemySyncHandler` | ✅ Validated |
+| `mudcrawler` | `MudCrawler` / `EV08` | On floor | — | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
+| `sewercrawler` | `SewerCrawler` / `EV12` | On floor | — | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
+| `stoners` (stone thrower) | `Stoners` / `EN05` | On floor | — | ✅ Spawns and behaves offline (user) | ✅ `StonersEnemySyncHandler` | ✅ Validated (user), including a guest alone |
+| `acolyte` | `Acolyte` / `EN02` | Above floor | R X | ✅ Spawns and behaves (user) | 🧪 `AcolyteEnemySyncHandler`, untested (no execution online) | ⏳ Untested |
+| `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | R X | ✅ Spawns and behaves (user) | 🧪 `AcolyteEnemySyncHandler`, untested (no execution online) | ⏳ Untested |
+| `axeroller` | `AxeRoller` / `EN201` | Above floor | X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | — | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `bishop` | `Bishop` / `EN14` | Above floor | X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | — | ✅ Works after the player-spawn signal fix (user) | ❌ No handler | 🚫 Refused while connected |
+| `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `CrossCrawlerEnemySyncHandler` (no execution online) | ✅ Validated (user), including chasing the guest |
+| `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | — | ✅ Spawns; unkillable by design (its Damage() only vanishes it). HP label 500/9999 cosmetic | ❌ No handler | 🚫 Refused while connected |
+| `firethrower` | `Firethrower` / `EN21` | Above floor | — | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `flagellant` | `Flagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `newflagellant` | `NewFlagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `headthrower` | `HeadThrower` / `EN09` | On floor | — | ✅ Spawns heads; no throw animation exists in its code (vanilla) | ❌ No handler | 🚫 Refused while connected |
+| `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | — | ✅ Same as `headthrower` | ❌ No handler | 🚫 Refused while connected |
+| `jarthrower` | `JarThrower` / `EN32` | Above floor | — | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ❌ No handler | 🚫 Refused while connected |
+| `jumper` | `Jumper` / `EN22` | Above floor | — | ✅ Spawns and behaves (user) | 🧪 `JumperEnemySyncHandler`, untested | ⏳ Untested |
+| `jumperb` | `JumperVariant` / `EV24` | Above floor | — | ✅ Spawns and behaves (user) | 🧪 `JumperEnemySyncHandler`, untested | ⏳ Untested |
+| `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |
+| `menina` | `Menina` / `EN15` | Above floor | X | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `nun` | `Nun` / `EN12` | Above floor | X | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `reek` | `Reek` / `EN08` | Above floor | — | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `roller` | `Roller` / `EN20` | Above floor | X | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `runner` | `Runner` / `EN33` | Above floor | X | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | R X | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | G X | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+
+**Combat** (from the prefabs' `IsExecutable` and the decompiled classes; not all observed in game):
+
+- **R** — reacts to a parry: the riposte opens it up. Without R, a parry just bounces you back (CrossCrawler, user-observed).
+- **G** — guards ordinary hits from the front. The Legionary takes damage only from ripostes (probe log).
+- **X** — executable. The executable prefab calls `Enemy.Execution`, so a lethal heavy hit, a charged attack or lunge that lands while it attacks, a stun hit, or a triggered riposte stuns it for the finisher. R+X enemies are executed through the riposte; X alone needs one of the other routes.
+- **—** — none of the above. `rangedboomerang` and `bellcarrier` prefabs are not executable; `rangedboomerangb` is.
+- **Online:** a synced X enemy has execution disabled while connected (the killing hit kills), until the execution chain is synced: CrossCrawler and Acolyte today. WheelCarrier's riposte finisher is the exception, already handled by its adapter.
 
 Placement applies to `-relative center` (`-scene x y` is always exact); it follows each class's own `SetPositionAtStart`:
 

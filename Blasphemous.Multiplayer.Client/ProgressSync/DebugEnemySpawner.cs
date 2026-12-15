@@ -1,5 +1,7 @@
+using Blasphemous.Multiplayer.Client.Players;
 using Blasphemous.ModdingAPI;
 using Framework.Audio;
+using Framework.FrameworkCore;
 using Framework.Managers;
 using Gameplay.GameControllers.Enemies.Framework.IA;
 using Gameplay.GameControllers.Entities;
@@ -123,7 +125,8 @@ internal static class DebugEnemySpawner
         if (IsConnected) return TryRequestNetworkSpawn(target, position, findFloor, out message);
 
         Placement placement = findFloor ? target.Placement : Placement.AsRequested;
-        bool spawned = TrySpawn(target.PrefabName, target.EnemyId, placement, position, out message, out GameObject instance);
+        Vector3? faceToward = Core.Logic.Penitent == null ? (Vector3?)null : Core.Logic.Penitent.transform.position;
+        bool spawned = TrySpawn(target.PrefabName, target.EnemyId, placement, position, faceToward, out message, out GameObject instance);
         if (spawned) Track(instance);
         return spawned;
     }
@@ -191,7 +194,9 @@ internal static class DebugEnemySpawner
             return;
         }
 
-        if (!TrySpawn(target.PrefabName, target.EnemyId, Placement.AsRequested, position, out string message, out GameObject instance))
+        // Face the requester. Only the scene authority's choice matters: followers take
+        // orientation from its snapshots, so a puppet position that lags slightly is fine.
+        if (!TrySpawn(target.PrefabName, target.EnemyId, Placement.AsRequested, position, RequesterPosition(requesterName), out string message, out GameObject instance))
         {
             ModLog.Warn($"[DebugEnemySpawner] Network spawn {id} from {requesterName} failed: {message}");
             return;
@@ -282,7 +287,20 @@ internal static class DebugEnemySpawner
         return true;
     }
 
-    private static bool TrySpawn(string prefabName, string enemyId, Placement placement, Vector3 position, out string message, out GameObject spawned)
+    private static Vector3? RequesterPosition(string requesterName)
+    {
+        if (string.Equals(requesterName, Main.Multiplayer.PlayerName, StringComparison.Ordinal))
+            return Core.Logic.Penitent == null ? (Vector3?)null : Core.Logic.Penitent.transform.position;
+        OtherPlayerScript requester = Main.Multiplayer.OtherPlayerManager.FindActivePlayer(requesterName);
+        return requester == null ? (Vector3?)null : requester.transform.position;
+    }
+
+    /// <param name="faceToward">
+    /// Turn the enemy toward this point, as an authored spawn point's EnemySpawnConfigurator.facingLeft
+    /// would. Prefabs face right, and some enemies never turn on their own (the Menina only senses
+    /// and walks forward), so a debug spawn facing away from the player would stay dormant.
+    /// </param>
+    private static bool TrySpawn(string prefabName, string enemyId, Placement placement, Vector3 position, Vector3? faceToward, out string message, out GameObject spawned)
     {
         spawned = null;
 
@@ -333,6 +351,8 @@ internal static class DebugEnemySpawner
 
             EnemyBehaviour behaviour = enemy.GetComponentInChildren<EnemyBehaviour>(true);
             if (behaviour != null) behaviour.EnableBehaviourOnLoad = true;
+            if (faceToward.HasValue)
+                enemy.SetOrientation(faceToward.Value.x < enemy.transform.position.x ? EntityOrientation.Left : EntityOrientation.Right);
 
             // Match the useful initialization from EnemySpawnPoint.CreateEnemy without creating
             // a spawn point, assigning an authored identity, or subscribing spawn/death events.

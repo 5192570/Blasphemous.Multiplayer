@@ -4,6 +4,8 @@
 
 Debug tool for testing ordinary enemies without needing progression-gated rooms. Offline it spawns any target; while connected it spawns only synced types, for everyone in the room, via the server ([DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md)).
 
+Debug spawns face the player who asked for them, as an authored spawn point's `EnemySpawnConfigurator.facingLeft` would. Prefabs face right, and some enemies (the Menina) never turn on their own.
+
 ### Spawn targets and sync
 
 "Synced" means `EnemySyncManager` has a handler for the class (variants such as `acolyteb` or `mudcrawler` share their base class's handler). "Combat" is explained below the table. "Multiplayer" is the debug-spawn sync test plan. Validated = user-tested in game.
@@ -34,7 +36,7 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `jumper` | `Jumper` / `EN22` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `JumperEnemySyncHandler` | 🟡 Syncs (user); peak hang traced to the 0–2 special-state cap, fixed in protocol 17, awaiting retest |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `JumperEnemySyncHandler` | 🟡 Same as `jumper` |
 | `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |
-| `menina` | `Menina` / `EN15` | Above floor | X | 🟡 Spawns with collision, but no AI and no contact damage (user); `[MeninaProbe]` added | ❌ No handler | 🚫 Refused while connected |
+| `menina` | `Menina` / `EN15` | Above floor | X | 🟡 Stayed dormant (user): it spawned facing right, away from the player, and it only senses and walks forward and never turns (`[MeninaProbe]`: player always behind its sensors). Debug spawns now face the requester; awaiting retest | ❌ No handler | 🚫 Refused while connected |
 | `nun` | `Nun` / `EN12` | Above floor | X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |

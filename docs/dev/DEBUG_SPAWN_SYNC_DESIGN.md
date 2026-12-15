@@ -41,7 +41,7 @@ New: one `NetworkType` value (`EnemyDebugSpawn = 26`, with an op byte for spawn/
 ### Scope of the first version
 
 - Both players already in the same scene; one Fool. Then WheelCarrier and crawlers.
-- **Late joiners do not receive earlier debug spawns** (documented limitation). Possible later: the server keeps live debug spawns per scene and replays them on `EnterScene`, dropping them when the scene empties or an `EnemyDeath` arrives.
+- **Late joiners do not receive earlier debug spawns** (documented limitation). User-observed: a player who leaves and re-enters while the other stays does not see the earlier debug instances; killed instances leave nothing behind. Accepted for now: authored enemies are unaffected. Possible later: the server keeps live debug spawns per scene and replays them on `EnterScene`, dropping them when the scene empties or an `EnemyDeath` arrives.
 - Room transitions: instances die with the room on every client, as offline. IDs are not reused.
 - Authority hand-off when the host leaves: same path as authored enemies; to be tested, not assumed.
 

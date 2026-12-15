@@ -66,6 +66,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.ViciousDasher.ViciousDasher), typeof(ViciousDasherEnemySyncHandler) },
         // Flagellant (EN01, Flagellant and NewFlagellant prefabs): walk/run, heavy and fast attacks, parry and falling as SpecialState; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.NewFlagellant.NewFlagellant), typeof(NewFlagellantEnemySyncHandler) },
+        // Menina (EN15; the class also backs Isabel EV26, LionHead EV19 and the prison Menina): steps and smash as SpecialState, puppets sensed; execution disabled online.
+        { typeof(Gameplay.GameControllers.Enemies.Menina.Menina), typeof(MeninaEnemySyncHandler) },
     };
 
     internal static void Initialize()

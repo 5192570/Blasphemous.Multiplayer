@@ -48,8 +48,6 @@ internal static class EnemyDiagnostics
     // Temporary bring-up streams (on while the user tests them).
     // [JumperDiag]: jump phase changes on both sides plus a short follower position trail.
     internal const bool EnableJumperDiagnostics = false;
-    // [MeninaProbe]: offline Menina wake state, once per second per Menina.
-    internal const bool EnableMeninaProbe = true;
 
     internal static bool IsVerbose(Enemy enemy)
     {

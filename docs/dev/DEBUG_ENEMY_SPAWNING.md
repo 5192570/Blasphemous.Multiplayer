@@ -36,7 +36,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `jumper` | `Jumper` / `EN22` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user); the peak hang was the 0–2 special-state cap, fixed in protocol 17 |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user) |
 | `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |
-| `menina` | `Menina` / `EN15` | Above floor | X | 🟡 Stayed dormant (user): it spawned facing right, away from the player, and it only senses and walks forward and never turns (`[MeninaProbe]`: player always behind its sensors). Debug spawns now face the requester; awaiting retest | ❌ No handler | 🚫 Refused while connected |
+| `menina` | `Menina` / `EN15` | Above floor | X | ✅ Spawns and behaves (user). It only senses and walks forward and never turns, so it first stayed dormant when spawned facing away; debug spawns now face the requester | ❌ No handler | 🚫 Refused while connected |
 | `nun` | `Nun` / `EN12` | Above floor | X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
@@ -45,7 +45,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `runner` | `Runner` / `EN33` | Above floor | X | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | G X | ✅ Spawns and behaves (user): patrols rather than chasing, attacks a player in front and in range, immune from behind | 🟡 `WalkingTombEnemySyncHandler` | 🟡 Implemented, untested |
+| `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | G X | ✅ Spawns and behaves (user): patrols rather than chasing, attacks a player in front and in range, immune from behind | 🟡 `WalkingTombEnemySyncHandler` | 🟡 Syncs (user); guest could hit it from behind (follower never set `IsGuarding`), fixed, awaiting retest |
 
 **Combat** (from the prefabs' `IsExecutable` and the decompiled classes; not all observed in game):
 

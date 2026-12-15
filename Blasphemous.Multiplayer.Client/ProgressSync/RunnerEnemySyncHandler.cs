@@ -43,11 +43,17 @@ public sealed class RunnerEnemySyncHandler : EnemySyncHandler
     private byte _appliedState = PresentationIdle;
     private bool _deathPlayed;
 
+    // RunnerBehaviour.Runner has a private setter. Like the rest of the mod, non-public game members
+    // go through reflection rather than relying on the runtime to skip access checks.
+    private static readonly System.Reflection.MethodInfo BehaviourRunnerSetter =
+        HarmonyLib.AccessTools.PropertySetter(typeof(Gameplay.GameControllers.Enemies.Runner.AI.RunnerBehaviour),
+            nameof(Gameplay.GameControllers.Enemies.Runner.AI.RunnerBehaviour.Runner));
+
     protected override void OnAttach()
     {
         _runner = Enemy as Runner;
-        if (_runner != null && _runner.Behaviour != null && _runner.Behaviour.Runner == null)
-            _runner.Behaviour.Runner = _runner;
+        if (_runner != null && _runner.Behaviour != null && _runner.Behaviour.Runner == null && BehaviourRunnerSetter != null)
+            BehaviourRunnerSetter.Invoke(_runner.Behaviour, new object[] { _runner });
     }
 
     internal override bool IsWalking => false;

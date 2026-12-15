@@ -147,7 +147,8 @@ internal static class ReekOnlineVanishPatch
     private static bool Prefix(ExplodingEnemyAnimatorInyector __instance)
     {
         if (!EnemySyncManager.IsConnected || __instance == null) return true;
-        ExplodingEnemy reek = __instance.OwnerEntity as ExplodingEnemy;
+        // OwnerEntity is protected; the reek is the injector's parent entity.
+        ExplodingEnemy reek = __instance.GetComponentInParent<ExplodingEnemy>();
         if (reek == null || reek.IsSummoned || reek.Status.Dead) return true;
         if (reek.GetComponent<ReekEnemySyncHandler>() == null) return true;
         if (!EnemyDeathSyncManager.TryGetSyncIdentity(reek, out string _, out string _, out int _)) return true;

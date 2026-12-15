@@ -2,18 +2,59 @@
 
 ## Status
 
-Debug tool for testing ordinary enemies without needing progression-gated rooms. Offline it spawns any target; while connected it spawns only synced types, for everyone in the room, via the server ([DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md), untested).
+Debug tool for testing ordinary enemies without needing progression-gated rooms. Offline it spawns any target; while connected it spawns only synced types, for everyone in the room, via the server ([DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md)).
 
-| Target | Prefab / ID | Status |
-| --- | --- | --- |
-| `fool` | `Fool` / `EV11` | User-validated (both placement forms) |
-| `wheelcarrier` | `WheelCarrier` / `EV10` | User/log-validated, both placement forms |
-| `waxcrawler`, `mudcrawler`, `sewercrawler` | `WaxCrawler` / `EN06`, `MudCrawler` / `EV08`, `SewerCrawler` / `EV12` | Step 2: user-validated — both placement forms (MudCrawler), all three spawn and behave alike |
-| Tier 1 bulk pass (29 targets, see below) | exact pairs in `DebugEnemySpawner.Targets` | Added; awaiting smoke test |
-| `spawn catalog` | — | User-validated: 82 loaded prefabs, targets and sync flags correct |
-| `spawn clear` | — | User/log-validated (live, mixed live/dead, authored enemies untouched, HP labels removed) |
+### Spawn targets and sync
 
-It uses the installed game's real prefabs and FMOD catalogs. It does not bundle extracted assets, load donor scenes or parse `sharedassets*.assets` / `resources.assets`. Spawning refuses to run while connected to a server.
+"Synced" means `EnemySyncManager` has a handler for the class (`CrossCrawler` is its own class, not a `WaxCrawler`, so it is not synced). "Multiplayer" is the debug-spawn sync test plan. Validated = user-tested in game.
+
+| Target | Prefab / ID | Placement | Offline spawn | Synced | Multiplayer debug spawn |
+| --- | --- | --- | --- | --- | --- |
+| `fool` | `Fool` / `EV11` | — | ✅ Validated | ✅ `FoolEnemySyncHandler` | ✅ Validated |
+| `wheelcarrier` | `WheelCarrier` / `EV10` | — | ✅ Validated | ✅ `WheelCarrierEnemySyncHandler` | ✅ Validated |
+| `waxcrawler` | `WaxCrawler` / `EN06` | Floor search | ✅ Validated | ✅ `WaxCrawlerEnemySyncHandler` | ✅ Validated |
+| `mudcrawler` | `MudCrawler` / `EV08` | Floor search | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
+| `sewercrawler` | `SewerCrawler` / `EV12` | Floor search | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
+| `acolyte` | `Acolyte` / `EN02` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `acolyteb` | `AcolyteVariant_B` / `EV02` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `axeroller` | `AxeRoller` / `EN201` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `bellcarrier` | `Bell Carrier` / `EN03` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `bishop` | `Bishop` / `EN14` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `chimeringer` | `ChimeRinger` / `EV13` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `cowardtrapper` | `CowardTrapper` / `EN29` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `crosscrawler` | `CrossCrawler` / `EN13` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `drownedcorpse` | `DrownedCorpse` / `EN203` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `firethrower` | `Firethrower` / `EN21` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `flagellant` | `Flagellant` / `EN01` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `flagellantb` | `FlagellantVariant_B` / `EV01` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `newflagellant` | `NewFlagellant` / `EN01` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `headthrower` | `HeadThrower` / `EN09` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `jarthrower` | `JarThrower` / `EN32` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `jumper` | `Jumper` / `EN22` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `jumperb` | `JumperVariant` / `EV24` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `legionary` | `Legionary` / `EN34` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `menina` | `Menina` / `EN15` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `nun` | `Nun` / `EN12` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `rangedboomerang` | `RangedBoomerang` / `EN17` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `reek` | `Reek` / `EN08` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `roller` | `Roller` / `EN20` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `runner` | `Runner` / `EN33` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `shieldmaiden` | `ShieldMaiden` / `EN24` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `viciousdasher` | `ViciousDasher` / `EN26` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `walkingtomb` | `WalkingTomb_King` / `EV21` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+
+Totals: 34 targets; 5 synced and validated in multiplayer; 29 tier 1 targets unsynced, offline smoke test pending.
+
+### Commands
+
+| Command | Status |
+| --- | --- |
+| `spawn catalog` | User-validated: 82 loaded prefabs, targets and sync flags correct |
+| `spawn clear` | User/log-validated offline (live, mixed live/dead, authored enemies untouched, HP labels removed); room-wide in multiplayer, user-validated |
+
+It uses the installed game's real prefabs and FMOD catalogs. It does not bundle extracted assets, load donor scenes or parse `sharedassets*.assets` / `resources.assets`.
 
 ## Commands
 

@@ -1,6 +1,6 @@
 # Syncing debug-spawned enemies
 
-**Status: implemented (protocol 16), not yet tested in game.** Decisions below were agreed with the user. Nothing in this document is validated until the test plan has been run.
+**Status: implemented (protocol 16) and user-validated in game** with Fool, WheelCarrier and the crawler family (test plan below, all steps). Late-join replay is deferred.
 
 ## Goal
 
@@ -54,6 +54,8 @@ New: one `NetworkType` value (`EnemyDebugSpawn = 26`, with an op byte for spawn/
 5. Unsupported target in multiplayer: refused with a clear message.
 6. Leave and re-enter: no ghost instances; new spawns work.
 7. Host leaves the room mid-fight: hand-off behaves like authored enemies (observe; don't assume).
+
+**Result (user):** all seven steps work as intended. Step 6: re-entering while the other player stays does not bring back earlier debug instances (deferred late-join replay). Step 7: the debug enemy keeps working on the remaining client.
 
 ## Decisions (agreed)
 

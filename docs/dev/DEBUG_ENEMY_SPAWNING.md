@@ -33,7 +33,7 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `jarthrower` | `JarThrower` / `EN32` | Above floor | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ❌ No handler | 🚫 Refused while connected |
 | `jumper` | `Jumper` / `EN22` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `legionary` | `Legionary` / `EN34` | Above floor | ✅ Spawns, AI works (user). Seemed immortal: by design it only takes damage in attack openings (`AnimationEvent_OpenToAttacks`) or after a parry; other hits are guarded or trigger its lightning summon. Kill not yet confirmed | ❌ No handler | 🚫 Refused while connected |
+| `legionary` | `Legionary` / `EN34` | Above floor | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label may not have refreshed; label now also polls | ❌ No handler | 🚫 Refused while connected |
 | `menina` | `Menina` / `EN15` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `nun` | `Nun` / `EN12` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |

@@ -44,6 +44,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Acolyte.Acolyte), typeof(AcolyteEnemySyncHandler) },
         // Jumper (both jumper prefabs): physics jumps; followers take the jump phase as SpecialState.
         { typeof(Gameplay.GameControllers.Enemies.Jumper.Jumper), typeof(JumperEnemySyncHandler) },
+        // WalkingTomb: patrol state machine, front-guarded; followers mirror the ATTACK bool as SpecialState.
+        { typeof(Gameplay.GameControllers.Enemies.WalkingTomb.WalkingTomb), typeof(WalkingTombEnemySyncHandler) },
     };
 
     internal static void Initialize()

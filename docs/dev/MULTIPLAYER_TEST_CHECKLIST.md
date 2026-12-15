@@ -1,0 +1,100 @@
+# Multiplayer test checklist: overnight enemy batch
+
+Everything here is **implemented and untested**. Each line is one thing to see in game. Mark it ✅ or ❌ and note what you saw. A ❌ with the BepInEx log of both players is enough to diagnose it.
+
+Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (scene authority), guest = Cracky (follower). Spawn while connected with `spawn <target>` (both players see one shared enemy), remove with `spawn clear`. `dbg immortal on` keeps you alive while watching attacks; the hit still lands, only the damage is zeroed.
+
+## How to test one enemy (same steps for all)
+
+1. **Offline first, 30 seconds:** spawn it alone and check it still behaves as before (handlers are attached offline too).
+2. **Spawn online:** both screens show it at the same spot, facing the same way.
+3. **Host nearby, guest watching:** movement, turns and attacks match on the guest's screen.
+4. **Guest nearby, host far:** the enemy goes after the **guest** and its attacks hurt the guest. This is the case most likely to fail.
+5. **Hits:** the host hits it and the guest sees the reaction, then the other way round. HP labels agree.
+6. **Death:** kill it once as the host and once as the guest. The death plays once on both screens, with no revive and no invisible hitbox left behind.
+7. **Logs:** no exceptions, and no `Attack not replayed by handler` warning.
+
+## Priority order
+
+1. Quick retests of older work (section A): they confirm the shared code still works.
+2. New enemies in section B, in order. Earlier ones share more with validated enemies.
+
+## A. Retests
+
+| # | What | Commit | Look for |
+| --- | --- | --- | --- |
+| A1 | Walking tomb guard | `5952464` | The guest's hits on its **back** (the tomb side) are blocked (guard effect, no HP loss) exactly like the host's; hits on its front damage it. The prefab guards its back; old docs said "front" (fixed in `6fbc2ea`). |
+| A2 | WheelCarrier one attack | (generic attack replay) | One WheelCarrier attack still replays on the guest. |
+| A3 | Runner and Reek after the reflection fix | `482aae0` | Runner: scream/turn-around still works (the handler now sets a private property by reflection). Reek: off-camera vanish still skipped online. No `MethodAccessException`/`FieldAccessException` in logs. |
+
+## B. New enemies
+
+### B1. Runner (`runner`) — `82d9409`
+
+- [ ] Sees the guest and runs at them; the guest sees it run (`RUN`) and gets hit on contact (heavy).
+- [ ] Target behind it: turn-around clip plays on both screens, sometimes followed by a scream.
+- [ ] Scream below half life (frenzy) shows on the guest's screen.
+- [ ] Killing hit just kills (no execution prompt online).
+- Known loss: the host's copy never screams when it runs over the guest.
+
+### B2. Reek (`reek`) — `f89dd38`
+
+- [ ] Walks toward the nearest player (guest included); turn clip on both screens.
+- [ ] Contact damage hurts the guest on the guest's screen.
+- [ ] Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen.
+- [ ] Walk it off the host's camera: it must **not** vanish online.
+
+### B3. Nun (`nun`) — `4f87de2`
+
+- [ ] Walks and turns (turn clip) the same on both screens.
+- [ ] Guest nearest: it chases the **guest** (it used to keep chasing its first target).
+- [ ] Attacks replay on the guest's screen and hurt the guest there.
+- [ ] After an attack it keeps facing its target and does not flip toward the host for a moment.
+- [ ] Hits blink; death clip once; killing hit just kills.
+
+### B4. Shield maiden (`shieldmaiden`) — `6562f3f`
+
+- [ ] While its shield is up, front hits are guarded for **both** players; hits from behind damage it. The shield drops while it attacks (animator-driven, as in vanilla).
+- [ ] Attacks replay and hurt the guest on the guest's screen.
+- [ ] Host parries it: the guest sees the stagger. Guest parries their copy: the stagger shows on the guest's screen (local only, expected) and it recovers by itself.
+- [ ] Near other enemies, the guest's copy does not jitter (push-apart skipped on followers).
+- [ ] Guest nearest: it chases the guest. Flash on hits; death once; killing hit just kills.
+
+### B5. Bishop (`bishop`) — `06ebeed`
+
+- [ ] Wakes when it hears or sees the **guest** alone (host far away).
+- [ ] Chase animation and position match; turns use the TURN clip without double turns or stuck poses.
+- [ ] Each attack plays once on the guest's screen (one packet per attack) and the spear hurts the guest there.
+- [ ] Hits play the hurt animation and blink on both screens; knock-back reaches the guest through position.
+- [ ] Death clip once; killing hit just kills.
+
+### B6. Firethrower (`firethrower`) — `1cdb4cc`
+
+- [ ] Sees the guest: charge, then fire, on both screens at the same time.
+- [ ] The fire burns the guest on the guest's screen; standing in it keeps burning.
+- [ ] Turn clip on both screens; the fire comes out of the facing side after a turn.
+- [ ] Death: fire stops at once, no burning area left on either screen.
+
+### B7. Boomerang thrower (`rangedboomerang`, `rangedboomerangb`) — `b5efc13`
+
+- [ ] `rangedboomerang` wanders; `rangedboomerangb` stands still (its prefab never patrols).
+- [ ] Guest within about 12 units and in sight: it stops, faces the guest and throws on both screens.
+- [ ] On the guest's screen the boomerang flies at the guest (nearest player on the side it faces), comes back, and the thrower catches it and recovers.
+- [ ] The guest is hurt by the boomerang on the guest's screen (`dbg immortal` shows the hit).
+- [ ] After recovering it keeps facing its target (no flip toward the host).
+- [ ] Repeated throws keep matching (the copy waits for its own boomerang before the next throw).
+- [ ] `rangedboomerangb` is executable offline; online the killing hit just kills.
+
+### B8. Head thrower (`headthrower`, `headthrowerexploding`) — `7d5f57e`
+
+Design choice to confirm: **each player gets their own heads**. Heads are separate enemies spawned at run time (no spawn identity), so they are not synced. Every copy of the thrower spawns heads that chase its own player.
+
+- [ ] Each player is chased by heads on their own screen; the other player's heads are not visible (expected).
+- [ ] Heads appear every 3 s (exploding: 5 s) while you are within 16 units (exploding: 32), at most 3 per player.
+- [ ] Hitting the thrower plays its hurt animation and flash on both screens and delays the next head.
+- [ ] Death plays once on both screens; heads already out keep flying (vanilla).
+- If you would rather share one set of heads, tell me: that needs head sync, a bigger change.
+
+## What to send back
+
+For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]` and `[EnemyDamageSync]` lines matter most).

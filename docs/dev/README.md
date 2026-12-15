@@ -8,6 +8,7 @@ Start here. Player-facing docs (`../README.md`, `../SETTINGS.md`, `../PVP_BALANC
 | --- | --- | --- |
 | [HANDOFF.md](HANDOFF.md) | Where work stands right now and what comes next. Read first each session. | Current |
 | [ENEMY_SYNC.md](ENEMY_SYNC.md) | Enemy sync architecture, validated behaviour, open issues and hard rules. | Current |
+| [MULTIPLAYER_TEST_CHECKLIST.md](MULTIPLAYER_TEST_CHECKLIST.md) | Pending multiplayer tests for enemies implemented but not yet tested, with what to look for. | Current |
 | [DEBUG_ENEMY_SPAWNING.md](DEBUG_ENEMY_SPAWNING.md) | The offline `spawn` debug commands: usage, design, test evidence, plan. | Current |
 | [DEBUG_SPAWN_SYNC_DESIGN.md](DEBUG_SPAWN_SYNC_DESIGN.md) | Syncing debug-spawned enemies in multiplayer: design, as-implemented notes, test plan. | Implemented, user-validated |
 | [investigations/WHEELCARRIER_EXECUTION_CHAIN.md](investigations/WHEELCARRIER_EXECUTION_CHAIN.md) | WheelCarrier call surface and riposte → execution → death chain; why native calls must not run on observers. | Reference (still accurate for the "do not" rules) |

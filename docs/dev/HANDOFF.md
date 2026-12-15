@@ -4,17 +4,18 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 ## Where we are
 
-- **Branch:** `claude/exciting-babbage-t7cn3q` (restarted from `main` after PR #7 merged).
-- **Current goal:** sync more families, each tested in multiplayer with the debug spawner. Order agreed by difficulty: stone thrower → cross crawler → flagellant (assessment in [ENEMY_SYNC.md](ENEMY_SYNC.md#family-assessments-decompiled-code-not-tested)).
-- **Last change:** stone thrower remote-player wake/throw and cross crawler adapter (execution disabled online); both untested. Earlier: player-spawn signal for debug spawns (user-validated: JarThrower, CowardTrapper).
-- Enemy sync state is summarised in [ENEMY_SYNC.md](ENEMY_SYNC.md). Synced enemies: Fool, WheelCarrier, WaxCrawler (incl. MudCrawler variant).
+- **Branch:** `claude/exciting-babbage-t7cn3q`.
+- **Current goal:** sync the remaining tier 1 families, each tested in multiplayer with the debug spawner.
+- **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both); Walking tomb syncs, its guard fix awaits a retest.
+- **Implemented overnight, untested:** Runner, Reek, Nun, Shield maiden, Bishop, Firethrower, boomerang thrower (both), head thrower (both). Details per enemy in [ENEMY_SYNC.md](ENEMY_SYNC.md); the test plan is [MULTIPLAYER_TEST_CHECKLIST.md](MULTIPLAYER_TEST_CHECKLIST.md).
+- **Tooling:** a scratch compile harness (cloud session only) built every commit against the real game DLLs and flagged direct access to originally non-public game members (Mono can throw `MethodAccessException`/`FieldAccessException` at JIT time even though the publicized GameLibs compile). Use reflection for those, as the codebase already does.
 
 ## Next steps, in order
 
-1. Multiplayer test: stone thrower with a guest alone nearby; cross crawler (walk, attack, hits, death, killing heavy hit just kills).
-2. Rest of the tier 1 offline smoke test.
-3. Flagellant adapter (largest: parry/execution, dash, falling).
+1. Run [MULTIPLAYER_TEST_CHECKLIST.md](MULTIPLAYER_TEST_CHECKLIST.md) and report results.
+2. Fix what fails, one enemy at a time.
+3. Remaining families: flagellant (largest: parry/execution, dash, falling), then the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse).
 
 ## Suggested opening for the next session
 
-> Continue from `docs/dev/HANDOFF.md`. Report the stone thrower multiplayer test and tier 1 smoke-test results.
+> Continue from `docs/dev/HANDOFF.md`. Here are the checklist results.

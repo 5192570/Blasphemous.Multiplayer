@@ -16,21 +16,38 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// </summary>
 internal static class DebugEnemySpawner
 {
+    /// <summary>
+    /// How <c>-relative center</c> places a target (explicit <c>-scene x y</c> is always exact).
+    /// Chosen from the enemy class's own SetPositionAtStart, which runs on its first update.
+    /// </summary>
+    internal enum Placement
+    {
+        // Spawn at the requested point. Validated for Fool and WheelCarrier, which settle themselves.
+        AsRequested,
+        // Feet just above the floor below the point. For classes that raycast at most 5 units down
+        // from their root (WaxCrawler family, HeadThrower, DrownedCorpse) or never move to the floor
+        // (ChimeRinger, Stoners).
+        OnFloor,
+        // A few units above the floor below the point. For classes that settle by moving down
+        // Controller.GroundDist: starting with feet at the surface can put the body inside the floor,
+        // and the measurement then finds the floor below (seen with Acolyte, BellCarrier, Bishop).
+        AboveFloor,
+    }
+
     /// <summary>An explicitly registered debug spawn target: exact prefab name plus enemy ID.</summary>
     internal sealed class Target
     {
         internal readonly string Command;
         internal readonly string PrefabName;
         internal readonly string EnemyId;
-        // Place on the floor below the requested point before spawning (for enemies that do not fall).
-        internal readonly bool SnapToFloor;
+        internal readonly Placement Placement;
 
-        internal Target(string command, string prefabName, string enemyId, bool snapToFloor = false)
+        internal Target(string command, string prefabName, string enemyId, Placement placement = Placement.AsRequested)
         {
             Command = command;
             PrefabName = prefabName;
             EnemyId = enemyId;
-            SnapToFloor = snapToFloor;
+            Placement = placement;
         }
     }
 
@@ -46,52 +63,54 @@ internal static class DebugEnemySpawner
         // Crawler family: one WaxCrawler class, WaxCrawlerBT graph and sensor/attack set; the
         // variants differ only in animator controller and damage data. Kinematic bodies: they do
         // not fall, and native SetPositionAtStart only searches 5 units down for the floor, so the
-        // spawner finds the floor first (see SnapToFloor).
-        new Target("waxcrawler", "WaxCrawler", "EN06", true),
-        new Target("mudcrawler", "MudCrawler", "EV08", true),
-        new Target("sewercrawler", "SewerCrawler", "EV12", true),
+        // spawner finds the floor first (see Placement.OnFloor).
+        new Target("waxcrawler", "WaxCrawler", "EN06", Placement.OnFloor),
+        new Target("mudcrawler", "MudCrawler", "EV08", Placement.OnFloor),
+        new Target("sewercrawler", "SewerCrawler", "EV12", Placement.OnFloor),
 
         // Tier 1 bulk pass: ground enemies whose code was scanned for room dependencies (scene
         // object lookups, spawn points, teleport/trap/awakener objects) and showed none. Spawn-point
         // configurators only pass optional tuning (dontWalk, float params); defaults apply here.
         // Each row is untested until its smoke test passes; see DEBUG_ENEMY_SPAWNING.md.
-        new Target("acolyte", "Acolyte", "EN02", true),
-        new Target("acolyteb", "AcolyteVariant_B", "EV02", true),
-        new Target("axeroller", "AxeRoller", "EN201", true),
-        new Target("bellcarrier", "Bell Carrier", "EN03", true),
-        new Target("bishop", "Bishop", "EN14", true),
-        new Target("chimeringer", "ChimeRinger", "EV13", true),
-        new Target("cowardtrapper", "CowardTrapper", "EN29", true),
-        new Target("crosscrawler", "CrossCrawler", "EN13", true),
-        new Target("drownedcorpse", "DrownedCorpse", "EN203", true),
-        new Target("firethrower", "Firethrower", "EN21", true),
-        new Target("flagellant", "Flagellant", "EN01", true),
-        new Target("flagellantb", "FlagellantVariant_B", "EV01", true),
-        new Target("newflagellant", "NewFlagellant", "EN01", true),
-        new Target("headthrower", "HeadThrower", "EN09", true),
-        new Target("headthrowerexploding", "HeadThrower_Exploding", "EN09", true),
-        new Target("jarthrower", "JarThrower", "EN32", true),
-        new Target("jumper", "Jumper", "EN22", true),
-        new Target("jumperb", "JumperVariant", "EV24", true),
-        new Target("legionary", "Legionary", "EN34", true),
-        new Target("menina", "Menina", "EN15", true),
-        new Target("nun", "Nun", "EN12", true),
-        new Target("rangedboomerang", "RangedBoomerang", "EN17", true),
-        new Target("rangedboomerangb", "RangedBoomerang_Var", "EV22", true),
-        new Target("reek", "Reek", "EN08", true),
-        new Target("roller", "Roller", "EN20", true),
-        new Target("runner", "Runner", "EN33", true),
-        new Target("shieldmaiden", "ShieldMaiden", "EN24", true),
-        new Target("viciousdasher", "ViciousDasher", "EN26", true),
-        new Target("walkingtomb", "WalkingTomb_King", "EV21", true),
+        new Target("acolyte", "Acolyte", "EN02", Placement.AboveFloor),
+        new Target("acolyteb", "AcolyteVariant_B", "EV02", Placement.AboveFloor),
+        new Target("axeroller", "AxeRoller", "EN201", Placement.AboveFloor),
+        new Target("bellcarrier", "Bell Carrier", "EN03", Placement.AboveFloor),
+        new Target("bishop", "Bishop", "EN14", Placement.AboveFloor),
+        new Target("chimeringer", "ChimeRinger", "EV13", Placement.OnFloor),
+        new Target("cowardtrapper", "CowardTrapper", "EN29", Placement.AboveFloor),
+        new Target("crosscrawler", "CrossCrawler", "EN13", Placement.AboveFloor),
+        new Target("drownedcorpse", "DrownedCorpse", "EN203", Placement.OnFloor),
+        new Target("firethrower", "Firethrower", "EN21", Placement.AboveFloor),
+        new Target("flagellant", "Flagellant", "EN01", Placement.AboveFloor),
+        new Target("flagellantb", "FlagellantVariant_B", "EV01", Placement.AboveFloor),
+        new Target("newflagellant", "NewFlagellant", "EN01", Placement.AboveFloor),
+        new Target("headthrower", "HeadThrower", "EN09", Placement.OnFloor),
+        new Target("headthrowerexploding", "HeadThrower_Exploding", "EN09", Placement.OnFloor),
+        new Target("jarthrower", "JarThrower", "EN32", Placement.AboveFloor),
+        new Target("jumper", "Jumper", "EN22", Placement.AboveFloor),
+        new Target("jumperb", "JumperVariant", "EV24", Placement.AboveFloor),
+        new Target("legionary", "Legionary", "EN34", Placement.AboveFloor),
+        new Target("menina", "Menina", "EN15", Placement.AboveFloor),
+        new Target("nun", "Nun", "EN12", Placement.AboveFloor),
+        new Target("rangedboomerang", "RangedBoomerang", "EN17", Placement.AboveFloor),
+        new Target("rangedboomerangb", "RangedBoomerang_Var", "EV22", Placement.AboveFloor),
+        new Target("reek", "Reek", "EN08", Placement.AboveFloor),
+        new Target("roller", "Roller", "EN20", Placement.AboveFloor),
+        new Target("runner", "Runner", "EN33", Placement.AboveFloor),
+        new Target("shieldmaiden", "ShieldMaiden", "EN24", Placement.AboveFloor),
+        new Target("viciousdasher", "ViciousDasher", "EN26", Placement.AboveFloor),
+        new Target("walkingtomb", "WalkingTomb_King", "EV21", Placement.AboveFloor),
         // Stone thrower: stationary, rises from the ground when a player is heard. Synced.
-        new Target("stoners", "Stoners", "EN05", true),
+        new Target("stoners", "Stoners", "EN05", Placement.OnFloor),
     };
 
     // How far below the requested point to look for a floor, and how high above it to place the
     // enemy so the native 5-unit search finds the same floor at once.
     private const float FloorSearchDistance = 30f;
     private const float FloorClearance = 0.1f;
+    // AboveFloor start height. The Fool settled correctly from about 4 units above the floor.
+    private const float SettleHeight = 3f;
 
     // Instances created by this spawner, so `spawn clear` never touches authored enemies.
     private static readonly List<GameObject> Spawned = new List<GameObject>();
@@ -104,8 +123,8 @@ internal static class DebugEnemySpawner
     {
         if (IsConnected) return TryRequestNetworkSpawn(target, position, findFloor, out message);
 
-        bool snap = target.SnapToFloor && findFloor;
-        bool spawned = TrySpawn(target.PrefabName, target.EnemyId, snap, position, out message, out GameObject instance);
+        Placement placement = findFloor ? target.Placement : Placement.AsRequested;
+        bool spawned = TrySpawn(target.PrefabName, target.EnemyId, placement, position, out message, out GameObject instance);
         if (spawned) Track(instance);
         return spawned;
     }
@@ -146,7 +165,8 @@ internal static class DebugEnemySpawner
 
         position.z = 0f;
         string floorInfo = "not searched";
-        if (target.SnapToFloor && findFloor && !TrySnapToFloor(prefabEnemy, target.PrefabName, ref position, out floorInfo, out message))
+        if (findFloor && target.Placement != Placement.AsRequested &&
+            !TrySnapToFloor(prefabEnemy, target.PrefabName, target.Placement, ref position, out floorInfo, out message))
             return false;
 
         Main.Multiplayer.NetworkManager.SendEnemyDebugSpawnRequest(sceneName, target.Command, position);
@@ -172,7 +192,7 @@ internal static class DebugEnemySpawner
             return;
         }
 
-        if (!TrySpawn(target.PrefabName, target.EnemyId, false, position, out string message, out GameObject instance))
+        if (!TrySpawn(target.PrefabName, target.EnemyId, Placement.AsRequested, position, out string message, out GameObject instance))
         {
             ModLog.Warn($"[DebugEnemySpawner] Network spawn {id} from {requesterName} failed: {message}");
             return;
@@ -263,7 +283,7 @@ internal static class DebugEnemySpawner
         return true;
     }
 
-    private static bool TrySpawn(string prefabName, string enemyId, bool snapToFloor, Vector3 position, out string message, out GameObject spawned)
+    private static bool TrySpawn(string prefabName, string enemyId, Placement placement, Vector3 position, out string message, out GameObject spawned)
     {
         spawned = null;
 
@@ -295,8 +315,8 @@ internal static class DebugEnemySpawner
             Enemy prefabEnemy = FindEnemy(prefab, enemyId);
             Type enemyType = prefabEnemy.GetType();
 
-            string floorInfo = snapToFloor ? null : "not searched";
-            if (snapToFloor && !TrySnapToFloor(prefabEnemy, prefabName, ref position, out floorInfo, out message))
+            string floorInfo = "not searched";
+            if (placement != Placement.AsRequested && !TrySnapToFloor(prefabEnemy, prefabName, placement, ref position, out floorInfo, out message))
                 return false;
 
             int audioCatalogs = RegisterAudioCatalogs(enemyType);
@@ -335,7 +355,7 @@ internal static class DebugEnemySpawner
         }
     }
 
-    private static bool TrySnapToFloor(Enemy prefabEnemy, string prefabName, ref Vector3 position, out string floorInfo, out string message)
+    private static bool TrySnapToFloor(Enemy prefabEnemy, string prefabName, Placement placement, ref Vector3 position, out string floorInfo, out string message)
     {
         floorInfo = null;
         message = null;
@@ -371,9 +391,10 @@ internal static class DebugEnemySpawner
             return false;
         }
 
-        floorInfo = string.Format(CultureInfo.InvariantCulture, "{0} (layer {1}) {2:0.##} below at y={3:0.##}",
-            hit.collider.name, LayerMask.LayerToName(hit.collider.gameObject.layer), hit.distance, hit.point.y);
-        position.y = hit.point.y + FloorClearance;
+        float lift = placement == Placement.AboveFloor ? SettleHeight : FloorClearance;
+        floorInfo = string.Format(CultureInfo.InvariantCulture, "{0} (layer {1}) {2:0.##} below at y={3:0.##}, placement={4} (+{5:0.##})",
+            hit.collider.name, LayerMask.LayerToName(hit.collider.gameObject.layer), hit.distance, hit.point.y, placement, lift);
+        position.y = hit.point.y + lift;
         return true;
     }
 

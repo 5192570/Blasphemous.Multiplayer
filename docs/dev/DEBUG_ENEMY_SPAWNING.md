@@ -10,41 +10,47 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 
 | Target | Prefab / ID | Placement | Offline spawn | Synced | Multiplayer debug spawn |
 | --- | --- | --- | --- | --- | --- |
-| `fool` | `Fool` / `EV11` | — | ✅ Validated | ✅ `FoolEnemySyncHandler` | ✅ Validated |
-| `wheelcarrier` | `WheelCarrier` / `EV10` | — | ✅ Validated | ✅ `WheelCarrierEnemySyncHandler` | ✅ Validated |
-| `waxcrawler` | `WaxCrawler` / `EN06` | Floor search | ✅ Validated | ✅ `WaxCrawlerEnemySyncHandler` | ✅ Validated |
-| `mudcrawler` | `MudCrawler` / `EV08` | Floor search | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
-| `sewercrawler` | `SewerCrawler` / `EV12` | Floor search | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
-| `stoners` (stone thrower) | `Stoners` / `EN05` | Floor search | ⏳ Untested | 🧪 `StonersEnemySyncHandler`, untested | ⏳ Untested |
-| `acolyte` | `Acolyte` / `EN02` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `acolyteb` | `AcolyteVariant_B` / `EV02` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `axeroller` | `AxeRoller` / `EN201` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `bellcarrier` | `Bell Carrier` / `EN03` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `bishop` | `Bishop` / `EN14` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `chimeringer` | `ChimeRinger` / `EV13` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `cowardtrapper` | `CowardTrapper` / `EN29` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `crosscrawler` | `CrossCrawler` / `EN13` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `drownedcorpse` | `DrownedCorpse` / `EN203` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `firethrower` | `Firethrower` / `EN21` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `flagellant` | `Flagellant` / `EN01` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `flagellantb` | `FlagellantVariant_B` / `EV01` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `newflagellant` | `NewFlagellant` / `EN01` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `headthrower` | `HeadThrower` / `EN09` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `jarthrower` | `JarThrower` / `EN32` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `jumper` | `Jumper` / `EN22` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `jumperb` | `JumperVariant` / `EV24` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `legionary` | `Legionary` / `EN34` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `menina` | `Menina` / `EN15` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `nun` | `Nun` / `EN12` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `rangedboomerang` | `RangedBoomerang` / `EN17` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `reek` | `Reek` / `EN08` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `roller` | `Roller` / `EN20` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `runner` | `Runner` / `EN33` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `shieldmaiden` | `ShieldMaiden` / `EN24` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `viciousdasher` | `ViciousDasher` / `EN26` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `walkingtomb` | `WalkingTomb_King` / `EV21` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `fool` | `Fool` / `EV11` | As requested | ✅ Validated | ✅ `FoolEnemySyncHandler` | ✅ Validated |
+| `wheelcarrier` | `WheelCarrier` / `EV10` | As requested | ✅ Validated | ✅ `WheelCarrierEnemySyncHandler` | ✅ Validated |
+| `waxcrawler` | `WaxCrawler` / `EN06` | On floor | ✅ Validated | ✅ `WaxCrawlerEnemySyncHandler` | ✅ Validated |
+| `mudcrawler` | `MudCrawler` / `EV08` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
+| `sewercrawler` | `SewerCrawler` / `EV12` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
+| `stoners` (stone thrower) | `Stoners` / `EN05` | On floor | ⏳ Untested | 🧪 `StonersEnemySyncHandler`, untested | ⏳ Untested |
+| `acolyte` | `Acolyte` / `EN02` | Above floor | ❌ Sank below the floor (fix pending re-test) | ❌ No handler | 🚫 Refused while connected |
+| `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `axeroller` | `AxeRoller` / `EN201` | Above floor | 🟡 Spawns on the floor; combat not tested | ❌ No handler | 🚫 Refused while connected |
+| `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | ❌ Sank below the floor (fix pending re-test) | ❌ No handler | 🚫 Refused while connected |
+| `bishop` | `Bishop` / `EN14` | Above floor | ❌ Sank below the floor (fix pending re-test) | ❌ No handler | 🚫 Refused while connected |
+| `chimeringer` | `ChimeRinger` / `EV13` | On floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `firethrower` | `Firethrower` / `EN21` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `flagellant` | `Flagellant` / `EN01` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `newflagellant` | `NewFlagellant` / `EN01` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `headthrower` | `HeadThrower` / `EN09` | On floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `jarthrower` | `JarThrower` / `EN32` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `jumper` | `Jumper` / `EN22` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `jumperb` | `JumperVariant` / `EV24` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `legionary` | `Legionary` / `EN34` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `menina` | `Menina` / `EN15` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `nun` | `Nun` / `EN12` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `reek` | `Reek` / `EN08` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `roller` | `Roller` / `EN20` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `runner` | `Runner` / `EN33` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+
+Placement applies to `-relative center` (`-scene x y` is always exact); it follows each class's own `SetPositionAtStart`:
+
+- **As requested** — Fool, WheelCarrier (validated: they settle themselves).
+- **On floor** (feet 0.1 above the floor found below) — classes that raycast at most 5 units down from their root (WaxCrawler family, HeadThrower, DrownedCorpse) or never move to the floor (ChimeRinger, Stoners).
+- **Above floor** (3 units above the floor found below) — classes that settle by moving down `Controller.GroundDist`, like the Fool. Placing their feet at the surface made Acolyte, BellCarrier and Bishop drop to the floor *below* (user smoke test, D01Z01S01 at x=-720, which has a passage underneath); AxeRoller happened to survive it.
 
 Totals: 35 targets; 5 synced and validated in multiplayer; 1 synced but untested (`stoners`); 29 tier 1 targets unsynced, offline smoke test pending.
 

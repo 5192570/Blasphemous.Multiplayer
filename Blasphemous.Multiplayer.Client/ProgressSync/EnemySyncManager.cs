@@ -56,6 +56,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.ShieldMaiden.ShieldMaiden), typeof(ShieldMaidenEnemySyncHandler) },
         // Bishop (EN14): hearing/sight wake (puppets driven), CHASING bool, TURN clip, hurt; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.Bishop.Bishop), typeof(BishopEnemySyncHandler) },
+        // Firethrower (EN21): charge and fire as SpecialState; each copy's own fire burns its local player.
+        { typeof(Gameplay.GameControllers.Enemies.Firethrower.Firethrower), typeof(FirethrowerEnemySyncHandler) },
     };
 
     internal static void Initialize()

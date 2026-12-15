@@ -48,6 +48,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.WalkingTomb.WalkingTomb), typeof(WalkingTombEnemySyncHandler) },
         // Runner: chase/idle state machine; followers mirror run, scream and turn-around as SpecialState.
         { typeof(Gameplay.GameControllers.Enemies.Runner.Runner), typeof(RunnerEnemySyncHandler) },
+        // Reek (ExplodingEnemy): Fool-like walker; dies by exploding; off-camera despawn skipped online.
+        { typeof(Gameplay.GameControllers.Enemies.ExplodingEnemy.ExplodingEnemy), typeof(ReekEnemySyncHandler) },
     };
 
     internal static void Initialize()

@@ -95,7 +95,7 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Death plays once on both screens; heads already out keep flying (vanilla).
 - If you would rather share one set of heads, tell me: that needs head sync, a bigger change.
 
-### B9. Vicious dasher (`viciousdasher`) — `VICIOUSDASHER_COMMIT`
+### B9. Vicious dasher (`viciousdasher`) — `4247f47`
 
 - [ ] Sees the guest and dashes at them: the guest sees the wind-up, then a fast slide with the ghost trail, ending in front of the guest.
 - [ ] Its attack loop plays on the guest's screen and hurts the guest there.

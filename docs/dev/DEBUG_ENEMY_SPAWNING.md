@@ -30,8 +30,8 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `flagellant` | `Flagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `newflagellant` | `NewFlagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `headthrower` | `HeadThrower` / `EN09` | On floor | — | ✅ Spawns heads; no throw animation exists in its code (vanilla) | ❌ No handler | 🚫 Refused while connected |
-| `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | — | ✅ Same as `headthrower` | ❌ No handler | 🚫 Refused while connected |
+| `headthrower` | `HeadThrower` / `EN09` | On floor | — | ✅ Spawns heads; no throw animation exists in its code (vanilla) | 🟡 `HeadThrowerEnemySyncHandler` (heads per player) | 🟡 Implemented, untested |
+| `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | — | ✅ Same as `headthrower` | 🟡 `HeadThrowerEnemySyncHandler` (heads per player) | 🟡 Implemented, untested |
 | `jarthrower` | `JarThrower` / `EN32` | Above floor | — | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ❌ No handler | 🚫 Refused while connected |
 | `jumper` | `Jumper` / `EN22` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user); the peak hang was the 0–2 special-state cap, fixed in protocol 17 |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user) |
@@ -66,7 +66,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` validated in multiplayer; `walkingtomb` synced, guard fix awaiting retest; `runner`, `reek`, `nun`, `shieldmaiden`, `bishop`, `firethrower`, `rangedboomerang`, `rangedboomerangb` synced, untested.
+Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` validated in multiplayer; `walkingtomb` synced, guard fix awaiting retest; `runner`, `reek`, `nun`, `shieldmaiden`, `bishop`, `firethrower`, `rangedboomerang`, `rangedboomerangb`, `headthrower`, `headthrowerexploding` synced, untested.
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 

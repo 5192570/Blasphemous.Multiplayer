@@ -105,6 +105,20 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Flash on hits from either player; death plays once; killing hit just kills (no execution online).
 - Known gap: a guest hit that lands during the host's lunge (lag) still counts.
 
+### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384`
+
+- [ ] Patrol walk and chase run look the same on the guest's screen (walk clip vs run clip).
+- [ ] Guest nearest, host far: it sees the guest, runs at them and attacks the guest.
+- [ ] Both attacks replay on the guest's screen: the heavy swing and the quicker fast attack (about one in three), once per attack, and they hurt the guest there.
+- [ ] The step forward during a swing shows on the guest's screen without a stutter or a jump back.
+- [ ] Two attacks in a row (stand in range and keep blocking): the guest sees both, not one.
+- [ ] Hits from either player play its hurt animation (even mid-swing) and blink on both screens; it does not flip back and forth when the guest hits it from behind.
+- [ ] Host parries it: the guest sees the stagger, and it recovers after about 2 s on both screens.
+- [ ] Guest parries their copy: the stagger shows on the guest's screen only (expected) and recovers by itself after about 2 s.
+- [ ] Optional, hard to arrange: if it falls off a ledge, the guest sees the fall and landing clips.
+- [ ] Death plays once on both screens; the killing hit just kills (no execution online).
+- `flagellant` (life 50, strength 20) and `newflagellant` (life 100, strength 10) share one handler: test one fully, spawn the other once. `flagellantb` is the older class and stays refused online.
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]` and `[EnemyDamageSync]` lines matter most).

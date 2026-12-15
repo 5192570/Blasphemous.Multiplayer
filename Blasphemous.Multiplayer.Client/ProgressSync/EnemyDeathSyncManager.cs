@@ -1,5 +1,6 @@
 using System;
 using Blasphemous.Multiplayer.Client.Network;
+using Blasphemous.Multiplayer.Common;
 using System.Collections.Generic;
 using System.Globalization;
 using Blasphemous.ModdingAPI;
@@ -638,7 +639,7 @@ public static class EnemyDeathSyncManager
 
     public static void ApplyRemotePosition(string sceneName, string spawnPointId, int generation, long epoch, long revision, Vector3 position, byte orientation, byte state, byte specialState, bool walking, float currentHealth)
     {
-        if (orientation > 1 || state > 4 || specialState > 2 || currentHealth <= 0f || float.IsNaN(currentHealth) || float.IsInfinity(currentHealth) ||
+        if (orientation > 1 || state > 4 || specialState > Protocol.MAX_ENEMY_SPECIAL_STATE || currentHealth <= 0f || float.IsNaN(currentHealth) || float.IsInfinity(currentHealth) ||
             string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(spawnPointId) || generation < 0 || epoch < 0 || revision < 0 ||
             !SceneAuthorityState.TryGet(sceneName, out string assignedHost, out long currentEpoch) ||
             string.IsNullOrEmpty(assignedHost) || epoch != currentEpoch ||

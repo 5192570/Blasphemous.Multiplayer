@@ -31,7 +31,7 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `headthrower` | `HeadThrower` / `EN09` | On floor | — | ✅ Spawns heads; no throw animation exists in its code (vanilla) | ❌ No handler | 🚫 Refused while connected |
 | `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | — | ✅ Same as `headthrower` | ❌ No handler | 🚫 Refused while connected |
 | `jarthrower` | `JarThrower` / `EN32` | Above floor | — | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ❌ No handler | 🚫 Refused while connected |
-| `jumper` | `Jumper` / `EN22` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `JumperEnemySyncHandler` | 🟡 Syncs (user); follower hangs at the jump peak, `[JumperDiag]` probe added |
+| `jumper` | `Jumper` / `EN22` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `JumperEnemySyncHandler` | 🟡 Syncs (user); peak hang traced to the 0–2 special-state cap, fixed in protocol 17, awaiting retest |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `JumperEnemySyncHandler` | 🟡 Same as `jumper` |
 | `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |
 | `menina` | `Menina` / `EN15` | Above floor | X | 🟡 Spawns with collision, but no AI and no contact damage (user); `[MeninaProbe]` added | ❌ No handler | 🚫 Refused while connected |
@@ -64,7 +64,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb`, `jumper`, `jumperb` synced, untested.
+Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` synced, peak-hang fix awaiting retest.
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 

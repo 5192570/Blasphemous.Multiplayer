@@ -29,7 +29,7 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 public sealed class WaxCrawlerEnemySyncHandler : EnemySyncHandler
 {
     // Special-state values for the emerge/disappear presentation. These ride the
-    // existing snapshot specialState byte, whose protocol range is already 0-2.
+    // existing snapshot specialState byte (Protocol.MAX_ENEMY_SPECIAL_STATE).
     private const byte PresentationHidden = 0;
     private const byte PresentationEmerged = 1;
     private const byte PresentationSubmerging = 2;

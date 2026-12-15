@@ -1,7 +1,9 @@
 using System.Globalization;
+using Framework.EditorScripts.BossesBalance;
 using Framework.FrameworkCore;
 using Framework.FrameworkCore.Attributes;
 using Gameplay.GameControllers.Entities;
+using HarmonyLib;
 using Tools.Level.Layout;
 using UnityEngine;
 
@@ -66,8 +68,6 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
 
     private Enemy _owner;
     private Life _life;
-    private float _shownCurrent = float.NaN;
-    private float _shownFinal = float.NaN;
     private Transform _labelTransform;
     private TextMesh _text;
     private string _spawnLine;
@@ -96,6 +96,22 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
         _spawnLine = DescribeSpawnPoint(owner);
 
         CreateLabel();
+        Refresh();
+    }
+
+    /// <summary>
+    /// Follows a Stats.Life object that was replaced after Attach. Boss balance importers
+    /// (e.g. the Legionary's) assign a new Life in their own Start, which Unity may run after
+    /// the enemy's Start raised Entity.Started.
+    /// </summary>
+    internal void RebindLife()
+    {
+        if (_owner == null || _owner.Stats == null || _owner.Stats.Life == null || _owner.Stats.Life == _life)
+            return;
+
+        if (_life != null) _life.OnChanged -= Refresh;
+        _life = _owner.Stats.Life;
+        _life.OnChanged += Refresh;
         Refresh();
     }
 
@@ -138,8 +154,6 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
                 ? _owner.GetType().Name
                 : !string.IsNullOrEmpty(_owner.Id) ? _owner.Id : _owner.gameObject.name;
 
-        _shownCurrent = _life.Current;
-        _shownFinal = _life.Final;
         _text.text = string.Format(
             CultureInfo.InvariantCulture,
             "{0}: {1:0.##}/{2:0.##}\n{3}",
@@ -175,17 +189,6 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
     {
         if (_owner == null || _labelTransform == null)
             return;
-
-        // Life.OnChanged is the normal refresh. Also catch a replaced Life object or a change that
-        // did not raise it, so the label never shows a stale value.
-        if (_owner.Stats != null && _owner.Stats.Life != null && _owner.Stats.Life != _life)
-        {
-            if (_life != null) _life.OnChanged -= Refresh;
-            _life = _owner.Stats.Life;
-            _life.OnChanged += Refresh;
-        }
-        if (_life != null && (_life.Current != _shownCurrent || _life.Final != _shownFinal))
-            Refresh();
 
         Vector2 offset = _owner.healthOffset;
         if (_owner.Status.Orientation == EntityOrientation.Left)
@@ -235,5 +238,23 @@ public sealed class EnemyHpDebugDisplay : MonoBehaviour
             _owner.OnDestroyEntity -= Hide;
             _owner = null;
         }
+    }
+}
+
+/// <summary>
+/// BossBalanceImporter.Start replaces the enemy's Stats.Life. Rebind the HP label once
+/// afterwards instead of checking for a replaced Life every frame.
+/// </summary>
+[HarmonyPatch(typeof(BossBalanceImporter), "Start")]
+internal static class EnemyHpDebugDisplayBossStatsPatch
+{
+    private static void Postfix(BossBalanceImporter __instance)
+    {
+        if (__instance == null)
+            return;
+
+        EnemyHpDebugDisplay display = __instance.GetComponent<EnemyHpDebugDisplay>();
+        if (display != null)
+            display.RebindLife();
     }
 }

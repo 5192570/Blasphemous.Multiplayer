@@ -33,7 +33,7 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `jarthrower` | `JarThrower` / `EN32` | Above floor | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ❌ No handler | 🚫 Refused while connected |
 | `jumper` | `Jumper` / `EN22` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `legionary` | `Legionary` / `EN34` | Above floor | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label may not have refreshed; label now also polls | ❌ No handler | 🚫 Refused while connected |
+| `legionary` | `Legionary` / `EN34` | Above floor | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, untested (see below) | ❌ No handler | 🚫 Refused while connected |
 | `menina` | `Menina` / `EN15` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `nun` | `Nun` / `EN12` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
@@ -50,6 +50,8 @@ Placement applies to `-relative center` (`-scene x y` is always exact); it follo
 - **As requested** — Fool, WheelCarrier (validated: they settle themselves).
 - **On floor** (feet 0.1 above the floor found below) — classes that raycast at most 5 units down from their root (WaxCrawler family, HeadThrower, DrownedCorpse) or never move to the floor (Stoners).
 - **Above floor** (3 units above the floor found below) — classes that settle by moving down `Controller.GroundDist`, like the Fool. Placing their feet at the surface made Acolyte, BellCarrier and Bishop drop to the floor *below* (user smoke test, D01Z01S01 at x=-720, which has a passage underneath); AxeRoller happened to survive it.
+
+The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies with a `BossBalanceImporter` (the Legionary's `LegionaryBalanceImporter`) replace `Stats.Life` with a new object in the importer's own `Start`. Unity may run that after the enemy's `Start`, so the label stayed on the discarded object. This also applies to authored Legionaries. A postfix on `BossBalanceImporter.Start` rebinds the label once. There is no per-frame polling.
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 

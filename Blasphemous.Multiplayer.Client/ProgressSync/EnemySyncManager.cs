@@ -50,6 +50,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Runner.Runner), typeof(RunnerEnemySyncHandler) },
         // Reek (ExplodingEnemy): Fool-like walker; dies by exploding; off-camera despawn skipped online.
         { typeof(Gameplay.GameControllers.Enemies.ExplodingEnemy.ExplodingEnemy), typeof(ReekEnemySyncHandler) },
+        // Nun (EN12): cross-crawler shape (walk/turn/attack/death); chase follows the live target.
+        { typeof(Gameplay.GameControllers.Enemies.Nun.Nun), typeof(NunEnemySyncHandler) },
     };
 
     internal static void Initialize()

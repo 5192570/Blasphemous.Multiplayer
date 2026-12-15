@@ -52,6 +52,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.ExplodingEnemy.ExplodingEnemy), typeof(ReekEnemySyncHandler) },
         // Nun (EN12): cross-crawler shape (walk/turn/attack/death); chase follows the live target.
         { typeof(Gameplay.GameControllers.Enemies.Nun.Nun), typeof(NunEnemySyncHandler) },
+        // Shield maiden (EN24): animator-driven front guard; parry stagger mirrored as SpecialState.
+        { typeof(Gameplay.GameControllers.Enemies.ShieldMaiden.ShieldMaiden), typeof(ShieldMaidenEnemySyncHandler) },
     };
 
     internal static void Initialize()

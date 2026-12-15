@@ -43,7 +43,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `reek` | `Reek` / `EN08` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `ReekEnemySyncHandler` | 🟡 Implemented, untested |
 | `roller` | `Roller` / `EN20` | Above floor | X | ✅ Spawns and behaves (user); no collision or contact damage, apparently by design | ❌ No handler | 🚫 Refused while connected |
 | `runner` | `Runner` / `EN33` | Above floor | X | ⏳ Smoke test pending | 🟡 `RunnerEnemySyncHandler` | 🟡 Implemented, untested |
-| `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | 🟡 `ShieldMaidenEnemySyncHandler` | 🟡 Implemented, untested |
 | `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | G X | ✅ Spawns and behaves (user): patrols rather than chasing, attacks a player in front and in range, immune from behind | 🟡 `WalkingTombEnemySyncHandler` | 🟡 Syncs (user); guest could hit it from behind (follower never set `IsGuarding`), fixed, awaiting retest |
 
@@ -66,7 +66,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` validated in multiplayer; `walkingtomb` synced, guard fix awaiting retest; `runner`, `reek`, `nun` synced, untested.
+Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` validated in multiplayer; `walkingtomb` synced, guard fix awaiting retest; `runner`, `reek`, `nun`, `shieldmaiden` synced, untested.
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 

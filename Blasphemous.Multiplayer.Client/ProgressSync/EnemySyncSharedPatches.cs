@@ -44,6 +44,8 @@ internal static class EnemyLiveChaseTargetPatch
     {
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Enemies.Nun.IA.NunBehaviour),
             nameof(Gameplay.GameControllers.Enemies.Nun.IA.NunBehaviour.Chase), new[] { typeof(Vector3) });
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Enemies.ShieldMaiden.IA.ShieldMaidenBehaviour),
+            nameof(Gameplay.GameControllers.Enemies.ShieldMaiden.IA.ShieldMaidenBehaviour.Chase), new[] { typeof(Vector3) });
     }
 
     [HarmonyPrefix]

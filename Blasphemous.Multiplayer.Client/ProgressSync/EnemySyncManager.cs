@@ -38,6 +38,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.WaxCrawler.WaxCrawler), typeof(WaxCrawlerEnemySyncHandler) },
         // Stone thrower (Stoners prefab, EN05): stationary, rise + rock throws.
         { typeof(Gameplay.GameControllers.Enemies.Stoners.Stoners), typeof(StonersEnemySyncHandler) },
+        // Cross crawler (CrossCrawler prefab, EN13): walk/attack/death; execution disabled online.
+        { typeof(Gameplay.GameControllers.Enemies.CrossCrawler.CrossCrawler), typeof(CrossCrawlerEnemySyncHandler) },
     };
 
     internal static void Initialize()
@@ -54,6 +56,9 @@ internal static class EnemySyncManager
     }
 
     private static void OnEntityStarted(Entity entity) => Attach(entity);
+
+    internal static bool IsConnected =>
+        Main.Multiplayer != null && Main.Multiplayer.NetworkManager != null && Main.Multiplayer.NetworkManager.IsConnected;
 
     internal static bool Supports(Enemy enemy)
     {

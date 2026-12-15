@@ -1,3 +1,4 @@
+using Blasphemous.Multiplayer.Client.Network;
 using Blasphemous.Multiplayer.Client.Players;
 using Framework.FrameworkCore;
 using Framework.Managers;
@@ -26,9 +27,15 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// player chosen here instead of the vanilla visual-sensor entity: the committed target on
 /// the authority, the nearest player on a follower.
 ///
-/// Known phase 1 limit: the vanilla tree wakes and throws from NodeCanvas trigger checks on
-/// the hearing/vision sensors, which only the authority's own Penitent can trip. A remote
-/// player alone near the stone thrower does not raise it.
+/// Remote players (authority side): the vanilla tree wakes and throws from NodeCanvas
+/// CheckTrigger2D on the hearing/vision sensors, which only the authority's own Penitent can
+/// trip (user-observed: a guest alone was ignored). Its IsRaised and IsVisible blackboard
+/// variables are bound to the StonerBehaviour properties (prefab graph), so the handler wakes it
+/// the way the tree's raise branch does (IsRaised = true, then Raise) when a remote player is in
+/// the hearing sensor, and throws at a remote player in the vision sensor on the tree's own
+/// 2-5 s random cadence, but only while the authority's own Penitent is not in that sensor (the
+/// vanilla tree handles that case, so the two never both throw). The tree's IsVisible gate
+/// (host camera) is not applied to remote throws.
 ///
 /// Vanilla traps avoided: StonerBehaviour.Wander/Chase/Damage/StopMovement and
 /// Stoners.EnemyFloorChecker/EnemyBumper/EnablePhysics all throw NotImplementedException.
@@ -49,12 +56,99 @@ public sealed class StonersEnemySyncHandler : EnemySyncHandler
     private bool _vanillaDisableWhenInvisible;
     private GameObject _target;
 
+    // Authority-side remote-player perception (see class summary).
+    private const float RemoteThrowMinWait = 2f;
+    private const float RemoteThrowMaxWait = 5f;
+    private const float RemoteAimHoldSeconds = 2f;
+    private Collider2D _visionSensor;
+    private Collider2D _hearingSensor;
+    private CollisionSensor _visionCollisionSensor;
+    private bool _sensorsResolved;
+    private float _nextRemoteThrowTime = -1f;
+    private GameObject _remoteAimTarget;
+    private float _remoteAimUntil;
+
     protected override void OnAttach()
     {
         _stoners = Enemy as StonersEnemy;
         _behaviour = _stoners == null ? null : _stoners.GetComponentInChildren<StonerBehaviour>();
         _vanillaDisableWhenInvisible = _stoners != null && _stoners.DisableBehaviourWhenInvisible;
         _appliedPresentationState = PresentationUnknown;
+    }
+
+    internal override void OnSyncUpdate()
+    {
+        if (!_isAuthority || IsDead || _behaviour == null || !EnemySyncManager.IsConnected) return;
+        if (!ResolveSensors()) return;
+
+        GameObject heard = FindPuppetIn(_hearingSensor);
+        GameObject seen = FindPuppetIn(_visionSensor);
+
+        if (!IsRaised)
+        {
+            _nextRemoteThrowTime = -1f;
+            if (heard == null && seen == null) return;
+            // Same two steps as the tree's raise branch: SetBoolean IsRaised, then Raise(target).
+            GameObject waker = heard ?? seen;
+            _behaviour.IsRaised = true;
+            _behaviour.Raise(waker.transform.position);
+            SharedDiagnosticLogger.Info($"[StonersRemotePerception] Raised for remote player {waker.name} enemyInstance={_stoners.GetInstanceID()}");
+            return;
+        }
+
+        bool localSeen = _visionCollisionSensor != null && _visionCollisionSensor.GetTouchedEntities().Length > 0;
+        if (seen == null || localSeen)
+        {
+            _nextRemoteThrowTime = -1f;
+            return;
+        }
+
+        if (_nextRemoteThrowTime < 0f)
+        {
+            _nextRemoteThrowTime = Time.time + Random.Range(RemoteThrowMinWait, RemoteThrowMaxWait);
+            return;
+        }
+        if (Time.time < _nextRemoteThrowTime) return;
+
+        _nextRemoteThrowTime = Time.time + Random.Range(RemoteThrowMinWait, RemoteThrowMaxWait);
+        _remoteAimTarget = seen;
+        _remoteAimUntil = Time.time + RemoteAimHoldSeconds;
+        _behaviour.LookAtTarget(seen.transform.position);
+        // The native Attack postfix forwards this throw to followers as usual.
+        _behaviour.Attack();
+        SharedDiagnosticLogger.Info($"[StonersRemotePerception] Throw at remote player {seen.name} enemyInstance={_stoners.GetInstanceID()}");
+    }
+
+    private bool ResolveSensors()
+    {
+        if (_sensorsResolved) return _visionSensor != null || _hearingSensor != null;
+        _sensorsResolved = true;
+
+        if (_stoners.Attack != null && _stoners.Attack.VisualSensor != null)
+        {
+            _visionCollisionSensor = _stoners.Attack.VisualSensor;
+            _visionSensor = _visionCollisionSensor.GetComponent<Collider2D>();
+        }
+        foreach (CollisionSensor sensor in _stoners.GetComponentsInChildren<CollisionSensor>(true))
+        {
+            if (sensor == null || sensor == _visionCollisionSensor) continue;
+            if (sensor.gameObject.name.IndexOf("Hearing", System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+            _hearingSensor = sensor.GetComponent<Collider2D>();
+            break;
+        }
+        SharedDiagnosticLogger.Info($"[StonersRemotePerception] Sensors vision={(_visionSensor != null ? _visionSensor.name : "<none>")}, hearing={(_hearingSensor != null ? _hearingSensor.name : "<none>")}, enemyInstance={_stoners.GetInstanceID()}");
+        return _visionSensor != null || _hearingSensor != null;
+    }
+
+    private static GameObject FindPuppetIn(Collider2D sensor)
+    {
+        if (sensor == null || Main.Multiplayer == null || Main.Multiplayer.OtherPlayerManager == null) return null;
+        foreach (OtherPlayerScript player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
+        {
+            if (player == null || !player.gameObject.activeInHierarchy) continue;
+            if (EnemyRemotePerception.IsPuppetInSensor(player.gameObject, sensor)) return player.gameObject;
+        }
+        return null;
     }
 
     internal override bool IsWalking => false;
@@ -77,6 +171,8 @@ public sealed class StonersEnemySyncHandler : EnemySyncHandler
 
         _isAuthority = authority;
         _appliedPresentationState = PresentationUnknown;
+        _nextRemoteThrowTime = -1f;
+        _remoteAimTarget = null;
         _behaviour.EnableBehaviourOnLoad = authority;
         _stoners.DisableBehaviourWhenInvisible = authority && _vanillaDisableWhenInvisible;
         if (!authority) _behaviour.StopBehaviour();
@@ -152,6 +248,8 @@ public sealed class StonersEnemySyncHandler : EnemySyncHandler
         if (_stoners == null) return null;
         if (_isAuthority)
         {
+            if (_remoteAimTarget != null && _remoteAimTarget.activeInHierarchy && Time.time < _remoteAimUntil)
+                return _remoteAimTarget.transform.position;
             if (_target != null && _target.activeInHierarchy) return _target.transform.position;
             return null;
         }
@@ -215,7 +313,7 @@ internal static class StonersAttackSyncPatch
     [HarmonyLib.HarmonyPostfix]
     private static void Postfix(StonerAnimatorInyector __instance)
     {
-        if (__instance == null || !StonersAimPatch.IsConnected) return;
+        if (__instance == null || !EnemySyncManager.IsConnected) return;
         StonersEnemy stoners = __instance.GetComponentInParent<StonersEnemy>();
         if (stoners == null) return;
         StonersEnemySyncHandler handler = stoners.GetComponent<StonersEnemySyncHandler>();
@@ -233,13 +331,10 @@ internal static class StonersAttackSyncPatch
 [HarmonyLib.HarmonyPatch(typeof(StonersAttack), nameof(StonersAttack.SetBullsEyeWhenThrow))]
 internal static class StonersAimPatch
 {
-    internal static bool IsConnected =>
-        Main.Multiplayer != null && Main.Multiplayer.NetworkManager != null && Main.Multiplayer.NetworkManager.IsConnected;
-
     [HarmonyLib.HarmonyPrefix]
     private static bool Prefix(StonersAttack __instance)
     {
-        if (__instance == null || !IsConnected) return true;
+        if (__instance == null || !EnemySyncManager.IsConnected) return true;
         StonersEnemy stoners = __instance.GetComponentInParent<StonersEnemy>();
         StonersEnemySyncHandler handler = stoners == null ? null : stoners.GetComponent<StonersEnemySyncHandler>();
         Vector3? aim = handler == null ? null : handler.ResolveAimPosition();

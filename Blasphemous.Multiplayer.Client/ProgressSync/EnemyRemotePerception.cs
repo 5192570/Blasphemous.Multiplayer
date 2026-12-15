@@ -167,7 +167,7 @@ internal sealed class EnemyRemotePerception
         return false;
     }
 
-    private static bool IsPuppetInSensor(GameObject puppet, Collider2D sensor)
+    internal static bool IsPuppetInSensor(GameObject puppet, Collider2D sensor)
     {
         // The puppet root sits at the player's feet; test the body above it
         // too, matching what the Penitent's own collider would cover. The

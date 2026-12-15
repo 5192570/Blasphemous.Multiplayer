@@ -18,7 +18,7 @@ Keep this model. Avoid a broad sync redesign, speculative tier hierarchies or ca
 | `EnemySyncManager.cs` | Registration table; attaches handler + `EnemySync` on `Entity.Started`. |
 | `EnemySync.cs` | Generic authority, identity, snapshots/interpolation, target selection, animator culling policy. |
 | `EnemySyncHandler.cs` | Adapter contract: authority on/off, snapshot, hit reaction, death hooks, optional attack replay (`ApplyRemoteAttack`). |
-| `FoolEnemySyncHandler.cs`, `WheelCarrierEnemySyncHandler.cs`, `WaxCrawlerEnemySyncHandler.cs`, `StonersEnemySyncHandler.cs` | Enemy-specific translation and presentation. |
+| `FoolEnemySyncHandler.cs`, `WheelCarrierEnemySyncHandler.cs`, `WaxCrawlerEnemySyncHandler.cs`, `StonersEnemySyncHandler.cs`, `CrossCrawlerEnemySyncHandler.cs` | Enemy-specific translation and presentation. |
 | `EnemyRemotePerception.cs` | Lets authority-side sensors "see/hear" remote players' puppets; sensor-list mirroring and cleanup. |
 | `EnemyDeathSyncManager.cs` | Spawn identity, generation/revision, damage/death transport. Change lifecycle code here cautiously. |
 | `EnemyDiagnostics.cs` | On/off switches for enemy-specific diagnostics (all off by default). |
@@ -45,15 +45,16 @@ Before wiring, classify the candidate: enemy/behaviour classes, movement mechani
 
 ## Implemented, not yet tested
 
-- **Stone thrower (`Stoners`, EN05).** Host runs the vanilla tree; followers mirror Buried/Raised (special state), each throw (EnemyAttack packet → native `ATTACK` trigger, so the follower's own animation events throw a local rock), facing, hurt and death (`DeathLeft`/`DeathRight` clip → grave + destroy). Rocks are local physics and only hurt that client's Penitent; while connected, throws aim at the authority's committed target (authority) or the nearest player (follower). **Known limit:** its tree wakes and throws from NodeCanvas `CheckTrigger2D` on the hearing/vision sensors, which only the host's own Penitent trips, so a guest alone near it does not raise it. Remote wake would be a Wax-style adapter drive; not done until the basics are tested.
+- **Stone thrower (`Stoners`, EN05).** User-validated in multiplayer except remote-player perception (it ignored a guest unless the host was near). Host runs the vanilla tree; followers mirror Buried/Raised, throws (EnemyAttack → native `ATTACK`), facing, hurt and death. **Remote perception (new, untested):** its graph's `IsRaised`/`IsVisible` are bound to `StonerBehaviour` properties, so the handler wakes it like the raise branch (`IsRaised = true`, `Raise`) when a puppet is in the hearing sensor, and throws at a puppet in the vision sensor on the tree's 2–5 s cadence only while the host's Penitent is not in that sensor. Remote throws skip the tree's host-camera `IsVisible` gate.
+- **Cross crawler (`CrossCrawler`, EN13).** Implemented, untested. Fool-shaped: host runs the tree (`GetTarget → CanSeeTarget → Chase/Attack/Idle`), followers walk/stop from snapshots, turn with the vanilla `LookAtTarget`, replay attacks, blink on hits, play `Behaviour.Death()`. `CanSeeTarget` accepts a puppet target with the same distance/angle test and a clear line (vanilla needs a `Penitent`-layer hit). **Execution is disabled while connected** (a killing heavy hit kills); offline unchanged.
 - **Attack replay is now generic:** `EnemyDeathSyncManager.ApplyRemoteAttack` calls the handler's `ApplyRemoteAttack` instead of a WheelCarrier type check. WheelCarrier behaviour is unchanged, but re-check one WheelCarrier attack in the next multiplayer test.
 
 ## Family assessments (decompiled code, not tested)
 
 | Enemy | Class | What it needs | Effort |
 | --- | --- | --- | --- |
-| Stone thrower | `Stoners` | Rise state, throw replay, death clip | Small — done above |
-| Cross crawler | `CrossCrawler` | Walk/attack/hurt/death, **execution** (`EntityExecution`, `Behaviour.Execution()`), configurator override | Medium: execution path resembles WheelCarrier's |
+| Stone thrower | `Stoners` | Rise state, throw replay, death clip | Small — done |
+| Cross crawler | `CrossCrawler` | Walk/attack/hurt/death, **execution** (`EntityExecution`, `Behaviour.Execution()`), configurator override | Done without execution (disabled online) |
 | Flagellant | `NewFlagellant` (all three flagellant targets) | Code state machine (idle/patrol/chase/attack/hurt/falling/death), walk/run bools, heavy + fast attack, dash, **parry and execution** | Largest of the three |
 
 ## Open issues

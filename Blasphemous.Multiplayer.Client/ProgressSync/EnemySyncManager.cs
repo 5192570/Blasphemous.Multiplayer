@@ -54,6 +54,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Nun.Nun), typeof(NunEnemySyncHandler) },
         // Shield maiden (EN24): animator-driven front guard; parry stagger mirrored as SpecialState.
         { typeof(Gameplay.GameControllers.Enemies.ShieldMaiden.ShieldMaiden), typeof(ShieldMaidenEnemySyncHandler) },
+        // Bishop (EN14): hearing/sight wake (puppets driven), CHASING bool, TURN clip, hurt; execution disabled online.
+        { typeof(Gameplay.GameControllers.Enemies.Bishop.Bishop), typeof(BishopEnemySyncHandler) },
     };
 
     internal static void Initialize()

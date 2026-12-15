@@ -119,6 +119,16 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Death plays once on both screens; the killing hit just kills (no execution online).
 - `flagellant` (life 50, strength 20) and `newflagellant` (life 100, strength 10) share one handler: test one fully, spawn the other once. `flagellantb` is the older class and stays refused online.
 
+### B11. Menina (`menina`) — `0a46d20`
+
+- [ ] Guest alone near it (host far): it wakes and steps toward its facing (it never turns, as offline). This tests the puppet perception.
+- [ ] Guest in front and close: it smashes; the guest sees the smash and is hurt there, ground waves included.
+- [ ] Walking and stepping back look the same on both screens, with no sliding or jitter on the guest's screen (the walk clips do not move the follower copy).
+- [ ] The quick single steps between smashes play faster on both screens.
+- [ ] Hits blink on both screens (no hurt animation, as vanilla); HP labels agree.
+- [ ] Death plays once on both screens and the body disappears at the end; the killing hit just kills (no execution online).
+- Not testable with the spawner: Isabel and LionHead (same class, synced in their own areas). If you meet one in multiplayer, a quick look is welcome.
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]` and `[EnemyDamageSync]` lines matter most).

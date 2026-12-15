@@ -15,23 +15,22 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `waxcrawler` | `WaxCrawler` / `EN06` | On floor | ✅ Validated | ✅ `WaxCrawlerEnemySyncHandler` | ✅ Validated |
 | `mudcrawler` | `MudCrawler` / `EV08` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
 | `sewercrawler` | `SewerCrawler` / `EV12` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
-| `stoners` (stone thrower) | `Stoners` / `EN05` | On floor | ⏳ Untested | 🧪 `StonersEnemySyncHandler`, untested | ⏳ Untested |
-| `acolyte` | `Acolyte` / `EN02` | Above floor | ❌ Sank below the floor (fix pending re-test) | ❌ No handler | 🚫 Refused while connected |
-| `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `axeroller` | `AxeRoller` / `EN201` | Above floor | 🟡 Spawns on the floor; combat not tested | ❌ No handler | 🚫 Refused while connected |
-| `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | ❌ Sank below the floor (fix pending re-test) | ❌ No handler | 🚫 Refused while connected |
-| `bishop` | `Bishop` / `EN14` | Above floor | ❌ Sank below the floor (fix pending re-test) | ❌ No handler | 🚫 Refused while connected |
-| `chimeringer` | `ChimeRinger` / `EV13` | On floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `firethrower` | `Firethrower` / `EN21` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `flagellant` | `Flagellant` / `EN01` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `newflagellant` | `NewFlagellant` / `EN01` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `headthrower` | `HeadThrower` / `EN09` | On floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
-| `jarthrower` | `JarThrower` / `EN32` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
+| `stoners` (stone thrower) | `Stoners` / `EN05` | On floor | ✅ Spawns and behaves offline (user) | 🧪 `StonersEnemySyncHandler`, untested | ⏳ Untested |
+| `acolyte` | `Acolyte` / `EN02` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `axeroller` | `AxeRoller` / `EN201` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `bishop` | `Bishop` / `EN14` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | ❌ Contact damage only, never activates → player-spawn signal fix, re-test | ❌ No handler | 🚫 Refused while connected |
+| `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | ✅ Spawns; unkillable by design (its Damage() only vanishes it). HP label 500/9999 cosmetic | ❌ No handler | 🚫 Refused while connected |
+| `firethrower` | `Firethrower` / `EN21` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `flagellant` | `Flagellant` / `EN01` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `newflagellant` | `NewFlagellant` / `EN01` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `headthrower` | `HeadThrower` / `EN09` | On floor | ✅ Spawns heads; no throw animation exists in its code (vanilla) | ❌ No handler | 🚫 Refused while connected |
+| `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | ✅ Same as `headthrower` | ❌ No handler | 🚫 Refused while connected |
+| `jarthrower` | `JarThrower` / `EN32` | Above floor | ❌ No attack, no death; broke the next level load → player-spawn signal fix, re-test | ❌ No handler | 🚫 Refused while connected |
 | `jumper` | `Jumper` / `EN22` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `legionary` | `Legionary` / `EN34` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
@@ -49,10 +48,12 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 Placement applies to `-relative center` (`-scene x y` is always exact); it follows each class's own `SetPositionAtStart`:
 
 - **As requested** — Fool, WheelCarrier (validated: they settle themselves).
-- **On floor** (feet 0.1 above the floor found below) — classes that raycast at most 5 units down from their root (WaxCrawler family, HeadThrower, DrownedCorpse) or never move to the floor (ChimeRinger, Stoners).
+- **On floor** (feet 0.1 above the floor found below) — classes that raycast at most 5 units down from their root (WaxCrawler family, HeadThrower, DrownedCorpse) or never move to the floor (Stoners).
 - **Above floor** (3 units above the floor found below) — classes that settle by moving down `Controller.GroundDist`, like the Fool. Placing their feet at the surface made Acolyte, BellCarrier and Bishop drop to the floor *below* (user smoke test, D01Z01S01 at x=-720, which has a passage underneath); AxeRoller happened to survive it.
 
-Totals: 35 targets; 5 synced and validated in multiplayer; 1 synced but untested (`stoners`); 29 tier 1 targets unsynced, offline smoke test pending.
+Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` synced, offline-validated, multiplayer untested.
+
+**Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 
 ### Commands
 
@@ -193,9 +194,9 @@ The prefab export showed that physics does not separate enemies (all are kinemat
 
 | Tier | Targets | Status |
 | --- | --- | --- |
-| **1. Self-contained ground** | `acolyte`, `acolyteb`, `axeroller`, `bellcarrier`, `bishop`, `chimeringer`, `cowardtrapper`, `crosscrawler`, `drownedcorpse`, `firethrower`, `flagellant`, `flagellantb`, `newflagellant`, `headthrower`, `headthrowerexploding`, `jarthrower`, `jumper`, `jumperb`, `legionary`, `menina`, `nun`, `rangedboomerang`, `rangedboomerangb`, `reek`, `roller`, `runner`, `shieldmaiden`, `viciousdasher`, `walkingtomb` | Added, untested. Scan found no room dependencies; summons/projectiles come from prefab references. |
+| **1. Self-contained ground** | `acolyte`, `acolyteb`, `axeroller`, `bellcarrier`, `bishop`, `cowardtrapper`, `crosscrawler`, `drownedcorpse`, `firethrower`, `flagellant`, `flagellantb`, `newflagellant`, `headthrower`, `headthrowerexploding`, `jarthrower`, `jumper`, `jumperb`, `legionary`, `menina`, `nun`, `rangedboomerang`, `rangedboomerangb`, `reek`, `roller`, `runner`, `shieldmaiden`, `viciousdasher`, `walkingtomb` | Added; smoke test in progress (results in the target table). The scan missed scene/level-load dependencies such as `OnPlayerSpawn` and ChimeRinger's trap manager. |
 | **2. Flyers / floaters** | BellGhost ×2, ChainedAngel ×2, ChasingHead, ExplodingHead, FlyingPortrait, GhostKnight, LanceAngel, PatrollingFlyingEnemy ×2 (+ `_Cannon`) | Not added. Check patrol routes (`FlyingPatrollingEnemySpawnConfigurator`) and skip floor search. |
-| **3. Need room objects** | GoldenCorpse (woken by a scene `GoldenCorpseAwakener`), CauldronNun (uses scene `CauldronTrap`s), MeltedLady / InkLady (needs `MeltedLadyTeleportPoint`s, deactivates without), ReekLeader (needs `ReekSpawnPoint`s), WallEnemy ×6, Swimmers ×2, Stoners, HomingTurret, ShooterProcessioner ×2 | Not added. One at a time after reading setup code. |
+| **3. Need room objects** | ChimeRinger (rings the scene `TriggerTrapManager` via `GlobalTrapTriggerer`; NRE in `OnStart` and on every ring without one — user-observed), GoldenCorpse (woken by a scene `GoldenCorpseAwakener`), CauldronNun (uses scene `CauldronTrap`s), MeltedLady / InkLady (needs `MeltedLadyTeleportPoint`s, deactivates without), ReekLeader (needs `ReekSpawnPoint`s), WallEnemy ×6, Swimmers ×2, HomingTurret, ShooterProcessioner ×2 | Not added. One at a time after reading setup code. |
 | **4. Excluded** | CollectibleCherubCaptor (progression), Isabel, LionHead, Menina_Prison (scripted Menina variants), Legionary_Special, OldFlagellant (no ID), Demake variants, TrinityMinion, Pontiff husks, bosses | Out of scope. |
 
 `flagellant` and `newflagellant` are two prefabs with the same `EN01` ID and `NewFlagellant` class; both are kept until the smoke test shows whether they differ.

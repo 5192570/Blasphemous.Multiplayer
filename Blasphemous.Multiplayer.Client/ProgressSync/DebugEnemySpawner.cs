@@ -77,7 +77,6 @@ internal static class DebugEnemySpawner
         new Target("axeroller", "AxeRoller", "EN201", Placement.AboveFloor),
         new Target("bellcarrier", "Bell Carrier", "EN03", Placement.AboveFloor),
         new Target("bishop", "Bishop", "EN14", Placement.AboveFloor),
-        new Target("chimeringer", "ChimeRinger", "EV13", Placement.OnFloor),
         new Target("cowardtrapper", "CowardTrapper", "EN29", Placement.AboveFloor),
         new Target("crosscrawler", "CrossCrawler", "EN13", Placement.AboveFloor),
         new Target("drownedcorpse", "DrownedCorpse", "EN203", Placement.OnFloor),
@@ -339,6 +338,8 @@ internal static class DebugEnemySpawner
             // a spawn point, assigning an authored identity, or subscribing spawn/death events.
             currentLevel.EnemyStatsImporter?.SetEnemyStats(enemy);
             instance.name = $"Debug{prefabName}_{instance.GetInstanceID()}";
+            // Many enemies finish setup on SpawnManager.OnPlayerSpawn, which only fires on level load.
+            instance.AddComponent<DebugSpawnPlayerSignal>();
 
             string sceneName = Core.LevelManager.currentLevel == null ? currentLevel.name : Core.LevelManager.currentLevel.LevelName;
             message = $"Spawned debug {prefabName} at {enemy.transform.position} in {sceneName}.";
@@ -429,5 +430,78 @@ internal static class DebugEnemySpawner
 
         ModLog.Warn($"[DebugEnemySpawner] No loaded FMOD catalog is owned by {enemyType.Name}.");
         return 0;
+    }
+}
+
+/// <summary>
+/// Delivers the level-load "player spawned" signal to one debug-spawned enemy.
+///
+/// Many enemies subscribe to <see cref="SpawnManager.OnPlayerSpawn"/> in Awake or Start and only
+/// then enable their AI or pick their target (JarThrower and WalkingTomb enable their behaviour,
+/// CowardTrapper activates, EnemyDamageArea caches the Penitent). That event fires once per level
+/// load, so a mid-level spawn never receives it: the enemy stays inert, and its subscription
+/// outlives the object and throws on the next level load (seen with JarThrower).
+///
+/// On its first Update (after every component's Start, so both Awake and Start subscribers are
+/// present) this invokes only the event handlers owned by this enemy's hierarchy with the current
+/// Penitent, removes them from the event whether or not they unsubscribe themselves, then removes
+/// itself. Handlers of other objects are never called or removed.
+/// </summary>
+internal sealed class DebugSpawnPlayerSignal : MonoBehaviour
+{
+    private static readonly System.Reflection.FieldInfo EventField =
+        HarmonyLib.AccessTools.Field(typeof(SpawnManager), "OnPlayerSpawn");
+
+    private void Update()
+    {
+        try
+        {
+            Deliver();
+        }
+        catch (Exception ex)
+        {
+            ModLog.Warn($"[DebugEnemySpawner] Player-spawn signal for {name} failed: {ex}");
+        }
+        Destroy(this);
+    }
+
+    private void Deliver()
+    {
+        if (EventField == null)
+        {
+            ModLog.Warn("[DebugEnemySpawner] SpawnManager.OnPlayerSpawn field not found; debug enemies may stay inert");
+            return;
+        }
+        Delegate current = EventField.GetValue(null) as Delegate;
+        if (current == null) return;
+
+        var owned = new List<Delegate>();
+        foreach (Delegate handler in current.GetInvocationList())
+        {
+            if (handler.Target is Component component && component != null && component.transform.IsChildOf(transform))
+                owned.Add(handler);
+        }
+        if (owned.Count == 0) return;
+
+        // Unsubscribe first (a handler may unsubscribe itself; removing twice is harmless).
+        foreach (Delegate handler in owned)
+            EventField.SetValue(null, Delegate.Remove(EventField.GetValue(null) as Delegate, handler));
+
+        var names = new List<string>();
+        Gameplay.GameControllers.Penitent.Penitent penitent = Core.Logic.Penitent;
+        foreach (Delegate handler in owned)
+        {
+            names.Add(handler.Target.GetType().Name + "." + handler.Method.Name);
+            if (penitent == null) continue;
+            try
+            {
+                handler.DynamicInvoke(penitent);
+            }
+            catch (Exception ex)
+            {
+                ModLog.Warn($"[DebugEnemySpawner] {handler.Target.GetType().Name}.{handler.Method.Name} threw on the player-spawn signal: {ex.InnerException ?? ex}");
+            }
+        }
+        ModLog.Info($"[DebugEnemySpawner] Player-spawn signal for {name}: {string.Join(", ", names.ToArray())}{(penitent == null ? " (no Penitent: unsubscribed only)" : "")}");
     }
 }

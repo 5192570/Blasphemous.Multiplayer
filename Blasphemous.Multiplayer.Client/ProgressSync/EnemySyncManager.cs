@@ -46,6 +46,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Jumper.Jumper), typeof(JumperEnemySyncHandler) },
         // WalkingTomb: patrol state machine, front-guarded; followers mirror the ATTACK bool as SpecialState.
         { typeof(Gameplay.GameControllers.Enemies.WalkingTomb.WalkingTomb), typeof(WalkingTombEnemySyncHandler) },
+        // Runner: chase/idle state machine; followers mirror run, scream and turn-around as SpecialState.
+        { typeof(Gameplay.GameControllers.Enemies.Runner.Runner), typeof(RunnerEnemySyncHandler) },
     };
 
     internal static void Initialize()

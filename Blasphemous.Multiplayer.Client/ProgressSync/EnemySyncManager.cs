@@ -58,6 +58,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Bishop.Bishop), typeof(BishopEnemySyncHandler) },
         // Firethrower (EN21): charge and fire as SpecialState; each copy's own fire burns its local player.
         { typeof(Gameplay.GameControllers.Enemies.Firethrower.Firethrower), typeof(FirethrowerEnemySyncHandler) },
+        // Boomerang thrower (EN17, EV22): throws replayed; each copy's boomerang aims locally and hits its local player.
+        { typeof(Gameplay.GameControllers.Enemies.RangedBoomerang.RangedBoomerang), typeof(RangedBoomerangEnemySyncHandler) },
     };
 
     internal static void Initialize()

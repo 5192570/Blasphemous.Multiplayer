@@ -38,8 +38,8 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |
 | `menina` | `Menina` / `EN15` | Above floor | X | ✅ Spawns and behaves (user). It only senses and walks forward and never turns, so it first stayed dormant when spawned facing away; debug spawns now face the requester | ❌ No handler | 🚫 Refused while connected |
 | `nun` | `Nun` / `EN12` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `NunEnemySyncHandler` | 🟡 Implemented, untested |
-| `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `RangedBoomerangEnemySyncHandler` | 🟡 Implemented, untested |
+| `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `RangedBoomerangEnemySyncHandler` | 🟡 Implemented, untested |
 | `reek` | `Reek` / `EN08` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `ReekEnemySyncHandler` | 🟡 Implemented, untested |
 | `roller` | `Roller` / `EN20` | Above floor | X | ✅ Spawns and behaves (user); no collision or contact damage, apparently by design | ❌ No handler | 🚫 Refused while connected |
 | `runner` | `Runner` / `EN33` | Above floor | X | ⏳ Smoke test pending | 🟡 `RunnerEnemySyncHandler` | 🟡 Implemented, untested |
@@ -66,7 +66,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` validated in multiplayer; `walkingtomb` synced, guard fix awaiting retest; `runner`, `reek`, `nun`, `shieldmaiden`, `bishop`, `firethrower` synced, untested.
+Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` validated in multiplayer; `walkingtomb` synced, guard fix awaiting retest; `runner`, `reek`, `nun`, `shieldmaiden`, `bishop`, `firethrower`, `rangedboomerang`, `rangedboomerangb` synced, untested.
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 

@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using System.Reflection;
+using Blasphemous.Multiplayer.Client.Players;
+using Framework.FrameworkCore;
+using Framework.Managers;
 using Gameplay.GameControllers.Enemies.Framework.IA;
 using Gameplay.GameControllers.Entities;
 using HarmonyLib;
@@ -24,6 +27,51 @@ internal static class EnemyAttackRelay
         EnemySync sync = enemy.GetComponent<EnemySync>();
         if (sync == null || !sync.IsAuthority) return;
         sync.NotifyNativeAttackStarted();
+    }
+}
+
+/// <summary>
+/// Player lookups for handlers that aim a follower copy's local projectile. The authority's packet
+/// carries no target, so a follower picks the player the authority most likely chose: the nearest
+/// one (EnemySync commits the authority to the nearest player), preferring the side the copy faces,
+/// since the authority turns to its target before it attacks.
+/// </summary>
+internal static class EnemyPlayerTargets
+{
+    internal static GameObject NearestPreferringFacing(Vector3 origin, EntityOrientation facing)
+    {
+        GameObject bestAhead = null;
+        GameObject bestAny = null;
+        float bestAheadDistance = float.MaxValue;
+        float bestAnyDistance = float.MaxValue;
+
+        void Consider(GameObject player)
+        {
+            if (player == null || !player.activeInHierarchy) return;
+            Vector3 position = player.transform.position;
+            float distance = Vector2.Distance(origin, position);
+            if (distance < bestAnyDistance)
+            {
+                bestAny = player;
+                bestAnyDistance = distance;
+            }
+            bool ahead = facing == EntityOrientation.Left ? position.x <= origin.x : position.x >= origin.x;
+            if (ahead && distance < bestAheadDistance)
+            {
+                bestAhead = player;
+                bestAheadDistance = distance;
+            }
+        }
+
+        if (Core.Logic.Penitent != null) Consider(Core.Logic.Penitent.gameObject);
+        if (Main.Multiplayer != null && Main.Multiplayer.OtherPlayerManager != null)
+        {
+            foreach (OtherPlayerScript player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
+            {
+                if (player != null) Consider(player.gameObject);
+            }
+        }
+        return bestAhead != null ? bestAhead : bestAny;
     }
 }
 

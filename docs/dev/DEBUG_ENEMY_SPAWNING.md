@@ -27,9 +27,9 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | H X | ✅ Spawns and behaves (user) | ✅ `CrossCrawlerEnemySyncHandler` (no execution online) | ✅ Validated (user), including chasing the guest |
 | `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | — | ✅ Spawns; unkillable by design (its Damage() only vanishes it). HP label 500/9999 cosmetic | ❌ No handler | 🚫 Refused while connected |
 | `firethrower` | `Firethrower` / `EN21` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `FirethrowerEnemySyncHandler` | 🟡 Implemented, untested |
-| `flagellant` | `Flagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `newflagellant` | `NewFlagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `flagellant` | `Flagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `NewFlagellantEnemySyncHandler` | 🟡 Implemented, untested |
+| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | R X | ✅ Spawns and behaves (user) | ❌ No handler (older `Flagellant` class, not `NewFlagellant`) | 🚫 Refused while connected |
+| `newflagellant` | `NewFlagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `NewFlagellantEnemySyncHandler` | 🟡 Implemented, untested |
 | `headthrower` | `HeadThrower` / `EN09` | On floor | — | ✅ Spawns heads; no throw animation exists in its code (vanilla) | 🟡 `HeadThrowerEnemySyncHandler` (heads per player) | 🟡 Implemented, untested |
 | `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | — | ✅ Same as `headthrower` | 🟡 `HeadThrowerEnemySyncHandler` (heads per player) | 🟡 Implemented, untested |
 | `jarthrower` | `JarThrower` / `EN32` | Above floor | — | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ❌ No handler | 🚫 Refused while connected |
@@ -66,7 +66,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` validated in multiplayer; `walkingtomb` synced, guard fix awaiting retest; `runner`, `reek`, `nun`, `shieldmaiden`, `bishop`, `firethrower`, `rangedboomerang`, `rangedboomerangb`, `headthrower`, `headthrowerexploding`, `viciousdasher` synced, untested.
+Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` validated in multiplayer; `walkingtomb` synced, guard fix awaiting retest; `runner`, `reek`, `nun`, `shieldmaiden`, `bishop`, `firethrower`, `rangedboomerang`, `rangedboomerangb`, `headthrower`, `headthrowerexploding`, `viciousdasher`, `flagellant`, `newflagellant` synced, untested.
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 
@@ -214,7 +214,7 @@ The prefab export showed that physics does not separate enemies (all are kinemat
 | **3. Need room objects** | ChimeRinger (rings the scene `TriggerTrapManager` via `GlobalTrapTriggerer`; NRE in `OnStart` and on every ring without one — user-observed), GoldenCorpse (woken by a scene `GoldenCorpseAwakener`), CauldronNun (uses scene `CauldronTrap`s), MeltedLady / InkLady (needs `MeltedLadyTeleportPoint`s, deactivates without), ReekLeader (needs `ReekSpawnPoint`s), WallEnemy ×6, Swimmers ×2, HomingTurret, ShooterProcessioner ×2 | Not added. One at a time after reading setup code. |
 | **4. Excluded** | CollectibleCherubCaptor (progression), Isabel, LionHead, Menina_Prison (scripted Menina variants), Legionary_Special, OldFlagellant (no ID), Demake variants, TrinityMinion, Pontiff husks, bosses | Out of scope. |
 
-`flagellant` and `newflagellant` are two prefabs with the same `EN01` ID and `NewFlagellant` class; both are kept until the smoke test shows whether they differ.
+`flagellant` and `newflagellant` are two prefabs with the same `EN01` ID and `NewFlagellant` class (life 50 and strength 20 against 100 and 10); both are kept. `flagellantb` and the excluded OldFlagellant use the older `Flagellant` class.
 
 ### Tier 1 smoke test
 

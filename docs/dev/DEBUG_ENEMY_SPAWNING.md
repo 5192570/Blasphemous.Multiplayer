@@ -60,6 +60,10 @@ Totals: 35 targets; 5 synced and validated in multiplayer; 1 synced but untested
 | --- | --- |
 | `spawn catalog` | User-validated: 82 loaded prefabs, targets and sync flags correct |
 | `spawn clear` | User/log-validated offline (live, mixed live/dead, authored enemies untouched, HP labels removed); room-wide in multiplayer, user-validated |
+| `spawn <target>` | Shorthand for `spawn <target> -relative center`. Untested. |
+| `dbg immortal [on\|off]` | Toggle: the Penitent loses no health from damage (`Entity.Damage` amount forced to 0; max health untouched, nothing saved). Instant kills (pits, some traps) are not blocked. Untested. |
+| `dbg attack <1-5>` | Multiplies your hits on enemies, 0.5 steps (`EnemyDamageArea.TakeDamage`, runs before the sync capture so reports carry the scaled damage). Memory-only. Untested. |
+| `dbg status` | Shows cheat state. Cheats reset on game restart. |
 
 It uses the installed game's real prefabs and FMOD catalogs. It does not bundle extracted assets, load donor scenes or parse `sharedassets*.assets` / `resources.assets`.
 

@@ -84,6 +84,7 @@ public class Multiplayer : BlasMod, ISlotPersistentMod<MultiplayerSlotData>, IGl
     {
         provider.RegisterCommand(new MultiplayerCommand());
         provider.RegisterCommand(new SpawnCommand());
+        provider.RegisterCommand(new DebugCheatCommand());
     }
 
     public void OnConnect(string ipAddress, string playerName, string password)

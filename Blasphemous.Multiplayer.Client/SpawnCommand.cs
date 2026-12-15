@@ -40,7 +40,7 @@ public sealed class SpawnCommand : ModCommand
     {
         if (!ValidateParameterList(parameters, 0)) return;
 
-        Write("spawn <target> -relative center: Spawn at the centre of the camera view (finds the floor below for ground enemies)");
+        Write("spawn <target> [-relative center]: Spawn at the centre of the camera view (finds the floor below for ground enemies)");
         Write("spawn <target> -scene x y: Spawn at exact scene/world coordinates (HP labels show authored -scene x y)");
         var names = new List<string>();
         foreach (DebugEnemySpawner.Target target in DebugEnemySpawner.Targets) names.Add(target.Command);
@@ -78,7 +78,8 @@ public sealed class SpawnCommand : ModCommand
         Vector3 position;
         bool findFloor;
 
-        if (parameters.Length == 2 && parameters[0] == "-relative" && parameters[1] == "center")
+        // `spawn <target>` alone is shorthand for `spawn <target> -relative center`.
+        if (parameters.Length == 0 || (parameters.Length == 2 && parameters[0] == "-relative" && parameters[1] == "center"))
         {
             if (!TryGetCameraCenter(out position, out string cameraError))
             {
@@ -95,7 +96,7 @@ public sealed class SpawnCommand : ModCommand
         }
         else
         {
-            Write($"Usage: spawn {enemyName} -relative center | spawn {enemyName} -scene x y");
+            Write($"Usage: spawn {enemyName} [-relative center] | spawn {enemyName} -scene x y");
             Write($"Coordinates must use invariant numeric format, for example: spawn {enemyName} -scene -560 12");
             return;
         }

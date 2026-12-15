@@ -28,7 +28,7 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// remote puppet never has, so <see cref="CrossCrawlerRemoteSightPatch"/> repeats the same distance
 /// and angle test for a puppet target and accepts a clear line instead.
 ///
-/// Execution is disabled for this class while connected (<see cref="CrossCrawlerNoExecutionPatch"/>):
+/// Execution is disabled for this class while connected (<see cref="EnemyNoExecutionOnlinePatch"/>):
 /// vanilla turns a killing heavy hit into a stun that spawns a finisher interaction and revives the
 /// enemy at half life if unused. That chain is not synced (it was a long investigation for the
 /// WheelCarrier), so online the killing hit simply kills. Offline is unchanged.
@@ -53,6 +53,7 @@ public sealed class CrossCrawlerEnemySyncHandler : EnemySyncHandler
     internal override bool IsWalking => _crawler != null && _crawler.Input != null && Mathf.Abs(_crawler.Input.HorizontalInput) > 0.01f;
     internal override bool SyncHitOnDamage => false;
     internal override bool IsReplayingRemoteAttack => _replayingRemoteAttack;
+    internal override bool DisableExecutionOnline => true;
 
     private bool IsDead => _crawler == null || _crawler.Status.Dead;
 
@@ -203,18 +204,5 @@ internal static class CrossCrawlerChaseTargetPatch
         if (__instance == null || !EnemySyncManager.IsConnected) return;
         Transform target = __instance.GetTarget();
         if (target != null) position = target.position;
-    }
-}
-
-/// <summary>Online, a CrossCrawler is never executed: the killing hit kills (see handler summary).</summary>
-[HarmonyLib.HarmonyPatch(typeof(Enemy), nameof(Enemy.Execution), typeof(Hit))]
-internal static class CrossCrawlerNoExecutionPatch
-{
-    [HarmonyLib.HarmonyPrefix]
-    private static bool Prefix(Enemy __instance, ref bool __result)
-    {
-        if (!(__instance is CrossCrawler) || !EnemySyncManager.IsConnected) return true;
-        __result = false;
-        return false;
     }
 }

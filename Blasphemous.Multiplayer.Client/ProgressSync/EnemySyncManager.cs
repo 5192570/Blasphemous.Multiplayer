@@ -40,6 +40,10 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Stoners.Stoners), typeof(StonersEnemySyncHandler) },
         // Cross crawler (CrossCrawler prefab, EN13): walk/attack/death; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.CrossCrawler.CrossCrawler), typeof(CrossCrawlerEnemySyncHandler) },
+        // Acolyte (Acolyte/AcolyteVariant_B prefabs): walk/attack/hurt/death; execution disabled online.
+        { typeof(Gameplay.GameControllers.Enemies.Acolyte.Acolyte), typeof(AcolyteEnemySyncHandler) },
+        // Jumper (both jumper prefabs): physics jumps; followers take the jump phase as SpecialState.
+        { typeof(Gameplay.GameControllers.Enemies.Jumper.Jumper), typeof(JumperEnemySyncHandler) },
     };
 
     internal static void Initialize()

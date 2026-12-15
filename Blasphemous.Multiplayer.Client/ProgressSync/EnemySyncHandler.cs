@@ -45,6 +45,14 @@ public abstract class EnemySyncHandler : MonoBehaviour
 
     // True while ApplyRemoteAttack is replaying, so native attack hooks don't re-send it.
     internal virtual bool IsReplayingRemoteAttack => false;
+
+    // Online, the vanilla execution (stun, finisher interaction, revive at half life) is not
+    // synced; handlers that opt in make a killing hit simply kill (EnemyNoExecutionOnlinePatch).
+    internal virtual bool DisableExecutionOnline => false;
+
+    // Followers must not run the vanilla behaviour tree. Opt in when vanilla code restarts it
+    // from paths a follower still runs (EnemyFollowerBehaviourStartGuard).
+    internal virtual bool BlockFollowerBehaviourStart => false;
     internal abstract bool SyncHitOnDamage { get; }
     internal abstract void SetAuthority(bool authority);
     internal abstract void SetTarget(GameObject target);

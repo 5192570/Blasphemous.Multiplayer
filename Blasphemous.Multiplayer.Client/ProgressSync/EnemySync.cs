@@ -30,6 +30,9 @@ public sealed class EnemySync : MonoBehaviour
     private bool _isAuthority;
     private bool _authorityInitialized;
     internal bool IsAuthority => _isAuthority;
+    // True only once authority has been decided and it is not this client.
+    internal bool IsFollower => _authorityInitialized && !_isAuthority;
+    internal Enemy Enemy => _enemy;
     private bool _hasSnapshot;
     private long _authorityEpoch = -1;
     private long _lastSnapshotRevision = -1;

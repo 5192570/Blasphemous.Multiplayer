@@ -16,8 +16,8 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `mudcrawler` | `MudCrawler` / `EV08` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
 | `sewercrawler` | `SewerCrawler` / `EV12` | On floor | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
 | `stoners` (stone thrower) | `Stoners` / `EN05` | On floor | ✅ Spawns and behaves offline (user) | ✅ `StonersEnemySyncHandler` | ✅ Validated (user), including a guest alone |
-| `acolyte` | `Acolyte` / `EN02` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `acolyte` | `Acolyte` / `EN02` | Above floor | ✅ Spawns and behaves (user) | 🧪 `AcolyteEnemySyncHandler`, untested (no execution online) | ⏳ Untested |
+| `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | ✅ Spawns and behaves (user) | 🧪 `AcolyteEnemySyncHandler`, untested (no execution online) | ⏳ Untested |
 | `axeroller` | `AxeRoller` / `EN201` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `bishop` | `Bishop` / `EN14` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
@@ -31,8 +31,8 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `headthrower` | `HeadThrower` / `EN09` | On floor | ✅ Spawns heads; no throw animation exists in its code (vanilla) | ❌ No handler | 🚫 Refused while connected |
 | `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | ✅ Same as `headthrower` | ❌ No handler | 🚫 Refused while connected |
 | `jarthrower` | `JarThrower` / `EN32` | Above floor | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ❌ No handler | 🚫 Refused while connected |
-| `jumper` | `Jumper` / `EN22` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `jumperb` | `JumperVariant` / `EV24` | Above floor | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `jumper` | `Jumper` / `EN22` | Above floor | ✅ Spawns and behaves (user) | 🧪 `JumperEnemySyncHandler`, untested | ⏳ Untested |
+| `jumperb` | `JumperVariant` / `EV24` | Above floor | ✅ Spawns and behaves (user) | 🧪 `JumperEnemySyncHandler`, untested | ⏳ Untested |
 | `legionary` | `Legionary` / `EN34` | Above floor | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, untested (see below) | ❌ No handler | 🚫 Refused while connected |
 | `menina` | `Menina` / `EN15` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `nun` | `Nun` / `EN12` | Above floor | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
@@ -55,7 +55,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` syncs, chase-target fix untested.
+Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` syncs, chase-target fix untested; `acolyte`, `acolyteb`, `jumper`, `jumperb` synced, untested.
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 

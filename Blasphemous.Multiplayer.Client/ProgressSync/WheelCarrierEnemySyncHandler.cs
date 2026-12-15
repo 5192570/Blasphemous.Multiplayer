@@ -827,29 +827,29 @@ public sealed class WheelCarrierEnemySyncHandler : EnemySyncHandler
 
     private bool _replayingRemoteAttack;
 
-    internal bool IsReplayingRemoteAttack => _replayingRemoteAttack;
+    internal override bool IsReplayingRemoteAttack => _replayingRemoteAttack;
 
-    internal void ApplyRemoteAttack(byte orientation)
+    internal override bool ApplyRemoteAttack(byte orientation)
     {
         if (_wheelCarrier == null)
         {
             SharedDiagnosticLogger.Warn("[EnemyAttackSyncDiag] Cannot replay attack: WheelCarrier reference is null");
-            return;
+            return false;
         }
         if (_wheelCarrier.AnimatorInyector == null)
         {
             SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Cannot replay attack: AnimatorInyector is null enemyInstance={_wheelCarrier.GetInstanceID()}, object={_wheelCarrier.gameObject.name}");
-            return;
+            return false;
         }
         if (_specialState != 0)
         {
             SharedDiagnosticLogger.Info($"[EnemyAttackSyncDiag] Remote attack ignored: enemy is parried/executed enemyInstance={_wheelCarrier.GetInstanceID()}, state={_specialState}, object={_wheelCarrier.gameObject.name}");
-            return;
+            return false;
         }
         if (_wheelCarrier.IsAttacking)
         {
             SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Remote attack ignored: enemy already attacking enemyInstance={_wheelCarrier.GetInstanceID()}, object={_wheelCarrier.gameObject.name}");
-            return;
+            return false;
         }
 
         SharedDiagnosticLogger.Info($"[EnemyAttackSyncDiag] Triggering native attack enemyInstance={_wheelCarrier.GetInstanceID()}, object={_wheelCarrier.gameObject.name}, orientation={orientation}, position={_wheelCarrier.transform.position}");
@@ -863,6 +863,7 @@ public sealed class WheelCarrierEnemySyncHandler : EnemySyncHandler
         {
             _replayingRemoteAttack = false;
         }
+        return true;
     }
 
     internal override void ApplyRemoteHit(byte orientation)

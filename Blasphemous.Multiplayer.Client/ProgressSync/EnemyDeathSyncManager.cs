@@ -463,15 +463,9 @@ public static class EnemyDeathSyncManager
             return;
         }
 
-        if (handler is WheelCarrierEnemySyncHandler wheelCarrierHandler)
-        {
-            SharedDiagnosticLogger.Info($"[EnemyAttackSyncDiag] Applying attack scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, orientation={orientation}, enemyInstance={enemy.GetInstanceID()}, localPlayer={Main.Multiplayer?.PlayerName}");
-            wheelCarrierHandler.ApplyRemoteAttack(orientation);
-        }
-        else
-        {
-            SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Rejected attack: unexpected handler type={handler.GetType().Name}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, enemyInstance={enemy.GetInstanceID()}");
-        }
+        SharedDiagnosticLogger.Info($"[EnemyAttackSyncDiag] Applying attack type={enemy.GetType().Name}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, orientation={orientation}, enemyInstance={enemy.GetInstanceID()}, localPlayer={Main.Multiplayer?.PlayerName}");
+        if (!handler.ApplyRemoteAttack(orientation))
+            SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Attack not replayed by handler type={handler.GetType().Name}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, enemyInstance={enemy.GetInstanceID()}");
     }
 
     public static void ApplyRemoteHit(string authorityPlayerName, string hitSourcePlayerName, string sceneName, string spawnPointId, int generation, long epoch, long revision, byte damageType, byte orientation)

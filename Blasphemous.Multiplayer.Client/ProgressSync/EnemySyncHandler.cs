@@ -38,6 +38,13 @@ public abstract class EnemySyncHandler : MonoBehaviour
     internal virtual bool OwnsUnattributedDeath => false;
 
     internal virtual void ApplySpecialState(byte state, string authorityName) { }
+
+    // Native attack replay on a follower, driven by the authority's EnemyAttack packet.
+    // Returns false when this enemy has no attack replay or cannot attack right now.
+    internal virtual bool ApplyRemoteAttack(byte orientation) => false;
+
+    // True while ApplyRemoteAttack is replaying, so native attack hooks don't re-send it.
+    internal virtual bool IsReplayingRemoteAttack => false;
     internal abstract bool SyncHitOnDamage { get; }
     internal abstract void SetAuthority(bool authority);
     internal abstract void SetTarget(GameObject target);

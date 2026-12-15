@@ -84,6 +84,8 @@ internal static class DebugEnemySpawner
         new Target("shieldmaiden", "ShieldMaiden", "EN24", true),
         new Target("viciousdasher", "ViciousDasher", "EN26", true),
         new Target("walkingtomb", "WalkingTomb_King", "EV21", true),
+        // Stone thrower: stationary, rises from the ground when a player is heard. Synced.
+        new Target("stoners", "Stoners", "EN05", true),
     };
 
     // How far below the requested point to look for a floor, and how high above it to place the

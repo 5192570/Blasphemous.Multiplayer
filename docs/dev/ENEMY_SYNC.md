@@ -7,7 +7,7 @@ How enemies are shared between players, what has been validated, what is still o
 - **Scene host authority.** Per scene, one client is the authority (server `SceneAuthorityManager`). It runs native AI and publishes snapshots; other clients show a puppet.
 - **Per spawned instance.** Each enemy is identified by its authored scene spawn point (`SpawningId` plus position). Generation/revision numbers in `EnemyDeathSyncManager` keep death/respawn consistent.
 - **Opt-in by type.** `EnemySyncManager.HandlerTypes` is the only gate. A row maps an enemy class to a thin adapter (`EnemySyncHandler`). Unsupported enemies are left fully native.
-- Protocol version: **15**.
+- Protocol version: **16**.
 
 Keep this model. Avoid a broad sync redesign, speculative tier hierarchies or capability registries without a demonstrated need.
 
@@ -17,8 +17,8 @@ Keep this model. Avoid a broad sync redesign, speculative tier hierarchies or ca
 | --- | --- |
 | `EnemySyncManager.cs` | Registration table; attaches handler + `EnemySync` on `Entity.Started`. |
 | `EnemySync.cs` | Generic authority, identity, snapshots/interpolation, target selection, animator culling policy. |
-| `EnemySyncHandler.cs` | Adapter contract: authority on/off, snapshot, hit reaction, death hooks. |
-| `FoolEnemySyncHandler.cs`, `WheelCarrierEnemySyncHandler.cs`, `WaxCrawlerEnemySyncHandler.cs` | Enemy-specific translation and presentation. |
+| `EnemySyncHandler.cs` | Adapter contract: authority on/off, snapshot, hit reaction, death hooks, optional attack replay (`ApplyRemoteAttack`). |
+| `FoolEnemySyncHandler.cs`, `WheelCarrierEnemySyncHandler.cs`, `WaxCrawlerEnemySyncHandler.cs`, `StonersEnemySyncHandler.cs` | Enemy-specific translation and presentation. |
 | `EnemyRemotePerception.cs` | Lets authority-side sensors "see/hear" remote players' puppets; sensor-list mirroring and cleanup. |
 | `EnemyDeathSyncManager.cs` | Spawn identity, generation/revision, damage/death transport. Change lifecycle code here cautiously. |
 | `EnemyDiagnostics.cs` | On/off switches for enemy-specific diagnostics (all off by default). |
@@ -42,6 +42,19 @@ Before wiring, classify the candidate: enemy/behaviour classes, movement mechani
 - **Offscreen freeze fix:** prefab Animators used `CullCompletely`, freezing authority AI offscreen. `EnemySync` forces registered enemies' main Animator to `AlwaysAnimate`. Offscreen animation cost is unmeasured, not a known regression.
 - **WheelCarrier finisher side:** observer clone uses vanilla `Execution.FlipAnimation` with the owner's side (`6b48648`). Presentation only.
 - **Quiet diagnostics:** enemy-specific diagnostics default off without loss of function.
+
+## Implemented, not yet tested
+
+- **Stone thrower (`Stoners`, EN05).** Host runs the vanilla tree; followers mirror Buried/Raised (special state), each throw (EnemyAttack packet → native `ATTACK` trigger, so the follower's own animation events throw a local rock), facing, hurt and death (`DeathLeft`/`DeathRight` clip → grave + destroy). Rocks are local physics and only hurt that client's Penitent; while connected, throws aim at the authority's committed target (authority) or the nearest player (follower). **Known limit:** its tree wakes and throws from NodeCanvas `CheckTrigger2D` on the hearing/vision sensors, which only the host's own Penitent trips, so a guest alone near it does not raise it. Remote wake would be a Wax-style adapter drive; not done until the basics are tested.
+- **Attack replay is now generic:** `EnemyDeathSyncManager.ApplyRemoteAttack` calls the handler's `ApplyRemoteAttack` instead of a WheelCarrier type check. WheelCarrier behaviour is unchanged, but re-check one WheelCarrier attack in the next multiplayer test.
+
+## Family assessments (decompiled code, not tested)
+
+| Enemy | Class | What it needs | Effort |
+| --- | --- | --- | --- |
+| Stone thrower | `Stoners` | Rise state, throw replay, death clip | Small — done above |
+| Cross crawler | `CrossCrawler` | Walk/attack/hurt/death, **execution** (`EntityExecution`, `Behaviour.Execution()`), configurator override | Medium: execution path resembles WheelCarrier's |
+| Flagellant | `NewFlagellant` (all three flagellant targets) | Code state machine (idle/patrol/chase/attack/hurt/falling/death), walk/run bools, heavy + fast attack, dash, **parry and execution** | Largest of the three |
 
 ## Open issues
 

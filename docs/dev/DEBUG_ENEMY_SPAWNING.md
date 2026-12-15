@@ -15,6 +15,7 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `waxcrawler` | `WaxCrawler` / `EN06` | Floor search | ✅ Validated | ✅ `WaxCrawlerEnemySyncHandler` | ✅ Validated |
 | `mudcrawler` | `MudCrawler` / `EV08` | Floor search | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
 | `sewercrawler` | `SewerCrawler` / `EV12` | Floor search | ✅ Validated | ✅ same (`WaxCrawler` class) | ✅ Validated |
+| `stoners` (stone thrower) | `Stoners` / `EN05` | Floor search | ⏳ Untested | 🧪 `StonersEnemySyncHandler`, untested | ⏳ Untested |
 | `acolyte` | `Acolyte` / `EN02` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `acolyteb` | `AcolyteVariant_B` / `EV02` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `axeroller` | `AxeRoller` / `EN201` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
@@ -45,7 +46,7 @@ Debug tool for testing ordinary enemies without needing progression-gated rooms.
 | `viciousdasher` | `ViciousDasher` / `EN26` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 | `walkingtomb` | `WalkingTomb_King` / `EV21` | Floor search, tier 1 | ⏳ Smoke test pending | ❌ No handler | 🚫 Refused while connected |
 
-Totals: 34 targets; 5 synced and validated in multiplayer; 29 tier 1 targets unsynced, offline smoke test pending.
+Totals: 35 targets; 5 synced and validated in multiplayer; 1 synced but untested (`stoners`); 29 tier 1 targets unsynced, offline smoke test pending.
 
 ### Commands
 

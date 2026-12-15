@@ -36,6 +36,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.WheelCarrier.WheelCarrier), typeof(WheelCarrierEnemySyncHandler) },
         // WaxCrawler also backs the mud crawler prefab variants (MudCrawlerAudio).
         { typeof(Gameplay.GameControllers.Enemies.WaxCrawler.WaxCrawler), typeof(WaxCrawlerEnemySyncHandler) },
+        // Stone thrower (Stoners prefab, EN05): stationary, rise + rock throws.
+        { typeof(Gameplay.GameControllers.Enemies.Stoners.Stoners), typeof(StonersEnemySyncHandler) },
     };
 
     internal static void Initialize()

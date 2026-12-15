@@ -335,12 +335,12 @@ public sealed class EnemySync : MonoBehaviour
             return;
         if (!_isAuthority)
         {
-            SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Native WheelCarrier attack observed but NOT SENT: local player is follower scene={_sceneName}, spawn={_spawnPointId}, generation={_generation}, enemyInstance={_enemy.GetInstanceID()}, localPlayer={Main.Multiplayer.PlayerName}, preferredPlayer={GetPreferredAuthorityName()}, peers={DescribePeers()}");
+            SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Native {_enemy.GetType().Name} attack observed but NOT SENT: local player is follower scene={_sceneName}, spawn={_spawnPointId}, generation={_generation}, enemyInstance={_enemy.GetInstanceID()}, localPlayer={Main.Multiplayer.PlayerName}, preferredPlayer={GetPreferredAuthorityName()}, peers={DescribePeers()}");
             return;
         }
 
         byte orientation = (byte)_enemy.Status.Orientation;
-        SharedDiagnosticLogger.Info($"[EnemyAttackSync] Sending WheelCarrier attack scene={_sceneName}, spawn={_spawnPointId}, generation={_generation}, orientation={orientation}");
+        SharedDiagnosticLogger.Info($"[EnemyAttackSync] Sending {_enemy.GetType().Name} attack scene={_sceneName}, spawn={_spawnPointId}, generation={_generation}, orientation={orientation}");
         if (_authorityEpoch < 0)
         {
             SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Attack not sent: scene authority assignment unavailable scene={_sceneName}, spawn={_spawnPointId}");

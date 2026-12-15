@@ -95,6 +95,16 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Death plays once on both screens; heads already out keep flying (vanilla).
 - If you would rather share one set of heads, tell me: that needs head sync, a bigger change.
 
+### B9. Vicious dasher (`viciousdasher`) — `VICIOUSDASHER_COMMIT`
+
+- [ ] Sees the guest and dashes at them: the guest sees the wind-up, then a fast slide with the ghost trail, ending in front of the guest.
+- [ ] Its attack loop plays on the guest's screen and hurts the guest there.
+- [ ] During the lunge neither player can hit it (vanilla invulnerability); after it lands, both can.
+- [ ] Host parries it: the guest sees the stagger. Vanilla quirk: if nobody ripostes, the recovery sets its life to half of base (50), so after a host parry the HP label may jump on both screens; that is expected.
+- [ ] Guest parries their copy: the stagger shows on the guest's screen only (expected), it recovers by itself after about a second, and its HP label does **not** jump (on the guest's copy the recovery's life change is undone; the host's life stays the truth).
+- [ ] Flash on hits from either player; death plays once; killing hit just kills (no execution online).
+- Known gap: a guest hit that lands during the host's lunge (lag) still counts.
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]` and `[EnemyDamageSync]` lines matter most).

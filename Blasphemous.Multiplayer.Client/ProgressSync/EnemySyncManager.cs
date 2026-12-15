@@ -62,6 +62,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.RangedBoomerang.RangedBoomerang), typeof(RangedBoomerangEnemySyncHandler) },
         // Head thrower (EN09, both prefabs): life/hits/death synced; every copy spawns unsynced heads for its own player.
         { typeof(Gameplay.GameControllers.Enemies.HeadThrower.HeadThrower), typeof(HeadThrowerEnemySyncHandler) },
+        // Vicious dasher (EN26): dash wind-up, lunge, attack loop and parry as SpecialState; execution disabled online.
+        { typeof(Gameplay.GameControllers.Enemies.ViciousDasher.ViciousDasher), typeof(ViciousDasherEnemySyncHandler) },
     };
 
     internal static void Initialize()

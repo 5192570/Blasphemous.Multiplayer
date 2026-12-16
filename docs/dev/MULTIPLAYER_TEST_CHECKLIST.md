@@ -39,11 +39,11 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 - [x] Killing hit just kills (no execution prompt online). ✅ (user: no prompt seen)
 - Known loss: the host's copy never screams when it runs over the guest.
 
-### B2. Reek (`reek`) — `f89dd38`
+### B2. Reek (`reek`) — `f89dd38`, death fix `7c56ff4` ✅
 
 - [x] Walks toward the nearest player (guest included); turn clip on both screens. ✅ (user)
 - [x] Contact damage hurts the guest on the guest's screen. ✅ (user)
-- [x] Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen. ✅ on retest (user: both players nearby, one kill each, explosion on both screens, the blast hurts both, no leftover). Reproduced later when the **guest** landed the killing hit with the host some distance away: the guest's copy stood dead. Fixed (see ENEMY_SYNC.md); **retest**: guest kills while the host stands away, host kills while the guest stands away, several reeks each.
+- [x] Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen. ✅ on retest (user: both players nearby, one kill each, explosion on both screens, the blast hurts both, no leftover). Reproduced later when the **guest** landed the killing hit with the host some distance away: the guest's copy stood dead. Fixed (see ENEMY_SYNC.md); retest ✅ (user: one kill by each player with the other at a distance or around a corner, no desync).
 - [x] Walk it off the host's camera: it must **not** vanish online. ✅ (user: no despawn when both players walk away)
 
 ### B3. Nun (`nun`) — `4f87de2` ✅

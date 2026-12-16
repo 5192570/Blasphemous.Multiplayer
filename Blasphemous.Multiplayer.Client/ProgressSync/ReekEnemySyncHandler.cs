@@ -3,8 +3,6 @@ using Framework.Managers;
 using Gameplay.GameControllers.Enemies.ExplodingEnemy;
 using Gameplay.GameControllers.Enemies.ExplodingEnemy.Animator;
 using Gameplay.GameControllers.Entities;
-using Blasphemous.Multiplayer.Client.Network;
-using System.Collections;
 using UnityEngine;
 
 namespace Blasphemous.Multiplayer.Client.ProgressSync;
@@ -128,7 +126,6 @@ public sealed class ReekEnemySyncHandler : EnemySyncHandler
             _behaviour.StopBehaviour();
             _behaviour.StopMovement();
         }
-        SharedDiagnosticLogger.Info($"[ReekDeathDiag] ApplyDeath enemyInstance={_reek.GetInstanceID()}, authority={_isAuthority}, deathPlayed={_deathPlayed}, injector={(Injector != null)}, {DescribeAnimator()}, time={Time.realtimeSinceStartup:0.000}");
         if (_deathPlayed || Injector == null) return;
         _deathPlayed = true;
         Animator animator = _reek.Animator;
@@ -144,39 +141,12 @@ public sealed class ReekEnemySyncHandler : EnemySyncHandler
         AnimatorStateInfo current = animator.GetCurrentAnimatorStateInfo(0);
         if (!current.IsName("ChargeExplosion") && !current.IsName("Explode"))
             animator.Play(ChargeExplosionState, 0, 0f);
-        // Temporary: the guest's copy was seen standing after a synced death (no explosion).
-        // One look half a second later says whether the trigger was taken.
-        if (isActiveAndEnabled) StartCoroutine(LogDeathProgress());
-    }
-
-    private IEnumerator LogDeathProgress()
-    {
-        yield return new WaitForSeconds(0.5f);
-        if (_reek == null) yield break;
-        SharedDiagnosticLogger.Info($"[ReekDeathDiag] 0.5 s after ApplyDeath enemyInstance={_reek.GetInstanceID()}, dead={_reek.Status.Dead}, {DescribeAnimator()}, time={Time.realtimeSinceStartup:0.000}");
-    }
-
-    private string DescribeAnimator()
-    {
-        Animator animator = _reek == null ? null : _reek.Animator;
-        if (animator == null) return "animator=null";
-        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
-        string[] names = { "Spawn", "Idle", "Walk", "TurnAround", "Hurt", "ChargeExplosion", "Explode", "Vanish" };
-        string state = "?";
-        foreach (string name in names)
-            if (info.IsName(name)) { state = name; break; }
-        return $"animatorEnabled={animator.enabled}, active={animator.gameObject.activeInHierarchy}, state={state}, stateTime={info.normalizedTime:0.00}, inTransition={animator.IsInTransition(0)}";
     }
 
     internal bool DeathPlayed => _deathPlayed;
 
     /// <summary>Vanilla Damage already played CHARGE_EXPLOSION on a local killing hit.</summary>
-    internal void NoteNativeDeath()
-    {
-        if (!_deathPlayed && _reek != null)
-            SharedDiagnosticLogger.Info($"[ReekDeathDiag] Native death (local killing hit) enemyInstance={_reek.GetInstanceID()}, authority={_isAuthority}, {DescribeAnimator()}, time={Time.realtimeSinceStartup:0.000}");
-        _deathPlayed = true;
-    }
+    internal void NoteNativeDeath() => _deathPlayed = true;
 }
 
 /// <summary>A local killing hit runs vanilla Damage, which charges the explosion itself.</summary>

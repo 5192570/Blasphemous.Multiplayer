@@ -121,7 +121,7 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [x] Guest parries their copy: the stagger shows on the guest's screen only (expected) and recovers by itself after about 2 s.
 - [—] Optional, hard to arrange: if it falls off a ledge, the guest sees the fall and landing clips.
 - [x] Death plays once on both screens; the killing hit just kills (no execution online).
-- `flagellant` (life 50, strength 20) and `newflagellant` (life 100, strength 10) share one handler: test one fully, spawn the other once. `flagellantb` is the older class and stays refused online.
+- `flagellant` (life 50, strength 20) and `newflagellant` (life 100, strength 10) share one handler: test one fully, spawn the other once. `flagellantb` is the older class: see B12.
 
 **Results (user, online):** patrol syncs; it recognises the remote player; the self-harm animation syncs with its flash; attacks look in sync; the parry animation works both ways (one parry by each player, watched on the other screen). Not confirmed: falling off a ledge (it stops at the cliff edge). Overall impression: syncs well, no issue seen. The user then confirmed every line above except the ledge fall, with the two windows stacked side by side (only the ~24 ms LAN delay between them).
 
@@ -134,6 +134,19 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Hits blink on both screens (no hurt animation, as vanilla); HP labels agree.
 - [ ] Death plays once on both screens and the body disappears at the end; the killing hit just kills (no execution online).
 - Not testable with the spawner: Isabel and LionHead (same class, synced in their own areas). If you meet one in multiplayer, a quick look is welcome.
+
+### B12. Flagellant B (`flagellantb`) — FlagellantEnemySyncHandler
+
+The older flagellant class (different AI from B10). **First and most important:**
+- [ ] Guest alone near it, host far away: it notices the guest, turns, runs at them and attacks them. This answers the one unknown (its line-of-sight check against the guest's puppet). If it ignores the guest, send both logs and stop here.
+
+Then the usual:
+- [ ] Wander walk and chase run look the same on the guest's screen.
+- [ ] Its attack replays on the guest's screen, once per attack, and hurts the guest there; no stutter from the attack step.
+- [ ] Hits from either player play its hurt animation on both screens; it does not flip when the guest hits it from behind.
+- [ ] Host parries it: the guest sees the stagger. Guest parries their copy: the stagger shows on the guest's screen and ends when it moves or attacks again.
+- [ ] Death plays once on both screens and the body disappears; the killing hit just kills (no execution online). Try one kill by each player.
+- [ ] Optional: if it falls off a ledge, the guest sees the falling clips.
 
 ## C. Scene objects
 

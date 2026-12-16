@@ -6,7 +6,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 - **Branch:** `claude/exciting-babbage-t7cn3q`.
 - **Current goal:** sync the remaining tier 1 families, each tested in multiplayer with the debug spawner.
-- **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb (guard included). Runner and Reek sync (detailed checks pending).
+- **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb (guard included), Runner. Reek syncs except its death on the guest (under investigation).
 - **Implemented overnight, untested:** Runner, Reek, Nun, Shield maiden, Bishop, Firethrower, boomerang thrower (both), head thrower (both), vicious dasher, flagellant (`flagellant`, `newflagellant`), Menina. Details per enemy in [ENEMY_SYNC.md](ENEMY_SYNC.md); the test plan is [MULTIPLAYER_TEST_CHECKLIST.md](MULTIPLAYER_TEST_CHECKLIST.md).
 - **Tooling:** a scratch compile harness (cloud session only) built every commit against the real game DLLs and flagged direct access to originally non-public game members (Mono can throw `MethodAccessException`/`FieldAccessException` at JIT time even though the publicized GameLibs compile). Use reflection for those, as the codebase already does.
 

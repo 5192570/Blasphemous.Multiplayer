@@ -31,19 +31,19 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 
 ## B. New enemies
 
-### B1. Runner (`runner`) — `82d9409`
+### B1. Runner (`runner`) — `82d9409` ✅
 
-- [ ] Sees the guest and runs at them; the guest sees it run (`RUN`) and gets hit on contact (heavy).
-- [ ] Target behind it: turn-around clip plays on both screens, sometimes followed by a scream.
-- [ ] Scream below half life (frenzy) shows on the guest's screen.
-- [ ] Killing hit just kills (no execution prompt online).
+- [x] Sees the guest and runs at them; the guest sees it run (`RUN`) and gets hit on contact (heavy). ✅ (user: it sees the guest outside the host's range and charges; both players take contact damage)
+- [x] Target behind it: turn-around clip plays on both screens, sometimes followed by a scream. ✅ (user)
+- [x] Scream below half life (frenzy) shows on the guest's screen. ✅ (user: the red frenzy effect shows on both screens)
+- [x] Killing hit just kills (no execution prompt online). ✅ (user: no prompt seen)
 - Known loss: the host's copy never screams when it runs over the guest.
 
 ### B2. Reek (`reek`) — `f89dd38`
 
-- [ ] Walks toward the nearest player (guest included); turn clip on both screens.
-- [ ] Contact damage hurts the guest on the guest's screen.
-- [ ] Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen.
+- [x] Walks toward the nearest player (guest included); turn clip on both screens. ✅ (user)
+- [x] Contact damage hurts the guest on the guest's screen. ✅ (user)
+- [ ] ❌ Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen. (user: the explosion plays on the host only; the guest's copy keeps standing, cannot be hit, and its contact damage still hurts the guest; `spawn clear` removes it. Diagnosis pending: `[ReekDeathDiag]` lines added.)
 - [x] Walk it off the host's camera: it must **not** vanish online. ✅ (user: no despawn when both players walk away)
 
 ### B3. Nun (`nun`) — `4f87de2`

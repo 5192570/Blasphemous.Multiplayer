@@ -203,6 +203,7 @@ namespace Blasphemous.Multiplayer.Client.Network
                         case NetworkType.Effect: ReceiveEffect(messageData); break;
                         case NetworkType.Ping: ReceivePing(messageData); break;
                         case NetworkType.WorldReset: ReceiveWorldReset(messageData); break;
+                        case NetworkType.BreakableBroken: ReceiveBreakableBroken(messageData); break;
                         case NetworkType.EnemyDeath: ReceiveEnemyDeath(messageData); break;
                         case NetworkType.EnemyDamageReport: ReceiveEnemyDamageReport(messageData); break;
                         case NetworkType.EnemyStateReport: ReceiveEnemyStateReport(messageData); break;
@@ -518,6 +519,36 @@ namespace Blasphemous.Multiplayer.Client.Network
             string receiverName = Encoding.UTF8.GetString(data, startIdx + 2, data.Length - startIdx - 2);
 
             Main.Multiplayer.AttackManager.ReceiveAttack(attackerName, receiverName, attackType, damageAmount);
+        }
+
+        // Shared decor breakables
+
+        public void SendBreakableBroken(string sceneName, string objectName, Vector2 position, bool flipX)
+        {
+            if (!IsConnected || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(objectName)) return;
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8))
+            {
+                writer.Write(sceneName); writer.Write(objectName); writer.Write(position.x); writer.Write(position.y); writer.Write(flipX);
+                QueueMesssage(stream.ToArray(), NetworkType.BreakableBroken);
+            }
+        }
+
+        private void ReceiveBreakableBroken(byte[] data)
+        {
+            try
+            {
+                int offset = ExtractNameFromData(data, out string sourcePlayerName);
+                using (MemoryStream stream = new MemoryStream(data, offset, data.Length - offset))
+                using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+                {
+                    string sceneName = reader.ReadString(); string objectName = reader.ReadString();
+                    float x = reader.ReadSingle(); float y = reader.ReadSingle(); bool flipX = reader.ReadBoolean();
+                    if (stream.Position != stream.Length) return;
+                    BreakableSyncManager.ApplyRemoteBreak(sourcePlayerName, sceneName, objectName, new Vector2(x, y), flipX);
+                }
+            }
+            catch (Exception ex) { ModLog.Warn($"Ignored malformed breakable packet: {ex.GetType().Name}: {ex.Message}"); }
         }
 
         // Shared Prie Dieu enemy respawn

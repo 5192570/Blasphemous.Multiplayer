@@ -140,6 +140,7 @@ public class Server
                 case NetworkType.EnemyStateReport: receivePlayerEnemyStateReport(e.ip, data); break;
                 case NetworkType.EnemyExecutionStarted: receivePlayerEnemyExecutionStarted(e.ip, data); break;
                 case NetworkType.EnemyDebugSpawn: receivePlayerEnemyDebugSpawn(e.ip, data); break;
+                case NetworkType.BreakableBroken: receivePlayerBreakableBroken(e.ip, data); break;
                 case NetworkType.EnemyPosition: receivePlayerEnemyPosition(e.ip, data); break;
                 case NetworkType.PlayerImpact: receivePlayerImpact(e.ip, data); break;
                 case NetworkType.EnemyAttack: receivePlayerEnemyAttack(e.ip, data); break;
@@ -767,6 +768,35 @@ public class Server
         List<byte> bytes = addPlayerNameToData(player.name);
         bytes.AddRange(attackData);
         return bytes.ToArray();
+    }
+
+    // Shared decor breakables
+
+    private void receivePlayerBreakableBroken(string playerIp, byte[] data)
+    {
+        try
+        {
+            string sceneName;
+            using (MemoryStream stream = new MemoryStream(data))
+            using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+            {
+                sceneName = reader.ReadString(); string objectName = reader.ReadString();
+                float x = reader.ReadSingle(); float y = reader.ReadSingle(); bool flipX = reader.ReadBoolean();
+                if (stream.Position != stream.Length || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(objectName)) return;
+            }
+            PlayerInfo sender = getCurrentPlayer(playerIp);
+            if (sender == null || sender.sceneName != sceneName)
+            {
+                Logger.Warn($"Rejected breakable from another scene: player={sender?.name}, scene={sceneName}");
+                return;
+            }
+            List<byte> routed = addPlayerNameToData(sender.name);
+            routed.AddRange(data);
+            foreach (string ip in connectedPlayers.Keys)
+                if (playerIp != ip && connectedPlayers[ip] != null && connectedPlayers[ip].sceneName == sceneName)
+                    Send(ip, routed.ToArray(), NetworkType.BreakableBroken);
+        }
+        catch (Exception ex) { Logger.Warn($"Ignored malformed breakable packet: {ex.GetType().Name}: {ex.Message}"); }
     }
 
     // Shared Prie Dieu enemy respawn

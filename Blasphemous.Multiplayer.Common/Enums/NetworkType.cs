@@ -31,4 +31,6 @@ public enum NetworkType
     EnemyExecutionStarted = 25,
     // Debug enemy spawn/clear, coordinated by the server (op byte: 0 = spawn, 1 = clear).
     EnemyDebugSpawn = 26,
+    // A decor BreakableObject (sign, hanged corpse...) was broken in the sender's scene.
+    BreakableBroken = 27,
 }

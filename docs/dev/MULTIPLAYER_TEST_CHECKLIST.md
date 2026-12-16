@@ -133,6 +133,20 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Death plays once on both screens and the body disappears at the end; the killing hit just kills (no execution online).
 - Not testable with the spawner: Isabel and LionHead (same class, synced in their own areas). If you meet one in multiplayer, a quick look is welcome.
 
+## C. Scene objects
+
+### C1. Decor breakables (signs, hanged corpses, urns) — BreakableSync
+
+**The server must be rebuilt too:** this adds a new message type (27) that the server relays to players in the same scene.
+
+- [ ] Both players in the same scene. The host breaks a breakable: it breaks on the guest's screen too (animation and sound), and the guest can no longer hit it.
+- [ ] Same, with the guest breaking one.
+- [ ] Both hit the same breakable at the same moment: it breaks once on each screen, with no error.
+- [ ] A breakable that opens or triggers something when broken (if you know one): the effect happens on both screens.
+- [ ] Logs: `[BreakableSync] Sent break of ...` on the breaker, `[BreakableSync] Applied break of ...` on the other player, and no `no such breakable exists here` warning.
+- Known limit: a player in another scene does not get the break. If they enter the scene later, the object is still intact for them.
+- Not covered: multi-hit persistent breakables (`PersistentBreakableObject`) and hit-only decor (`ImpacteableObject`).
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]` and `[EnemyDamageSync]` lines matter most).

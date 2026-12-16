@@ -5,18 +5,26 @@ Keep this file short: replace it each session rather than appending. Detail belo
 ## Where we are
 
 - **Branch:** `claude/exciting-babbage-t7cn3q`.
-- **Current goal:** sync the remaining tier 1 families, each tested in multiplayer with the debug spawner.
-- **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb (guard included), Runner, Reek (death fix included), Nun, Shield maiden, Firethrower, Flagellant (all three prefabs: `flagellant`, `newflagellant`, `flagellantb`; ledge fall not seen). Decor breakables sync, Prie Dieu restore included.
-- **Implemented overnight, still untested:** Bishop, boomerang thrower (both), head thrower (both), vicious dasher, Menina. Details per enemy in [ENEMY_SYNC.md](ENEMY_SYNC.md); the test plan is [MULTIPLAYER_TEST_CHECKLIST.md](MULTIPLAYER_TEST_CHECKLIST.md).
-- **Tooling:** a scratch compile harness (cloud session only) built every commit against the real game DLLs and flagged direct access to originally non-public game members (Mono can throw `MethodAccessException`/`FieldAccessException` at JIT time even though the publicized GameLibs compile). Use reflection for those, as the codebase already does.
+- **Current goal:** finish testing the synced enemies, fix the vicious dasher's guest parry, then start the agreed non-enemy plans.
+- **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb (guard included), Runner, Reek (death fix included), Nun, Shield maiden, Firethrower, Flagellant (all three prefabs; ledge fall not seen). Decor breakables sync, Prie Dieu restore included. The Prie Dieu same-room restriction works.
+- **Untested:** Bishop (B5), boomerang thrower (B7), head thrower (B8), Menina (B11). An overnight audit of these four found two hand-over leftovers, fixed in `911c10d` (Menina and boomerang thrower: a follower copy that becomes the authority clears the mirrored walk state); new checklist lines cover them. Bishop and head thrower: nothing found.
+- **Vicious dasher (B9):** syncs, but the guest's parry often fails on the guest's screen (no stagger, keeps attacking), sticky per session or room. A temporary probe is in: `DasherParryProbe.cs` and the `SetAuthority` log in `ViciousDasherEnemySyncHandler.cs`, tag `[DasherParryDiag]`. The leading theory and a prepared fix (a local recover pause on followers) are in the checklist under B9. Not coded until the logs confirm it. Remove the probe after.
+- **Plans, not implemented:**
+  - [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md): agreed model. D0 groundwork from the code is written (every death route ends in `Entity.KillInstanteneously`; recommendation: stop the death before `Status.Dead` for the downed state). Two questions in its section 7.
+  - [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md): boss room investigation and plan R0–R3 (lock in `Door.EnterDoor`, boss scenes from the `_BOSSDEAD` flags). Three questions at the end of item 2.
+  - [SKILL_HIT_SYNC_PLAN.md](SKILL_HIT_SYNC_PLAN.md): S1 and S2 only.
+  - [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md): parry, then execution.
+- **New open issues from code reading** (in [ENEMY_SYNC.md](ENEMY_SYNC.md)): penitence PE02 would broadcast a world reset on every room entry; when the authority's player dies, some enemies stop for the living teammate during the dead screen. Both untested.
+- **Tooling:** a scratch compile harness (cloud session only) builds every commit against the real game DLLs and flags direct access to originally non-public game members (Mono can throw `MethodAccessException`/`FieldAccessException` at JIT time even though the publicized GameLibs compile). Use reflection for those, as the codebase already does.
 
 ## Next steps, in order
 
-1. Run [MULTIPLAYER_TEST_CHECKLIST.md](MULTIPLAYER_TEST_CHECKLIST.md) and report results.
-2. Fix what fails, one enemy at a time.
-3. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary). `flagellantb` is done and validated.
-4. Execution is disabled online for the synced executable enemies (the WheelCarrier's riposte finisher excepted), and a guest's parry shows on the guest's screen only. The plan for both is [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md): parry first, then execution from riposte, then the heavy routes.
+1. **Dasher parry logs:** the three tests under B9 in [MULTIPLAYER_TEST_CHECKLIST.md](MULTIPLAYER_TEST_CHECKLIST.md), both players' logs. If the theory holds, write the prepared fix, then remove the probe.
+2. The rest of the checklist: B11 Menina, B5 Bishop, B7 boomerang thrower, B8 head thrower, hand-over lines included.
+3. Answer the questions in the death plan (section 7) and the co-op notes (item 2). Then the two log-only probes, D0 and R0, which can share one opt-in probe build.
+4. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary).
+5. Parry and execution sync, per its plan.
 
 ## Suggested opening for the next session
 
-> Continue from `docs/dev/HANDOFF.md`. Here are the checklist results.
+> Continue from `docs/dev/HANDOFF.md`. Here are the dasher logs / checklist results.

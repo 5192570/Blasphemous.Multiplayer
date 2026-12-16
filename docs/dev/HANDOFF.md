@@ -12,7 +12,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 - **Plans, not implemented:**
   - [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md): agreed model. D0 groundwork from the code is written (every death route ends in `Entity.KillInstanteneously`; recommendation: stop the death before `Status.Dead` for the downed state). Two questions in its section 7.
   - [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md): boss room investigation and plan R0–R3 (lock in `Door.EnterDoor`, boss scenes from the `_BOSSDEAD` flags). Three questions at the end of item 2.
-  - [SKILL_HIT_SYNC_PLAN.md](SKILL_HIT_SYNC_PLAN.md): S1 and S2 only.
+  - [SKILL_HIT_SYNC_PLAN.md](SKILL_HIT_SYNC_PLAN.md): S1 and S2 only. Code reading now lists the attacker of every skill hit; S1 needs a spawn registry besides the weapon-owner check (several prayers have no owner link).
   - [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md): parry, then execution.
 - **New open issues from code reading** (in [ENEMY_SYNC.md](ENEMY_SYNC.md)): six validated enemies keep a mirrored walk/run after a hand-over until their AI wakes (one-line fix proposed, needs a go-ahead); penitence PE02 would broadcast a world reset on every room entry; when the authority's player dies, some enemies stop for the living teammate during the dead screen. All untested.
 - **Tooling:** a scratch compile harness (cloud session only) builds every commit against the real game DLLs and flags direct access to originally non-public game members (Mono can throw `MethodAccessException`/`FieldAccessException` at JIT time even though the publicized GameLibs compile). Use reflection for those, as the codebase already does.

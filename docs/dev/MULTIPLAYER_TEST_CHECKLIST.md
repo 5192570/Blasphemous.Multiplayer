@@ -76,6 +76,8 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 - [ ] The fire burns the guest on the guest's screen; standing in it keeps burning.
 - [ ] Turn clip on both screens; the fire comes out of the facing side after a turn.
 - [ ] Death: fire stops at once, no burning area left on either screen.
+- [ ] No `Firethrower: WANDER` / `Firethrower: IDLE` lines in the host's log (vanilla logged one per frame; removed after the first test). The rest of the log is unchanged.
+- First test (user): syncs and detects the remote player.
 
 ### B7. Boomerang thrower (`rangedboomerang`, `rangedboomerangb`) — `b5efc13`
 

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 using Framework.FrameworkCore;
 using Framework.Managers;
 using Gameplay.GameControllers.Enemies.Firethrower;
@@ -232,4 +234,51 @@ public sealed class FirethrowerEnemySyncHandler : EnemySyncHandler
             _firethrower.DamageArea.DamageAreaCollider.enabled = false;
         _behaviour.Death();
     }
+}
+
+/// <summary>
+/// Vanilla <c>FirethrowerBehaviour.Wander</c> and <c>Idle</c> start with
+/// <c>Debug.Log("Firethrower: WANDER")</c> / <c>Debug.Log("Firethrower: IDLE")</c>, and the
+/// behaviour tree calls them every frame while the firethrower wanders or stands, offline too.
+/// Unity logs carry a stack trace, so a line per frame costs real time on a slow machine (online it
+/// lands in the host's log, which runs the tree). This removes only those calls: the string load
+/// and the <c>Debug.Log</c> become no-ops, the rest of each method is untouched. If a game update
+/// changes a method, nothing matches and it stays vanilla.
+/// </summary>
+internal static class FirethrowerLogSilencer
+{
+    private static readonly MethodInfo DebugLog = AccessTools.Method(typeof(Debug), nameof(Debug.Log), new[] { typeof(object) });
+
+    internal static IEnumerable<CodeInstruction> RemoveLog(IEnumerable<CodeInstruction> instructions, string message)
+    {
+        List<CodeInstruction> codes = new List<CodeInstruction>(instructions);
+        for (int i = 0; i + 1 < codes.Count; i++)
+        {
+            if (codes[i].opcode != OpCodes.Ldstr || !(codes[i].operand is string text) || text != message || !codes[i + 1].Calls(DebugLog))
+                continue;
+            // Nop keeps any labels and exception blocks attached to these instructions.
+            codes[i].opcode = OpCodes.Nop;
+            codes[i].operand = null;
+            codes[i + 1].opcode = OpCodes.Nop;
+            codes[i + 1].operand = null;
+            break;
+        }
+        return codes;
+    }
+}
+
+[HarmonyPatch(typeof(FirethrowerBehaviour), nameof(FirethrowerBehaviour.Wander))]
+internal static class FirethrowerWanderLogPatch
+{
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+        FirethrowerLogSilencer.RemoveLog(instructions, "Firethrower: WANDER");
+}
+
+[HarmonyPatch(typeof(FirethrowerBehaviour), nameof(FirethrowerBehaviour.Idle))]
+internal static class FirethrowerIdleLogPatch
+{
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+        FirethrowerLogSilencer.RemoveLog(instructions, "Firethrower: IDLE");
 }

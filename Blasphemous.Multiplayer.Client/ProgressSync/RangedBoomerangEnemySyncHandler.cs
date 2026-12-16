@@ -70,6 +70,7 @@ public sealed class RangedBoomerangEnemySyncHandler : EnemySyncHandler
     internal override void SetAuthority(bool authority)
     {
         if (_thrower == null || _behaviour == null) return;
+        bool wasFollower = !_isAuthority;
         _isAuthority = authority;
 
         if (!authority)
@@ -77,6 +78,12 @@ public sealed class RangedBoomerangEnemySyncHandler : EnemySyncHandler
             _behaviour.StopBehaviour();
             _behaviour.StopMovement();
             if (Core.Logic.Penitent != null) _thrower.Target = Core.Logic.Penitent.gameObject;
+        }
+        else if (wasFollower && !IsDead)
+        {
+            // The snapshots' WALK may still be held. Until its tree runs (vanilla starts it only once
+            // a target is in range) nothing would lower it, and the copy would walk in place.
+            _behaviour.StopMovement();
         }
         // The behaviour's own Update starts the tree once in range (Awaken) and counts the cooldown.
         _behaviour.enabled = authority;

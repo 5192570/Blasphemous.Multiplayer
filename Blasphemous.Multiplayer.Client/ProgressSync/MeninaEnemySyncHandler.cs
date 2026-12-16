@@ -62,6 +62,7 @@ public sealed class MeninaEnemySyncHandler : EnemySyncHandler
     private int _animatorId;
     private bool _isAuthority = true;
     private bool _deathPlayed;
+    private bool _mirroredAwake;
     private byte _appliedState = PresentationUnknown;
 
     protected override void OnAttach()
@@ -113,12 +114,14 @@ public sealed class MeninaEnemySyncHandler : EnemySyncHandler
     internal override void SetAuthority(bool authority)
     {
         if (_menina == null) return;
+        bool wasFollower = !_isAuthority;
         _isAuthority = authority;
         _appliedState = PresentationUnknown;
 
         if (authority)
         {
             FollowerAnimatorIds.Remove(_animatorId);
+            if (wasFollower && !IsDead) ClearMirroredMotion();
         }
         else
         {
@@ -134,6 +137,25 @@ public sealed class MeninaEnemySyncHandler : EnemySyncHandler
         bool run = authority && !IsDead;
         if (_behaviour != null) _behaviour.enabled = run;
         if (_menina.StateMachine != null) _menina.StateMachine.enabled = run;
+    }
+
+    /// <summary>
+    /// A follower that becomes the authority still holds the last mirrored STEP bool and quick-step
+    /// speed. Vanilla lowers them only from its awake states; a copy whose own state machine never
+    /// woke would keep stepping (its walk clip moves it again once it is no longer a follower) with
+    /// no ledge check. Lowered here, and a copy that mirrored the authority's movement is marked
+    /// awake as that authority was, so it walks back to its start like vanilla when no one is near.
+    /// </summary>
+    private void ClearMirroredMotion()
+    {
+        if (_menina.Inputs != null) _menina.Inputs.HorizontalInput = 0f;
+        if (_menina.Animator != null) _menina.Animator.speed = 1f;
+        if (_menina.AnimatorInyector != null)
+        {
+            _menina.AnimatorInyector.Stop();
+            _menina.AnimatorInyector.ResetAttackTrigger();
+        }
+        if (_mirroredAwake && _behaviour != null) _behaviour.IsAwake = true;
     }
 
     internal override void SetTarget(GameObject target)
@@ -159,6 +181,8 @@ public sealed class MeninaEnemySyncHandler : EnemySyncHandler
         byte previous = _appliedState;
         _appliedState = state;
         bool reset = previous == PresentationUnknown;
+        // Vanilla only steps or smashes once awake.
+        if (state != PresentationIdle) _mirroredAwake = true;
 
         // Vanilla Step(forward) cannot switch direction while the other bool is held (it clears the
         // new one again), so both are lowered first, as vanilla's StopMovement does between states.

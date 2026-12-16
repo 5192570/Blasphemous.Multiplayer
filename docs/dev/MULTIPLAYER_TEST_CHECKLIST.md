@@ -43,7 +43,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 
 - [x] Walks toward the nearest player (guest included); turn clip on both screens. ✅ (user)
 - [x] Contact damage hurts the guest on the guest's screen. ✅ (user)
-- [x] Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen. ✅ on retest (user: both players nearby, one kill each, explosion on both screens, the blast hurts both, no leftover). The first test had the guest's copy standing after the host's explosion (unhittable, contact damage still on, removed by `spawn clear`); not reproduced. The `[ReekDeathDiag]` lines stay until it is understood.
+- [x] Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen. ✅ on retest (user: both players nearby, one kill each, explosion on both screens, the blast hurts both, no leftover). Reproduced later when the **guest** landed the killing hit with the host some distance away: the guest's copy stood dead. Fixed (see ENEMY_SYNC.md); **retest**: guest kills while the host stands away, host kills while the guest stands away, several reeks each.
 - [x] Walk it off the host's camera: it must **not** vanish online. ✅ (user: no despawn when both players walk away)
 
 ### B3. Nun (`nun`) — `4f87de2` ✅

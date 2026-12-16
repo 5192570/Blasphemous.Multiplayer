@@ -29,6 +29,12 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// </summary>
 public sealed class ReekEnemySyncHandler : EnemySyncHandler
 {
+    private static readonly int HurtTrigger = Animator.StringToHash("HURT");
+    private static readonly int TurnTrigger = Animator.StringToHash("TURN");
+    private static readonly int VanishTrigger = Animator.StringToHash("VANISH");
+    private static readonly int ChargeExplosionTrigger = Animator.StringToHash("CHARGE_EXPLOSION");
+    private static readonly int ChargeExplosionState = Animator.StringToHash("ChargeExplosion");
+
     private ExplodingEnemy _reek;
     private Gameplay.GameControllers.Enemies.ExplodingEnemy.AI.ExplodingEnemyBehaviour _behaviour;
     private bool _isAuthority = true;
@@ -106,7 +112,16 @@ public sealed class ReekEnemySyncHandler : EnemySyncHandler
     internal override void ApplyDeath()
     {
         // Vanilla Damage(Hit) plays CHARGE_EXPLOSION on the killing hit. A copy killed by a sync
-        // message gets nothing, and a second trigger after the explosion started would queue another.
+        // message gets nothing, so the explosion is started here, once.
+        //
+        // It is played directly rather than through the trigger. On a guest who landed the killing
+        // hit, the local copy is not dead yet when the hit lands (its death waits for the host), so
+        // vanilla answers that hit with HURT instead. Seen in game: the copy was already in Hurt,
+        // so that HURT stayed pending, the CHARGE_EXPLOSION trigger set when the death arrived was
+        // never taken, and the copy went back to Idle and stood there dead. Vanilla never has a
+        // pending reaction at the moment of death, so the pending ones are cleared first; the
+        // CHARGE_EXPLOSION trigger is cleared too, or Any State would restart the charge from
+        // Explode.
         if (_reek == null) return;
         if (_behaviour != null)
         {
@@ -116,7 +131,19 @@ public sealed class ReekEnemySyncHandler : EnemySyncHandler
         SharedDiagnosticLogger.Info($"[ReekDeathDiag] ApplyDeath enemyInstance={_reek.GetInstanceID()}, authority={_isAuthority}, deathPlayed={_deathPlayed}, injector={(Injector != null)}, {DescribeAnimator()}, time={Time.realtimeSinceStartup:0.000}");
         if (_deathPlayed || Injector == null) return;
         _deathPlayed = true;
-        Injector.ChargeExplosion();
+        Animator animator = _reek.Animator;
+        if (animator == null)
+        {
+            Injector.ChargeExplosion();
+            return;
+        }
+        animator.ResetTrigger(HurtTrigger);
+        animator.ResetTrigger(TurnTrigger);
+        animator.ResetTrigger(VanishTrigger);
+        animator.ResetTrigger(ChargeExplosionTrigger);
+        AnimatorStateInfo current = animator.GetCurrentAnimatorStateInfo(0);
+        if (!current.IsName("ChargeExplosion") && !current.IsName("Explode"))
+            animator.Play(ChargeExplosionState, 0, 0f);
         // Temporary: the guest's copy was seen standing after a synced death (no explosion).
         // One look half a second later says whether the trigger was taken.
         if (isActiveAndEnabled) StartCoroutine(LogDeathProgress());
@@ -140,6 +167,8 @@ public sealed class ReekEnemySyncHandler : EnemySyncHandler
             if (info.IsName(name)) { state = name; break; }
         return $"animatorEnabled={animator.enabled}, active={animator.gameObject.activeInHierarchy}, state={state}, stateTime={info.normalizedTime:0.00}, inTransition={animator.IsInTransition(0)}";
     }
+
+    internal bool DeathPlayed => _deathPlayed;
 
     /// <summary>Vanilla Damage already played CHARGE_EXPLOSION on a local killing hit.</summary>
     internal void NoteNativeDeath()
@@ -179,8 +208,14 @@ internal static class ReekOnlineVanishPatch
         if (!EnemySyncManager.IsConnected || __instance == null) return true;
         // OwnerEntity is protected; the reek is the injector's parent entity.
         ExplodingEnemy reek = __instance.GetComponentInParent<ExplodingEnemy>();
-        if (reek == null || reek.IsSummoned || reek.Status.Dead) return true;
-        if (reek.GetComponent<ReekEnemySyncHandler>() == null) return true;
+        if (reek == null || reek.IsSummoned) return true;
+        ReekEnemySyncHandler handler = reek.GetComponent<ReekEnemySyncHandler>();
+        if (handler == null) return true;
+        // A dead reek explodes and destroys itself; a late off-camera VANISH would cut the
+        // explosion short (seen in game on a guest far from the reek). Checked before the
+        // identity, which moves on to the next generation when the death is committed. Before
+        // its death plays, a dead reek keeps vanilla behaviour.
+        if (reek.Status.Dead) return !handler.DeathPlayed;
         if (!EnemyDeathSyncManager.TryGetSyncIdentity(reek, out string _, out string _, out int _)) return true;
         return false;
     }

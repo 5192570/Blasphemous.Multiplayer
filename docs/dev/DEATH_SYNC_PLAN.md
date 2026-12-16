@@ -1,6 +1,6 @@
 # Player death in multiplayer: plan
 
-**Status:** plan agreed with the user, not implemented. No code before step D0.
+**Status:** plan agreed with the user, not implemented. D0 groundwork (code reading) is below; the D0 probe is next. No other code before D0.
 
 ## Goal
 
@@ -16,9 +16,9 @@ When playing online, one player's death should not send only that player through
   - `DeadScreenWidget.OnDead` shows "You died". After a key press it calls `Penitent.Respawn()`. Variants exist for Boss Rush, Miriam and Demake, and for `SpawnManager.AutomaticRespawn`.
 - `Penitent.Respawn()` does three things:
   - `EnemySpawner.Reset()`;
-  - `Persistence.RestoreStored()`, which appears to restore the snapshot stored at the last shrine (to confirm in D0);
+  - `Persistence.RestoreStored()`: a stat refill and a save, not a world snapshot (see D0 groundwork below);
   - `SpawnManager.Respawn()`, which loads the last Prie Dieu scene.
-- Death routes to cover: damage to 0 HP, abyss fall (`Death Fall`), spikes (`Death Spike`), and instant kills.
+- Death routes: see D0 groundwork below.
 - The base mod only syncs the death animation (`OtherPlayerScript` handles the `Death`, `Death Spike` and `Death Fall` states).
 
 ## Agreed model
@@ -54,9 +54,54 @@ Interrupting a revive (the reviver is hit, pushed away, or lets go) does not res
 
 **Excluded modes:** Boss Rush, Miriam challenges and Demake stay fully vanilla (for now; not reached in play yet).
 
+## D0 groundwork (code reading, not tested in game)
+
+Read from the decompiled game code. The D0 probe still has to confirm the call order in play.
+
+**1. Every death route ends in `Entity.KillInstanteneously()`.**
+
+| Route | Code | Body left? |
+| --- | --- | --- |
+| Damage to 0 HP | `Entity.Damage(float)` → life ≤ 0 → `KillInstanteneously()` | yes |
+| Hard landing | `PenitentAttackAnimations.DamageByFall`: a fall that would take most of the life sets `IsSmashed` and plays `Death Fall`; `PlayerDeathFallBehaviour` then calls `Kill()` | yes |
+| Abyss | `CheckTrap` on an `AbyssTrap`/`UnnavoidableTrap` collider: life 0, `KillInstanteneously()`, controller off, camera stops following vertically, event `PENITENT_KILLED`/`ABYSS` | no |
+| Endless fall | `FreeFallSensor`: falling for more than 5 s → `KillInstanteneously()`, controller off | no |
+| Spikes | `CheckTrap` on a `SpikeTrap`: `IsImpaled`, life 0, `KillInstanteneously()`, controller off, event `PENITENT_KILLED`/`SPIKES`; animator trigger `DEATH_SPIKE` | no (impaled) |
+| HW trap | `CheckTrap` on an `HWTrap`: a forced Heavy hit for the whole life | yes |
+| Scripted | e.g. `BlindBabyGrabManager` (boss grab) → `Kill()` | depends |
+| Menu reset | pause menu `InGameMenuWidget.Reset`, `OptionsWidget.Option_Reset`, `MapMenuWidget` → `KillInstanteneously()`: the player chooses to go back to the last shrine | yes, but on purpose |
+| Console | `kill` command | — |
+
+The death animation (`DEATH` trigger) is set by the Penitent's `AnimatorInyector` once `Status.Dead` is true and the player is not dead in the air (`AirHurtBehaviour` sets `IsDeadInAir` for deaths mid-air).
+
+**2. What `KillInstanteneously()` fires at once**, before `OnDead`:
+- `Status.Dead = true`, life 0.
+- The static `Entity.Death` event. Listeners: `Penitent.OnEntityDead` (sets `CHERUB_RESPAWN`, turns abilities and traits off, removes the enemy layer from the Penitent's damage area), `PenitentSword`, `ExecutionController`, `ChaliceEffect`, two achievements, and PlayMaker `EntityDead` actions in scene scripts (they fire for any entity, so scripts can react to the player's death).
+- The entity's own `OnDeath`/`OnEntityDeath`, and the events `ENTITY_DEAD` and the entity's dead event.
+
+**3. Next frame, `Penitent.OnUpdate`** sets `LogicStates.PlayerDead` and `PlayerCurrentLife = -1`, then fires `Penitent.OnDead` once. Listeners besides those listed above:
+- `GuiltManager`: the fragment goes to the **last safe guilt position** (`LevelManager.LastSafeGuiltPosition`/`Level`, or the level's override), not the exact death spot. No fragment in `DontGenerateGuilt` levels or when `Penitent.GuiltDrop` is false. Not in Boss Rush or Demake.
+- `DeadScreenWidget`: `SpawnManager.AutomaticRespawn` (set by some scenes) respawns at the last safe position with no dead screen; Boss Rush, Miriam and Demake have their own endings; otherwise the dead screen, then `Penitent.Respawn()`.
+- **Enemies:** the Runner switches to idle and turns its behaviour off for good; the vicious dasher and the new flagellant set `_targetIsDead`; the Jumper sets `IsPlayerDead`. Others read `LogicStates.PlayerDead` (WaxCrawler attack area off, BellGhost, PontiffHusk melee, Piety boss) or `Penitent.Status.Dead` (the generic `EnemyAI` stops chasing, `EnemyBumper`).
+- **Consequence online, already today:** when the scene authority's player dies, these reactions run on the authority's enemy copies, which drive everyone's enemies. They may stop attacking the living teammate. Worth a look in game; the downed state must not let them fire.
+
+**4. Respawn.**
+- `RestoreStored()`: refills life and flasks; Fervour to max if the Prie Dieu alms level is above 1, else 0; resets item effects; saves the game. **There is no world snapshot.**
+- `EnemySpawner.Reset()` only clears the consumed spawn points, so killed enemies come back on the next scene load. That is the whole "world reset" of a death.
+- The mod's shared world reset hooks `EnemySpawner.RespawnDeadEnemies` (the Prie Dieu rest), not `Reset`. So today a death resets only the dying player's own consumed spawns, not the teammate's world.
+- Self-resurrection (D4) is therefore the vanilla dead-screen flow minus `EnemySpawner.Reset()`, with the flask count kept (`RestoreStored` refills it; restore the old count after it, or skip that line).
+
+**5. Getting up again is possible.** `Entity.Revive()` exists (full life, `Status.Dead = false`), and the Penitent's `AnimatorInyector` already re-enables the animator and clears the death trigger when `Status.Dead` turns false. A revive would also have to undo `Penitent.OnEntityDead` (abilities, traits, enemy layer), and reset `DeathEventLaunched`, the logic state, `PlayerCurrentLife`, `IsDeadInAir`/`IsSmashed`.
+
+**6. Recommendation for D1 (to confirm with the D0 probe):** stop the death **before** `Status.Dead`, with a prefix on `Entity.KillInstanteneously()` for the local Penitent, on the routes that leave a body (damage, hard landing, HW trap), when the downed rules apply. Then none of the listeners in 2 and 3 fire: no enemy freezes, no scene-script death events, no guilt, no dead screen. The cost: the downed state plays the death animation itself, blocks input, turns the damage area off, and enemies must drop the downed player as a target (EnemySync's committed target for the authority's enemies; the puppet's downed flag on the other side). The other choice, letting the death happen and holding only `OnDead`, still fires `Entity.Death`, the scene scripts and the enemies' `Status.Dead` checks, so it looks worse.
+
+**7. Questions this raises for the user:**
+- The menu reset option (go back to the last shrine) kills the player on purpose. Online: treat it as giving up (self-resurrection, uses a charge), block it, or leave it vanilla?
+- Scenes with `AutomaticRespawn` (respawn at the last safe spot, no dead screen): keep them vanilla?
+
 ## Open questions
 
-None at plan level. Defaults for the revive hold and decay times are chosen at D3.
+Plan level: none. Defaults for the revive hold and decay times are chosen at D3. From the D0 groundwork: the two questions in 7 above.
 
 Related co-op rules (Prie Dieu world reset, boss rooms): [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md).
 

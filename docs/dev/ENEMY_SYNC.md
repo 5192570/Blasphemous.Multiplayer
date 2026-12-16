@@ -96,6 +96,8 @@ Before wiring, classify the candidate: enemy/behaviour classes, movement mechani
 - **Wax heard-but-not-seen:** the native graph wakes through a Penitent-tagged hearing-sensor `TriggerStay` → `LookAtTarget` → `Rise()`. The adapter's direct wake gates on vision; hearing parity is not established. Do not change it speculatively.
 - **Wax animator:** `Appear → Crawling`, `Crawling → Disappear` on `HIDE`; `Disappear` has no exit. The follower uses `Animator.Play("Disappear", 0, 0f)` rather than `Hide()`.
 - *Dropped by the user:* HP-label drift while Wax submerges. Do not investigate.
+- **Penitence PE02 and the shared reset (code reading, untested):** `PenitencePE02.OnLevelLoaded` calls `EnemySpawner.RespawnDeadEnemies()` on every scene load while that penitence is active. `RespawnDeadEnemiesSync_Patch` (`WorldResetManager.cs`) broadcasts every call as a Prie Dieu world reset, so a player with PE02 would reset the dead enemies and breakables of a teammate in the scene they enter, every time. Not seen in play (no penitence used so far). If it matters, send the reset only from `PrieDieu` and treat the penitence's respawn as local; a design decision for the user first.
+- **The authority player's death freezes some enemies for everyone (code reading, untested):** vanilla `Penitent.OnDead` listeners stop the Runner for good and the vicious dasher, new flagellant and Jumper, and `EnemyAI`/WaxCrawler react to the local player being dead. On the authority's copies this also stops them for the living teammate until the scene reloads. Details and the planned answer (the downed state): [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md), D0 groundwork.
 
 ## Hard rules
 

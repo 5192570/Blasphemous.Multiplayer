@@ -72,7 +72,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 
 ### B6. Firethrower (`firethrower`) — `1cdb4cc`
 
-- [ ] Sees the guest: it stops, plays its wind-up (the `CHARGE` clip: it does not run, it gathers before spewing), then fires, on both screens at the same time. (user: sees the guest, walks to it; the wind-up was not looked for yet)
+- [x] Sees the guest: it stops, plays its wind-up (the `CHARGE` clip: it does not run, it gathers before spewing), then fires, on both screens at the same time. ✅ (user: it stops for about a second with a subtle wind-up, then fires)
 - [x] The fire burns the guest on the guest's screen; standing in it keeps burning. ✅ (user)
 - [x] Turn clip on both screens; the fire comes out of the facing side after a turn. ✅ (user; vanilla never fires mid-turn)
 - [x] Death of the **firethrower**: fire stops at once, no burning area left on either screen. ✅ (user)

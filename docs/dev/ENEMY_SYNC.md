@@ -30,6 +30,7 @@ Keep this model. Avoid a broad sync redesign, speculative tier hierarchies or ca
 
 1. Write a thin adapter for its authority/walk/hit verbs.
 2. Verify its death presentation; death *transport* is generic, but *presentation* stays per adapter and is never generalised.
+   - **A guest's killing hit lands first as an ordinary hit.** The follower's copy is not dead until the host confirms (`EnemyPredictedDeathSuppression_Patch` keeps it at 1 life), so vanilla answers that hit with its hurt reaction, and the synced death arrives a moment later. If the animator has an Any State → Hurt transition with *Can Transition To Self* off listed **before** Any State → Death, and the copy is already in Hurt, the pending `HURT` was seen to block the death trigger: the Reek returned to Idle and stood dead. Check the controller (`tools/ac.py` lists Any State transitions in order). If exposed, have `ApplyDeath` reset the pending reaction triggers and `Play` the death state, as vanilla `BishopAnimatorInyector.Death` does and `ReekEnemySyncHandler.ApplyDeath` now does. Audit of the synced enemies: only the Reek was exposed (fixed); the Bishop's vanilla death already clears and plays directly.
 3. Add one row to `HandlerTypes`. A row enables tracking, HP, damage **and** death transport together. If a movement/HP-only stage is wanted, first propose an explicit gate change.
 4. Test representative prefab variants; do not mass-register by class name. T4 bosses and scripted enemies are out of scope.
 

@@ -60,6 +60,10 @@ The vanilla console command `execution` sets `Enemy.DebugExecutionActive`, which
 `Execution(hit)` return true for any hit (`Gameplay.UI.Console/ExecutionCommand.cs`). It lets the
 heavy, lunge and stun routes' shared path be tested without a late-game save.
 
+The mod's `dbg execution` command wraps both test aids for any enemy, debug-spawned or authored:
+`heavy` keeps the kill counter ready (the real killing-blow route, without the luck), `any` is
+the developer switch above.
+
 ---
 
 ## 2. What the WheelCarrier already proves

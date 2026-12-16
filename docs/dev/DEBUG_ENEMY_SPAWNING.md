@@ -79,6 +79,7 @@ Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in 
 | `spawn <target>` | Shorthand for `spawn <target> -relative center`. Untested. |
 | `dbg immortal [on\|off]` | Toggle: the Penitent loses no health from damage (`Entity.Damage` amount forced to 0; max health untouched, nothing saved). Instant kills (pits, some traps) are not blocked. Untested. |
 | `dbg attack <1-5>` | Multiplies your hits on enemies, 0.5 steps (`EnemyDamageArea.TakeDamage`, runs before the sync capture so reports carry the scaled damage). Memory-only. Untested. |
+| `dbg execution <heavy\|any\|off>` | `heavy`: every killing heavy hit (combo finisher, lunge, plunge, charged attack, riposte) on an executable enemy opens its execution; the game's kill counter (`ExecutionController.CurrentEnemyCanBeExecuted`) reads as ready. `any`: every hit on an executable enemy opens it at once (`Enemy.DebugExecutionActive`, the flag behind the game's `execution` console command). One prefix/postfix on `Enemy.Execution(Hit)`, which no class overrides; inputs restored after each call. Executable enemies only; online, synced enemies with execution disabled still refuse. Memory-only. Untested. |
 | `dbg status` | Shows cheat state. Cheats reset on game restart. |
 
 It uses the installed game's real prefabs and FMOD catalogs. It does not bundle extracted assets, load donor scenes or parse `sharedassets*.assets` / `resources.assets`.

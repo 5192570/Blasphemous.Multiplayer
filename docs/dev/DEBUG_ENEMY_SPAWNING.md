@@ -42,7 +42,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `RangedBoomerangEnemySyncHandler` | 🟡 Implemented, untested |
 | `reek` | `Reek` / `EN08` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `ReekEnemySyncHandler` | 🟡 Implemented, untested |
 | `roller` | `Roller` / `EN20` | Above floor | X | ✅ Spawns and behaves (user); no collision or contact damage, apparently by design | ❌ No handler | 🚫 Refused while connected |
-| `runner` | `Runner` / `EN33` | Above floor | X | ⏳ Smoke test pending | 🟡 `RunnerEnemySyncHandler` | 🟡 Implemented, untested |
+| `runner` | `Runner` / `EN33` | Above floor | X | ✅ Spawns and behaves (user). One `NullReferenceException` per spawn in `RunnerBehaviour.OnUpdate`: its first frame read `Target` before the player-spawn signal set it. Debug spawns now get the Penitent as target at creation; awaiting retest | 🟡 `RunnerEnemySyncHandler` | 🟡 Implemented, untested |
 | `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | 🟡 `ShieldMaidenEnemySyncHandler` | 🟡 Implemented, untested |
 | `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `ViciousDasherEnemySyncHandler` | 🟡 Implemented, untested |
 | `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | G X | ✅ Spawns and behaves (user): patrols rather than chasing, attacks a player in front and in range, immune from behind | 🟡 `WalkingTombEnemySyncHandler` | 🟡 Syncs (user); guest could hit it from behind (follower never set `IsGuarding`), fixed, awaiting retest |

@@ -351,6 +351,11 @@ internal static class DebugEnemySpawner
 
             EnemyBehaviour behaviour = enemy.GetComponentInChildren<EnemyBehaviour>(true);
             if (behaviour != null) behaviour.EnableBehaviourOnLoad = true;
+            // A level-load enemy gets its target from SpawnManager.OnPlayerSpawn before its first
+            // frame; DebugSpawnPlayerSignal delivers that one frame late, and some behaviours read
+            // Target on their first Update (RunnerBehaviour.OnUpdate threw a NullReferenceException
+            // once per spawn). Setting it now only moves that same assignment earlier.
+            if (enemy.Target == null && Core.Logic.Penitent != null) enemy.Target = Core.Logic.Penitent.gameObject;
             if (faceToward.HasValue)
                 enemy.SetOrientation(faceToward.Value.x < enemy.transform.position.x ? EntityOrientation.Left : EntityOrientation.Right);
 

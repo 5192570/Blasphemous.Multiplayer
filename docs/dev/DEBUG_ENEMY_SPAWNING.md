@@ -27,8 +27,8 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | H X | ✅ Spawns and behaves (user) | ✅ `CrossCrawlerEnemySyncHandler` (no execution online) | ✅ Validated (user), including chasing the guest |
 | `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | — | ✅ Spawns; unkillable by design (its Damage() only vanishes it). HP label 500/9999 cosmetic | ❌ No handler | 🚫 Refused while connected |
 | `firethrower` | `Firethrower` / `EN21` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `FirethrowerEnemySyncHandler` | 🟡 Implemented, untested |
-| `flagellant` | `Flagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `NewFlagellantEnemySyncHandler` | ✅ Validated (user, as `flagellant`; same class) |
-| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `FlagellantEnemySyncHandler` (older `Flagellant` class, not `NewFlagellant`) | 🟡 Implemented, untested |
+| `flagellant` | `Flagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `NewFlagellantEnemySyncHandler` | ✅ Validated (user) |
+| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `FlagellantEnemySyncHandler` (older `Flagellant` class, not `NewFlagellant`) | ✅ Validated (user) |
 | `newflagellant` | `NewFlagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `NewFlagellantEnemySyncHandler` | 🟡 Implemented, untested |
 | `headthrower` | `HeadThrower` / `EN09` | On floor | — | ✅ Spawns heads; no throw animation exists in its code (vanilla) | 🟡 `HeadThrowerEnemySyncHandler` (heads per player) | 🟡 Implemented, untested |
 | `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | — | ✅ Same as `headthrower` | 🟡 `HeadThrowerEnemySyncHandler` (heads per player) | 🟡 Implemented, untested |

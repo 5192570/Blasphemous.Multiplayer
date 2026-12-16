@@ -14,7 +14,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 1. Run [MULTIPLAYER_TEST_CHECKLIST.md](MULTIPLAYER_TEST_CHECKLIST.md) and report results.
 2. Fix what fails, one enemy at a time.
-3. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary), and `flagellantb` (older behaviour-tree `Flagellant` class).
+3. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary), and `flagellantb` (older behaviour-tree `Flagellant` class: assessed as Acolyte-shaped, one unknown about its line-of-sight check, see ENEMY_SYNC.md).
 4. Execution is disabled online for the synced executable enemies (the WheelCarrier's riposte finisher excepted), and a guest's parry shows on the guest's screen only. The plan for both is [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md): parry first, then execution from riposte, then the heavy routes.
 
 ## Suggested opening for the next session

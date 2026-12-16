@@ -72,11 +72,11 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 
 ### B6. Firethrower (`firethrower`) — `1cdb4cc`
 
-- [ ] Sees the guest: charge, then fire, on both screens at the same time.
-- [ ] The fire burns the guest on the guest's screen; standing in it keeps burning.
-- [ ] Turn clip on both screens; the fire comes out of the facing side after a turn.
-- [ ] Death: fire stops at once, no burning area left on either screen.
-- [ ] No `Firethrower: WANDER` / `Firethrower: IDLE` lines in the host's log (vanilla logged one per frame; removed after the first test). The rest of the log is unchanged.
+- [ ] Sees the guest: it stops, plays its wind-up (the `CHARGE` clip: it does not run, it gathers before spewing), then fires, on both screens at the same time. (user: sees the guest, walks to it; the wind-up was not looked for yet)
+- [x] The fire burns the guest on the guest's screen; standing in it keeps burning. ✅ (user)
+- [x] Turn clip on both screens; the fire comes out of the facing side after a turn. ✅ (user; vanilla never fires mid-turn)
+- [x] Death of the **firethrower**: fire stops at once, no burning area left on either screen. ✅ (user)
+- [ ] No `Firethrower: WANDER` / `Firethrower: IDLE` lines in the host's log (vanilla logged one per frame; removed in `c842a5d`, needs a pull). The rest of the log is unchanged.
 - First test (user): syncs and detects the remote player.
 
 ### B7. Boomerang thrower (`rangedboomerang`, `rangedboomerangb`) — `b5efc13`

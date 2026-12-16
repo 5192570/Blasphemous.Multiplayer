@@ -49,6 +49,7 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     private ViciousDasherEnemy _dasher;
     private bool _isAuthority = true;
     private bool _deathPlayed;
+    private bool _loggedFirstAuthority;
     private byte _appliedState = PresentationUnknown;
 
     protected override void OnAttach()
@@ -86,6 +87,12 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     internal override void SetAuthority(bool authority)
     {
         if (_dasher == null) return;
+        // TEMPORARY (DasherParryProbe): authority changes, to see whether the parry failures follow a handoff.
+        if (authority != _isAuthority || !_loggedFirstAuthority)
+        {
+            _loggedFirstAuthority = true;
+            DasherParryProbe.Log($"SetAuthority({authority}) on {Main.Multiplayer?.PlayerName}: {DasherParryProbe.Describe(_dasher)}");
+        }
         _isAuthority = authority;
         _appliedState = PresentationUnknown;
 

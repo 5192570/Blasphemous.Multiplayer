@@ -23,9 +23,11 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 
 | # | What | Commit | Look for |
 | --- | --- | --- | --- |
-| A1 | Walking tomb guard | `5952464` | The guest's hits on its **back** (the tomb side) are blocked (guard effect, no HP loss) exactly like the host's; hits on its front damage it. The prefab guards its back; old docs said "front" (fixed in `6fbc2ea`). |
-| A2 | WheelCarrier one attack | (generic attack replay) | One WheelCarrier attack still replays on the guest. |
-| A3 | Runner and Reek after the reflection fix | `482aae0`; Runner spawn error fixed after the offline smoke test | Runner: no `NullReferenceException` in `RunnerBehaviour.OnUpdate` right after `spawn runner`; scream/turn-around still works (the handler now sets a private property by reflection). Reek: off-camera vanish still skipped online. No `MethodAccessException`/`FieldAccessException` in logs. |
+| A1 ✅ | Walking tomb guard | `5952464` | The guest's hits on its **back** (the tomb side) are blocked (guard effect, no HP loss) exactly like the host's; hits on its front damage it. The prefab guards its back; old docs said "front" (fixed in `6fbc2ea`). |
+| A2 ✅ | WheelCarrier one attack | (generic attack replay) | One WheelCarrier attack still replays on the guest. |
+| A3 ✅ | Runner and Reek after the reflection fix | `482aae0`; Runner spawn error fixed after the offline smoke test | Runner: no `NullReferenceException` in `RunnerBehaviour.OnUpdate` right after `spawn runner`; scream/turn-around still works (the handler now sets a private property by reflection). Reek: off-camera vanish still skipped online. No `MethodAccessException`/`FieldAccessException` in logs. |
+
+**Results (user, online):** A1 the walking tomb syncs and guards normally for the guest. A2 an authored WheelCarrier syncs as before; the known one-frame blink on the executing player's screen after an execution remains (open issue in ENEMY_SYNC.md, deferred). A3 the Runner syncs with no console error; the Reek syncs and does not despawn when both players walk away from it.
 
 ## B. New enemies
 
@@ -42,7 +44,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 - [ ] Walks toward the nearest player (guest included); turn clip on both screens.
 - [ ] Contact damage hurts the guest on the guest's screen.
 - [ ] Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen.
-- [ ] Walk it off the host's camera: it must **not** vanish online.
+- [x] Walk it off the host's camera: it must **not** vanish online. ✅ (user: no despawn when both players walk away)
 
 ### B3. Nun (`nun`) — `4f87de2`
 

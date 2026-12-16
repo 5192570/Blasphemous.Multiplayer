@@ -111,6 +111,8 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 
 **Results (user, online, `04ea7de`):** syncs. One finding: when the remote player parries, the dasher does not stagger (the user was unsure whether at the parry or the riposte). If this is the host's screen for a guest parry, it is the current design (a guest's parry is not reported to the host; see PARRY_EXECUTION_SYNC_PLAN.md, steps 1–2). If the guest's own screen shows no stagger either, it is a bug: to confirm.
 
+**Follow-up (user):** inconsistent, but it only ever happens on the guest's game (no stagger after a parry, the dasher keeps attacking), never on the host's. Temporary probe added: `ProgressSync/DasherParryProbe.cs`, log tag `[DasherParryDiag]` (parry check result and facing inputs, `Parry()`, stagger state entry, who clears `IS_PARRIED`, recovery). To capture: the guest parries the dasher until it fails at least once, then send the guest's log (the host's helps too).
+
 ### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384` ✅
 
 - [x] Patrol walk and chase run look the same on the guest's screen (walk clip vs run clip).

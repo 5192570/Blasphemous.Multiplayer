@@ -134,8 +134,10 @@ These match the WheelCarrier's existing 0/1/2, so the WheelCarrier can move over
 - `Execution(hit)` already deals damage on the owner. It must not also be applied through the
   normal hit or damage report. Verify how the WheelCarrier avoids the double count before
   reusing it.
-- Who may finish an execution: **proposal: only the owner** (simplest, fair, matches the prefab
-  being bound to one player). To be decided when step 3 starts.
+- **Decided (user): only the owner may finish an execution.** The player who made the enemy
+  executable owns that execution alone; other players get no prompt and cannot use it. They still
+  see it played out on their screen: the executable stun while it lasts, then the finishing move
+  as the stripped execution clone (the WheelCarrier's observer path, section 2), then the death.
 
 ---
 
@@ -165,7 +167,6 @@ Each step ships and is tested on its own before the next.
 
 ## 5. Open questions
 
-- Which players may finish another player's execution (section 3.3).
 - Per enemy: which flag freezes its AI during a mirrored parry, and where its native recovery
   timer lives (a `ParryBehaviour`-style animator state or a handler or behaviour timer).
 - How the riposte damage from `Execution(hit)` reaches the host today for the WheelCarrier, and

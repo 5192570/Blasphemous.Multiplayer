@@ -37,13 +37,13 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user) |
 | `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |
 | `menina` | `Menina` / `EN15` | Above floor | X | ✅ Spawns and behaves (user). It only senses and walks forward and never turns, so it first stayed dormant when spawned facing away; debug spawns now face the requester | 🟡 `MeninaEnemySyncHandler` | 🟡 Implemented, untested |
-| `nun` | `Nun` / `EN12` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `NunEnemySyncHandler` | 🟡 Implemented, untested |
+| `nun` | `Nun` / `EN12` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `NunEnemySyncHandler` | ✅ Validated (user) |
 | `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `RangedBoomerangEnemySyncHandler` | 🟡 Implemented, untested |
 | `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `RangedBoomerangEnemySyncHandler` | 🟡 Implemented, untested |
-| `reek` | `Reek` / `EN08` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `ReekEnemySyncHandler` | 🟡 Syncs (user) except death: the guest's copy does not explode (under investigation) |
+| `reek` | `Reek` / `EN08` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `ReekEnemySyncHandler` | ✅ Validated (user); one unreproduced death desync in the first test (see ENEMY_SYNC.md) |
 | `roller` | `Roller` / `EN20` | Above floor | X | ✅ Spawns and behaves (user); no collision or contact damage, apparently by design | ❌ No handler | 🚫 Refused while connected |
 | `runner` | `Runner` / `EN33` | Above floor | X | ✅ Spawns and behaves (user). One `NullReferenceException` per spawn in `RunnerBehaviour.OnUpdate`: its first frame read `Target` before the player-spawn signal set it. Debug spawns now get the Penitent as target at creation; retest clean (user) | ✅ `RunnerEnemySyncHandler` | ✅ Validated (user) |
-| `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | 🟡 `ShieldMaidenEnemySyncHandler` | 🟡 Implemented, untested |
+| `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | ✅ `ShieldMaidenEnemySyncHandler` | ✅ Validated (user) |
 | `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `ViciousDasherEnemySyncHandler` | 🟡 Implemented, untested |
 | `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | G X | ✅ Spawns and behaves (user): patrols rather than chasing, attacks a player in front and in range, immune from behind | ✅ `WalkingTombEnemySyncHandler` | ✅ Validated (user), guard included after the `IsGuarding` fix |
 

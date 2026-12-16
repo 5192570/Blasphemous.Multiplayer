@@ -43,24 +43,24 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 
 - [x] Walks toward the nearest player (guest included); turn clip on both screens. ✅ (user)
 - [x] Contact damage hurts the guest on the guest's screen. ✅ (user)
-- [ ] ❌ Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen. (user: the explosion plays on the host only; the guest's copy keeps standing, cannot be hit, and its contact damage still hurts the guest; `spawn clear` removes it. Diagnosis pending: `[ReekDeathDiag]` lines added.)
+- [x] Death = charge then explosion on both screens; the blast hurts whoever stands in it on their own screen. ✅ on retest (user: both players nearby, one kill each, explosion on both screens, the blast hurts both, no leftover). The first test had the guest's copy standing after the host's explosion (unhittable, contact damage still on, removed by `spawn clear`); not reproduced. The `[ReekDeathDiag]` lines stay until it is understood.
 - [x] Walk it off the host's camera: it must **not** vanish online. ✅ (user: no despawn when both players walk away)
 
-### B3. Nun (`nun`) — `4f87de2`
+### B3. Nun (`nun`) — `4f87de2` ✅
 
-- [ ] Walks and turns (turn clip) the same on both screens.
-- [ ] Guest nearest: it chases the **guest** (it used to keep chasing its first target).
-- [ ] Attacks replay on the guest's screen and hurt the guest there.
-- [ ] After an attack it keeps facing its target and does not flip toward the host for a moment.
-- [ ] Hits blink; death clip once; killing hit just kills.
+- [x] Walks and turns (turn clip) the same on both screens.
+- [x] Guest nearest: it chases the **guest** (it used to keep chasing its first target).
+- [x] Attacks replay on the guest's screen and hurt the guest there.
+- [x] After an attack it keeps facing its target and does not flip toward the host for a moment.
+- [x] Hits blink; death clip once; killing hit just kills.
 
-### B4. Shield maiden (`shieldmaiden`) — `6562f3f`
+### B4. Shield maiden (`shieldmaiden`) — `6562f3f` ✅
 
-- [ ] While its shield is up, front hits are guarded for **both** players; hits from behind damage it. The shield drops while it attacks (animator-driven, as in vanilla).
-- [ ] Attacks replay and hurt the guest on the guest's screen.
-- [ ] Host parries it: the guest sees the stagger. Guest parries their copy: the stagger shows on the guest's screen (local only, expected) and it recovers by itself.
-- [ ] Near other enemies, the guest's copy does not jitter (push-apart skipped on followers).
-- [ ] Guest nearest: it chases the guest. Flash on hits; death once; killing hit just kills.
+- [x] While its shield is up, front hits are guarded for **both** players; hits from behind damage it. The shield drops while it attacks (animator-driven, as in vanilla).
+- [x] Attacks replay and hurt the guest on the guest's screen.
+- [x] Host parries it: the guest sees the stagger. Guest parries their copy: the stagger shows on the guest's screen (local only, expected) and it recovers by itself.
+- [x] Near other enemies, the guest's copy does not jitter (push-apart skipped on followers).
+- [x] Guest nearest: it chases the guest. Flash on hits; death once; killing hit just kills.
 
 ### B5. Bishop (`bishop`) — `06ebeed`
 

@@ -1,6 +1,6 @@
 # Co-op rules: notes
 
-**Status:** notes from the user, not planned in detail and not implemented. Each item gets an investigation and a plan before code.
+**Status:** notes from the user, not implemented. Item 2 has a first investigation and a proposed plan (R0–R3); each item still needs the user's agreement before code.
 
 ## 1. Prie Dieu world reset needs everyone in the same room
 
@@ -26,10 +26,33 @@ Collect logs of both players while it happens.
 1. The transition into the boss room stays **locked** until every player is in the room just before it.
 2. Once a player has entered the boss room, every other room/scene transition is turned off for all players, except the one into the boss room. Nobody can wander off and cause desync.
 
-**To investigate:**
-- How the game marks a boss scene and its entry door (level config, boss fight triggers, `UIController` boss health).
-- How scene transitions can be blocked per door.
-- What "the room before" is when a boss scene has more than one entry.
-- When the lock lifts: boss dead, everyone dead (game over, see [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md)), or a disconnect.
+**Findings (decompiled code and the prefab ref, read-only; nothing tested in game):**
+
+*How the game marks a boss.*
+- There is no "boss level" flag in the level config (`LevelInitializer` only has guilt settings: `Default`, `OverridePosition`, `NotInThisScene`, `DontGenerateGuilt`).
+- A boss scene holds a `BossFightManager` (`Gameplay.GameControllers.Bosses.BossFight`). Scene scripting calls its `StartBossFight(bool)`; it shows the boss life bar, sets `IsFightStarted` and invokes `onStartBossFight`. The boss's `OnDeath` runs its private `OnDeathBoss`: hides the bar, clears `IsFightStarted`, invokes `onFinishBossFight`. These two are the natural hooks for "fight started" and "fight over". The Amanecidas use `AmanecidasFightSpawner`, which also goes through a `BossFightManager`.
+- Defeat flags are named after the boss scene: `BossFightManager.AddProgressToAC43` builds `currentLevel.LevelName + "_BOSSDEAD_AC43"`, and the game's own completion data (`Resources/game completion data/Completion Data.asset`, `bossDeadFlags`) lists `D01Z06S01`, `D02Z05S01`, `D03Z04S01`, `D04Z04S01`, `D05Z01S13`, `D08Z01S01`, `D17Z01` (zone only, the Warden), `D09Z01S03`, `D06Z01S25` with the `_BOSSDEAD` suffix. The mod's `Data/FlagStates.cs` adds `D07Z01S02` (Escribar), `D20Z02S08` (Sierpes), `D01BZ08S01` (Isidora), and the Amanecidas, Laudes and Perpetva flags, which are not scene-named. The same data lists seven `CONFESSOR_n_ARENACOMPLETED` arena flags, also lock-in fights.
+- So a boss-scene table can start from those flags, but three things need the game itself: the Warden's exact scene, the scenes of the Amanecidas, Laudes and Perpetva, and whether every boss scene really has a `BossFightManager`. A probe (step R0 below) answers all three during normal play.
+
+*How scene transitions work.*
+- Room exits are `Tools.Level.Interactables.Door` components with `targetScene` and `targetDoor`; `SpawnFromDoor` is the only door route in `SpawnManager`. Interactive doors enter on the interact button; room edges are, as far as the code shows, doors with `autoEnter` (scene data is not in the prefab ref, so the R0 probe confirms it). Both go through the private `Door.EnterDoor()` (fade, `DOOR` input blocker, static `Door.OnDoorEnter`), then `SpawnManager.SpawnFromDoor(targetScene, targetDoor, useFade)`. The mod already patches `EnterDoor` (`DoorHelper.cs`, persistence).
+- `Interactable.Locked` blocks both entry paths in `Door.OnUpdate`, but it **cannot** be used as our lock: `Interactable.OnEntityEnter` resets `Locked = !HasRequiredItem()` every time an entity enters the door's sensor.
+- The block therefore belongs in a prefix on `Door.EnterDoor()`. An `autoEnter` edge calls it every frame while the player stands in its trigger, so a refused edge must also move the player back: the door's own `spawnPoint` (where players arrive through that door, always inside the room, with `exitOrientation`) is a safe place. What lies past a room edge when nothing happens is unknown (possibly no floor), so a refusal must never leave the player walking on.
+- Other ways out of a room: Prie Dieu fast travel (already blocked unless every player is in the same room, by `PrieDieuRoomRestriction_Patch`, which disables the whole shrine), Miriam portals (`SpawnManager.SpawnFromMiriam`), and scripted `LevelManager.ChangeLevel` calls from cutscenes. Scripted changes are part of the story and should not be blocked.
+
+*Answers to the earlier questions.*
+- **Entry door:** no "room before" table is needed. In any room, a door whose `targetScene` is a boss scene whose `_BOSSDEAD` flag is not set is a boss entry. A boss scene with two entries from two rooms simply has an entry door in each.
+- **Who is where:** `OtherPlayerManager.AllConnectedPlayers[i].CurrentScene`, the same data the Prie Dieu restriction uses.
+
+**Proposed steps (plan only, nothing written):**
+- **R0, probe (log only):** on each scene load, log whether a `BossFightManager` exists (and its `Boss` type), and every `Door` with its `targetScene`. Also log `StartBossFight` and `OnDeathBoss`. A normal play session then gives the boss-scene table and each boss's entry doors.
+- **R1, entry lock:** prefix on `Door.EnterDoor()`. Online with others connected, if the target is a boss scene whose boss is alive and not every connected player is in the current room, refuse: move the player back to the door's `spawnPoint` and show a short popup ("Waiting for all players"), rate-limited.
+- **R2, lock-in:** once any player is in a boss scene with the boss alive, every other door refuses for every player, except a boss entry door. Prie Dieu travel is already blocked in that state (players are in different rooms).
+- **R3, release:** the lock lifts when the boss's `_BOSSDEAD` flag is set (already synced between players by `FlagStates`), at a game over (see [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md)), or when the players who had entered the boss scene leave it (disconnect, quit to menu).
+
+**Questions for the user before R1:**
+1. Popup text, and whether the other players should also be told who is waiting.
+2. Should confessor arenas (and other lock-in arenas) follow the same rule?
+3. Should re-entering a boss scene after its boss is dead stay free (proposed: yes)?
 
 Related: the death plan's boss arena rule (no give-up; downed players get up when the boss dies).

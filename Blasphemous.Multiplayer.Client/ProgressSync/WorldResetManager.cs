@@ -27,6 +27,12 @@ public static class WorldResetManager
         {
             ModLog.Info($"Applying shared Prie Dieu enemy reset in {sceneName}");
             Core.Logic.EnemySpawner.RespawnDeadEnemies();
+
+            // The resting player's PrieDieu.OnUse ends with Core.Logic.UsePrieDieu() and
+            // BreakableManager.Reset(). Its only listeners are the scene's BreakableObjects,
+            // which Restore() themselves, so replaying both restores the decor breakables here too.
+            Core.Logic.UsePrieDieu();
+            Core.Logic.BreakableManager.Reset();
         }
         finally
         {

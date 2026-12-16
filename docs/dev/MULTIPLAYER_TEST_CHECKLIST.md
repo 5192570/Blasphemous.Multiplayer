@@ -109,7 +109,7 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Flash on hits from either player; death plays once; killing hit just kills (no execution online).
 - Known gap: a guest hit that lands during the host's lunge (lag) still counts.
 
-### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384`
+### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384` ✅
 
 - [ ] Patrol walk and chase run look the same on the guest's screen (walk clip vs run clip).
 - [ ] Guest nearest, host far: it sees the guest, runs at them and attacks the guest.
@@ -122,6 +122,8 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Optional, hard to arrange: if it falls off a ledge, the guest sees the fall and landing clips.
 - [ ] Death plays once on both screens; the killing hit just kills (no execution online).
 - `flagellant` (life 50, strength 20) and `newflagellant` (life 100, strength 10) share one handler: test one fully, spawn the other once. `flagellantb` is the older class and stays refused online.
+
+**Results (user, online):** patrol syncs; it recognises the remote player; the self-harm animation syncs with its flash; attacks look in sync; the parry animation works both ways (one parry by each player, watched on the other screen). Not confirmed: falling off a ledge (it stops at the cliff edge). Overall impression: syncs well, no issue seen. Fine details (forward step, two attacks in a row, 2 s recovery) were hard to watch on two screens and were not checked one by one.
 
 ### B11. Menina (`menina`) — `0a46d20`
 
@@ -137,6 +139,8 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 
 ### C1. Decor breakables (signs, hanged corpses, urns) — BreakableSync
 
+**Results (user, online, `3e0480f`):** breaks sync between the players. ❌ When one player rested at a Prie Dieu, the breakables did not come back on the other player's screen. Fixed afterwards: the shared reset now also restores them (retest the line below).
+
 **The server must be rebuilt too:** this adds a new message type (27) that the server relays to players in the same scene.
 
 - [ ] Both players in the same scene. The host breaks a breakable: it breaks on the guest's screen too (animation and sound), and the guest can no longer hit it.
@@ -144,6 +148,7 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Both hit the same breakable at the same moment: it breaks once on each screen, with no error.
 - [ ] A breakable that opens or triggers something when broken (if you know one): the effect happens on both screens.
 - [ ] Logs: `[BreakableSync] Sent break of ...` on the breaker, `[BreakableSync] Applied break of ...` on the other player, and no `no such breakable exists here` warning.
+- [ ] After a Prie Dieu rest by one player, the broken breakables are restored on **both** screens (fix after the first test).
 - Known limit: a player in another scene does not get the break. If they enter the scene later, the object is still intact for them.
 - Not covered: multi-hit persistent breakables (`PersistentBreakableObject`) and hit-only decor (`ImpacteableObject`).
 

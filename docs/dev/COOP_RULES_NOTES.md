@@ -10,7 +10,7 @@
 - `ProgressSync/Helpers/PersistentObjects/PrieDieuHelper.cs` (`PrieDieuRoomRestriction_Patch`) already hides and blocks the Prie Dieu prompt unless every connected player's `CurrentScene` equals the local scene.
 - The reset message (`WorldReset`) is then relayed by the server only to players in the same scene.
 
-**But in play:** the user observed that a reset works while the players are in different prayer rooms. To check before changing anything:
+**But in play:** the user remembers a reset working while the players were in different prayer rooms. This may predate the restriction, so retest first. If it still happens, check:
 - whether `CurrentScene` of the other player is stale or empty in that case (the check would then pass wrongly);
 - whether each player kneeling at their own shrine counts as a reset for both.
 

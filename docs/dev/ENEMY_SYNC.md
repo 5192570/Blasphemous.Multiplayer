@@ -104,7 +104,7 @@ Do **not**:
 - patch the `Execution.OnUse` iterator;
 - trigger every animator that declares `USED`.
 
-See [investigations/WHEELCARRIER_EXECUTION_CHAIN.md](investigations/WHEELCARRIER_EXECUTION_CHAIN.md) for why. Also: `WheelCarrierVisualProbe.DescribeClip` is used functionally by presentation cleanup and must not be disabled along with the visual logger.
+See [investigations/WHEELCARRIER_EXECUTION_CHAIN.md](investigations/WHEELCARRIER_EXECUTION_CHAIN.md) for why. The plan to extend parry and execution sync to other enemies under these rules is [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md). Also: `WheelCarrierVisualProbe.DescribeClip` is used functionally by presentation cleanup and must not be disabled along with the visual logger.
 
 ## Future work: multiplayer debug spawning
 

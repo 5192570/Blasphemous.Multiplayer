@@ -70,13 +70,13 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 - [ ] Hits play the hurt animation and blink on both screens; knock-back reaches the guest through position.
 - [ ] Death clip once; killing hit just kills.
 
-### B6. Firethrower (`firethrower`) — `1cdb4cc`
+### B6. Firethrower (`firethrower`) — `1cdb4cc` ✅
 
 - [x] Sees the guest: it stops, plays its wind-up (the `CHARGE` clip: it does not run, it gathers before spewing), then fires, on both screens at the same time. ✅ (user: it stops for about a second with a subtle wind-up, then fires)
 - [x] The fire burns the guest on the guest's screen; standing in it keeps burning. ✅ (user)
 - [x] Turn clip on both screens; the fire comes out of the facing side after a turn. ✅ (user; vanilla never fires mid-turn)
 - [x] Death of the **firethrower**: fire stops at once, no burning area left on either screen. ✅ (user)
-- [ ] No `Firethrower: WANDER` / `Firethrower: IDLE` lines in the host's log (vanilla logged one per frame; removed in `c842a5d`, needs a pull). The rest of the log is unchanged.
+- [x] No `Firethrower: WANDER` / `Firethrower: IDLE` lines in the host's log (vanilla logged one per frame; removed in `c842a5d`). ✅ (user, on `04ea7de`)
 - First test (user): syncs and detects the remote player.
 
 ### B7. Boomerang thrower (`rangedboomerang`, `rangedboomerangb`) — `b5efc13`
@@ -108,6 +108,8 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Guest parries their copy: the stagger shows on the guest's screen only (expected), it recovers by itself after about a second, and its HP label does **not** jump (on the guest's copy the recovery's life change is undone; the host's life stays the truth).
 - [ ] Flash on hits from either player; death plays once; killing hit just kills (no execution online).
 - Known gap: a guest hit that lands during the host's lunge (lag) still counts.
+
+**Results (user, online, `04ea7de`):** syncs. One finding: when the remote player parries, the dasher does not stagger (the user was unsure whether at the parry or the riposte). If this is the host's screen for a guest parry, it is the current design (a guest's parry is not reported to the host; see PARRY_EXECUTION_SYNC_PLAN.md, steps 1–2). If the guest's own screen shows no stagger either, it is a bug: to confirm.
 
 ### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384` ✅
 

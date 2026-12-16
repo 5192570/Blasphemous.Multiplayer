@@ -113,6 +113,19 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 
 **Follow-up (user):** inconsistent, but it only ever happens on the guest's game (no stagger after a parry, the dasher keeps attacking), never on the host's. Temporary probe added: `ProgressSync/DasherParryProbe.cs`, log tag `[DasherParryDiag]` (parry check result and facing inputs, `Parry()`, stagger state entry, who clears `IS_PARRIED`, recovery). To capture: the guest parries the dasher until it fails at least once, then send the guest's log (the host's helps too).
 
+**More detail (user):** once it fails, every later guest parry fails too; when it works, every later one works. The penitent's riposte always follows a parry automatically (a well-timed press would open the execution window, which is off online). The probe now also logs authority changes (`SetAuthority(...)`, `2aae539`).
+
+**Leading theory (code reading, not yet confirmed by logs):**
+1. *Sticky* = which player is the **scene authority**. The server makes the first player to enter a scene its authority, and it stays so until they leave. So in some rooms Cracky's copy is the authority, in others a follower, and the result holds for the whole room.
+2. When the guest's copy is a **follower**, the parry does stagger it, but only until the automatic riposte lands. Vanilla `ViciousDasher.Damage` clears `IS_PARRIED` on any hit and starts a 1 s recover pause (`ResetParryRecover`, then the state machine idles in `ViciousDasherDeathState`). On a follower the state machine is off, so the pause never happens. The `ATTACK` bool mirrored from the authority (still attacking on its side) takes the copy straight back into its attack loop. It looks like "no stagger, keeps attacking".
+3. When the guest's copy is the **authority**, the whole vanilla chain runs (stagger, riposte, 1 s pause), and the host sees it through the mirrored parry state.
+
+**Expected in the log if this is right:**
+- The failing room: the guest's `SetAuthority(False)`.
+- `Parry check result=True` → `Parry() ran: role=follower` → `Stagger state entered` → within a fraction of a second, `IS_PARRIED cleared by ... ViciousDasher.Damage ...`.
+
+**Prepared fix (not written yet):** on a follower, when a local hit ends a local parry, hold a local 1 s recover pause that copies the vanilla pause: `ATTACK` off, no dash/attack mirroring, then re-apply the authority's current state. It is presentation only, for the player who parried; the full two-way parry stays in PARRY_EXECUTION_SYNC_PLAN.md.
+
 ### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384` ✅
 
 - [x] Patrol walk and chase run look the same on the guest's screen (walk clip vs run clip).

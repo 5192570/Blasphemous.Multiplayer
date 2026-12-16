@@ -88,6 +88,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (sce
 - [ ] After recovering it keeps facing its target (no flip toward the host).
 - [ ] Repeated throws keep matching (the copy waits for its own boomerang before the next throw).
 - [ ] `rangedboomerangb` is executable offline; online the killing hit just kills.
+- [ ] Hand-over (`911c10d`): host makes it walk, then leaves the room while the guest stays out of its range. On the guest's screen it stops walking (no walk-in-place) and throws again once the guest comes in range.
 
 ### B8. Head thrower (`headthrower`, `headthrowerexploding`) — `7d5f57e`
 
@@ -150,6 +151,7 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] The quick single steps between smashes play faster on both screens.
 - [ ] Hits blink on both screens (no hurt animation, as vanilla); HP labels agree.
 - [ ] Death plays once on both screens and the body disappears at the end; the killing hit just kills (no execution online).
+- [ ] Hand-over (`911c10d`): host wakes it and makes it step, then leaves the room while the guest stays far. On the guest's screen it stops stepping (no endless walk, no walk off a ledge) and walks back to where it started, then reacts to the guest normally.
 - Not testable with the spawner: Isabel and LionHead (same class, synced in their own areas). If you meet one in multiplayer, a quick look is welcome.
 
 ### B12. Flagellant B (`flagellantb`) — `04ea7de` ✅

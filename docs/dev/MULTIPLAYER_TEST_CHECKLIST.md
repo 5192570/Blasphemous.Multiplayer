@@ -127,6 +127,8 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 
 **Prepared fix (not written yet):** on a follower, when a local hit ends a local parry, hold a local 1 s recover pause that copies the vanilla pause: `ATTACK` off, no dash/attack mirroring, then re-apply the authority's current state. It is presentation only, for the player who parried; the full two-way parry stays in PARRY_EXECUTION_SYNC_PLAN.md.
 
+**Supporting evidence (code):** the two enemies whose guest parry is validated, the new flagellant and the shield maiden, both keep a local parry timer on followers (`_localParryRemaining`) that holds back mirrored attacks while the local stagger lasts. The dasher handler has no such guard, and its attack is a held `ATTACK` bool rather than one trigger per attack, so the loop resumes the moment `IS_PARRIED` clears.
+
 **Drafted, not committed:** the fix is written and compile-checked, held outside the repo until the logs confirm the theory (scratch patch `dasher_follower_recover.patch` in the cloud session). Shape, in case it must be rewritten: a prefix/postfix on `ViciousDasher.Damage(Hit)` notices, on a follower, a hit that turns a local `GotParry` off; the handler then stops `ATTACK` and the dash trigger and ignores mirrored states for 1 s (`OnSyncUpdate` ends it), except a mirrored dash or lunge, which ends it early; then it re-applies the authority's latest state. Authority changes cancel it.
 
 ### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384` ✅

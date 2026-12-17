@@ -40,7 +40,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 
 ## Open
 
-### B13. Jar thrower (`jarthrower`) — `23aab5f`, retest on `FIXCOMMIT`
+### B13. Jar thrower (`jarthrower`) — `23aab5f`, retest on `67f09e1`
 
 First test (user): everything synced except the jump-and-throw. At the apex the guest's copy hung in the air for a moment, then snapped to the ground. Same cause as the old Jumper peak hang: snapshots with a special state above 7 were dropped, and the throw-jump phases are 9–11. The cap is removed in protocol 20 (**rebuild the server**). Retest the jump-and-throw line; the rest passed.
 
@@ -50,7 +50,7 @@ First test (user): everything synced except the jump-and-throw. At the apex the 
 - [x] Each throw sends one jar on the guest's screen too; a jar hurts the guest there. The host's jar flies through the guest's puppet (expected: each screen's own jar hits its own player).
 - [x] Hits flash on both screens; death plays once on both, either player killing it.
 
-### B15. Drowned corpse (`drownedcorpse`) — `1efea4d`, retest on `FIXCOMMIT`
+### B15. Drowned corpse (`drownedcorpse`) — `1efea4d`, retest on `67f09e1`
 
 First test (user): wake, rising and the loop sync, and the guest's hits work. Two desyncs: (1) its run did not hurt the guest. Cause: the attack only hits while `Behaviour.IsChasing`, which the guest's copy never had; it is now carried as a SpecialState bit. (2) On the guest's screen it ran in place for about a second before catching up (both stopped together). Cause not known yet: a temporary `[CorpseDiag]` log now records state changes, the Run state and run start/stop on both sides. Send both logs from one charge at the guest. Needs protocol 20 (rebuild the server).
 

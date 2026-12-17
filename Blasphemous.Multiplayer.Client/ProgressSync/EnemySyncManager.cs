@@ -66,6 +66,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.ChasingHead.ChasingHead), typeof(ChasingHeadEnemySyncHandler) },
         // Jar thrower (EN32): animator state as SpecialState, jar throws relayed, jump curve on the authority only.
         { typeof(Gameplay.GameControllers.Enemies.JarThrower.JarThrower), typeof(JarThrowerEnemySyncHandler) },
+        // Coward trapper (EN29): flees from the target dropping traps; animator state as SpecialState, traps relayed.
+        { typeof(Gameplay.GameControllers.Enemies.CowardTrapper.CowardTrapper), typeof(CowardTrapperEnemySyncHandler) },
         // Vicious dasher (EN26): dash wind-up, lunge, attack loop and parry as SpecialState; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.ViciousDasher.ViciousDasher), typeof(ViciousDasherEnemySyncHandler) },
         // Flagellant (EN01, Flagellant and NewFlagellant prefabs): walk/run, heavy and fast attacks, parry and falling as SpecialState; execution disabled online.

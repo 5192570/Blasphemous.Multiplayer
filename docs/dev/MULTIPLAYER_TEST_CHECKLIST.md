@@ -49,6 +49,16 @@ New handler. Code reading only: its animation clips are not in the prefab export
 - [ ] Each throw sends one jar on the guest's screen too; a jar hurts the guest there. The host's jar flies through the guest's puppet (expected: each screen's own jar hits its own player).
 - [ ] Hits flash on both screens; death plays once on both, either player killing it.
 
+### B14. Coward trapper (`cowardtrapper`) — `TRAPSYNC`
+
+New handler.
+
+- [ ] Idle, scared and running animations match on both screens; it runs the same way on the guest's screen (no sliding, no running in place).
+- [ ] It gets scared of the **guest** alone (host far away) and runs away from them.
+- [ ] Traps appear on both screens where it dropped them while running (up to 3). A trap hurts the guest on the guest's screen; the host's trap does nothing to the guest's puppet (expected).
+- [ ] Breaking a trap only breaks it on your own screen (expected, they vanish after 4 s anyway).
+- [ ] Hits play its hurt animation and flash on both screens; death plays once on both, either player killing it.
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]`, `[EnemyDamageSync]` and `[CombatStateSync]` lines matter most).

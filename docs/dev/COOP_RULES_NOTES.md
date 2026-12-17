@@ -53,7 +53,7 @@ Collect logs of both players while it happens.
 **Answers (user):**
 - Confessor arenas follow the same lock (the R0 probe also has to show how they start and end).
 - A boss room whose boss is dead is free: vanilla turns it into an ordinary room (the first boss's arena becomes a plain passage).
-- Still open: the popup shown to a player who walks into a locked boss entry while others are elsewhere. Proposed default: "Waiting for all players before the boss". Whether the others are told who is waiting is open too.
+- Popup shown to a player who walks into a locked boss entry while others are elsewhere: a generic "Waiting for all players before the boss" for now (user); better wording later.
 - What a downed player sees in an arena (camera on the arena, body ignored by enemies) belongs to the death plan: [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md), boss arenas.
 
 Related: the death plan's boss arena rule (no give-up; downed players get up when the boss dies).

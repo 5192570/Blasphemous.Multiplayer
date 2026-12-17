@@ -43,7 +43,8 @@ Interrupting a revive (the reviver is hit, pushed away, or lets go) does not res
 - A teammate can revive them during the fight, as anywhere else (user).
 - When the boss dies, downed players get up in the same room.
 - If everyone in the arena is downed, it is a game over.
-- Camera: with the recommended approach (D0 groundwork, item 6) the downed Penitent stays in the scene, so the camera keeps following the body and shows the arena around it, with no extra work. If an arena turns out wider than one screen, following the living teammate instead is a later option (the game's camera, ProCamera2D, can change targets; not tried).
+- Camera: with the recommended approach (D0 groundwork, item 6) the downed Penitent stays in the scene, so the camera keeps following the body and shows the arena around it. Following the living teammate instead is **not** wanted (user).
+- The downed player needs clear feedback that they are down and waiting for a revive (user), e.g. a short on-screen line and the revive progress.
 
 **Self-resurrection cost** (agreed, all configurable):
 - A Guilt Fragment as in vanilla.
@@ -97,12 +98,12 @@ The death animation (`DEATH` trigger) is set by the Penitent's `AnimatorInyector
 
 **6. Recommendation for D1 (to confirm with the D0 probe):** stop the death **before** `Status.Dead`, with a prefix on `Entity.KillInstanteneously()` for the local Penitent, on the routes that leave a body (damage, hard landing, HW trap), when the downed rules apply. Then none of the listeners in 2 and 3 fire: no enemy freezes, no scene-script death events, no guilt, no dead screen. The cost: the downed state plays the death animation itself, blocks input, turns the damage area off, and enemies must drop the downed player as a target (EnemySync's committed target for the authority's enemies; the puppet's downed flag on the other side). The other choice, letting the death happen and holding only `OnDead`, still fires `Entity.Death`, the scene scripts and the enemies' `Status.Dead` checks, so it looks worse.
 
-**7. Question this raises for the user:**
-- The pause menu's reset option (and the same option in the options and map menus) kills the player on purpose, so they restart at their last Prie Dieu; players use it when stuck. Online it is a death like any other, so it needs a rule: treat it as giving up (self-resurrection: uses the charge, costs the fragment and Tears, no flask refill, no world reset), block it, or leave it vanilla (which would reset only that player's enemies). Proposed: giving up.
+**7. Decided (user):**
+- The pause menu's reset option (and the same option in the options and map menus) kills the player on purpose, so they restart at their last Prie Dieu; players use it when stuck. Online it **counts as giving up**: self-resurrection with its full cost (the charge, the fragment with the Tears, no flask refill), and no world reset. With no charge left, the player is stuck as for any other self-resurrection.
 
 ## Open questions
 
-Plan level: none. Defaults for the revive hold and decay times are chosen at D3. From the D0 groundwork: the question in 7 above.
+Plan level: none. Defaults for the revive hold and decay times are chosen at D3. The D0 groundwork question is decided (7 above).
 
 Related co-op rules (Prie Dieu world reset, boss rooms): [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md).
 

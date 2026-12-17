@@ -96,7 +96,7 @@ namespace Blasphemous.Multiplayer.Client
                 return;
 
             // UTC keeps timestamps directly comparable between the two players' logs.
-            SharedDiagnosticLogger.Info($"[EnemySpawnDiagnostics] {DateTime.UtcNow:yyyy-MM-ddTHH:mm:ss.fffZ} {message}");
+            SharedDiagnosticLogger.Info($"[EnemySpawnDiagnostics] {DateTime.UtcNow:HH:mm:ss.fff} {message}");
         }
 
         internal static void Log(string eventName, EnemySpawnPoint spawnPoint)

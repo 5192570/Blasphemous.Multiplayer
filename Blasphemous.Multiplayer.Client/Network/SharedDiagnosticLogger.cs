@@ -150,7 +150,7 @@ namespace Blasphemous.Multiplayer.Client.Network
                         return;
 
                     byte[] batch = reader.ReadBytes(batchLength);
-                    string collectorReceivedUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+                    string collectorReceivedUtc = DateTime.UtcNow.ToString("HH:mm:ss.fff");
                     lock (Sync)
                     {
                         if (!_isCollector || string.IsNullOrEmpty(_sessionId) || _sessionId != sessionId)

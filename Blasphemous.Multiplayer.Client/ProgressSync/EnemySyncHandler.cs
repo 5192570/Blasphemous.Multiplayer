@@ -61,6 +61,12 @@ public abstract class EnemySyncHandler : MonoBehaviour
 
     internal virtual void ApplySpecialState(byte state, string authorityName) { }
 
+    // Objects this enemy drops (EnemyPropEvent): op 0 = the authority spawned prop #index at a
+    // position, op 1 = some player broke prop #index. Handlers without props ignore them.
+    internal const byte PropSpawned = 0;
+    internal const byte PropBroken = 1;
+    internal virtual void ApplyRemotePropEvent(byte op, int index, Vector2 position, string sourcePlayerName) { }
+
     // Native attack replay on a follower, driven by the authority's EnemyAttack packet.
     // Returns false when this enemy has no attack replay or cannot attack right now.
     internal virtual bool ApplyRemoteAttack(byte orientation) => false;

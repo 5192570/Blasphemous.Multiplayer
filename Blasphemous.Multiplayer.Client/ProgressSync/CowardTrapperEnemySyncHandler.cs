@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Reflection;
 using Framework.FrameworkCore;
 using Framework.Managers;
 using Gameplay.GameControllers.Enemies.CowardTrapper.AI;
@@ -21,9 +23,11 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// Online, the authority runs that against EnemySync's committed target (vision sees puppets,
 /// VisionConeRemotePlayerPatch). Followers skip the behaviour update and the run coroutine, turn the
 /// controller off, take position and facing from snapshots and play the authority's animator state
-/// (Idle, Scared, Run) from SpecialState. Each trap is relayed (EnemyAttack): a follower drops its
-/// own trap where its copy stands, which only hurts its local Penitent. Breaking a trap is local to
-/// the screen it was broken on. Hits play HURT and flash; death plays DEATH, whose clip event
+/// (Idle, Scared, Run) from SpecialState. Traps are shared props (EnemyPropSync): the authority numbers
+/// each trap in drop order and announces it with its position, followers drop the same trap there.
+/// A trap still only hurts the local Penitent (a puppet walks through it), but when it breaks on any
+/// screen, by a hit or by hurting that screen's player, it breaks on every screen. Breaking itself
+/// after 4 s happens on each copy on its own. Hits play HURT and flash; death plays DEATH, whose clip event
 /// deactivates the object.
 /// </summary>
 public sealed class CowardTrapperEnemySyncHandler : EnemySyncHandler
@@ -40,7 +44,10 @@ public sealed class CowardTrapperEnemySyncHandler : EnemySyncHandler
 
     private CowardTrapperEnemy _trapper;
     private bool _isAuthority = true;
-    private bool _replayingRemoteAttack;
+    private readonly Dictionary<int, CowardTrap> _trapsByIndex = new Dictionary<int, CowardTrap>();
+    private readonly Dictionary<CowardTrap, int> _indexByTrap = new Dictionary<CowardTrap, int>();
+    private int _lastTrapIndex;
+    private bool _applyingRemoteProp;
     private bool _deathPlayed;
     private byte _appliedPhase = byte.MaxValue;
     // The prefab's StateMachine setting, restored if a follower copy becomes the authority.
@@ -55,7 +62,6 @@ public sealed class CowardTrapperEnemySyncHandler : EnemySyncHandler
     internal override bool IsWalking => false;
     // HURT is a trigger, not EntityStates.Hurt, so hits are broadcast from the damage itself.
     internal override bool SyncHitOnDamage => true;
-    internal override bool IsReplayingRemoteAttack => _replayingRemoteAttack;
     internal bool IsFollowerCopy => !_isAuthority;
 
     private bool IsDead => _trapper == null || _trapper.Status.Dead;
@@ -117,24 +123,66 @@ public sealed class CowardTrapperEnemySyncHandler : EnemySyncHandler
         animator.Play(PhaseStates[state]);
     }
 
-    internal override bool ApplyRemoteAttack(byte orientation)
+    // Authority, from AddTrap: number the trap and announce it.
+    internal void OnTrapAdded(CowardTrap trap)
     {
-        if (_trapper == null || IsDead || _trapper.Attack == null || _trapper.Behaviour == null) return false;
-        _replayingRemoteAttack = true;
+        if (trap == null || _applyingRemoteProp || !_isAuthority || !EnemySyncManager.IsConnected) return;
+        int index = ++_lastTrapIndex;
+        RegisterTrap(index, trap);
+        EnemyPropSync.Send(_trapper, PropSpawned, index, trap.transform.position);
+    }
+
+    // Any copy: a hit or the local Penitent broke one of this trapper's traps.
+    internal void OnTrapBrokenLocally(CowardTrap trap)
+    {
+        if (trap == null || _applyingRemoteProp || !IsOwnTrap(trap, out int index)) return;
+        EnemyPropSync.Send(_trapper, PropBroken, index, trap.transform.position);
+    }
+
+    internal override void ApplyRemotePropEvent(byte op, int index, Vector2 position, string sourcePlayerName)
+    {
+        if (_trapper == null || _trapper.Attack == null || _trapper.Behaviour == null) return;
+        _applyingRemoteProp = true;
         try
         {
-            // Vanilla SpawnTraps: a trap at the trapper's feet, owned by it.
-            GameObject trapObject = _trapper.Attack.SummonAreaOnPoint(_trapper.transform.position);
-            CowardTrap trap = trapObject == null ? null : trapObject.GetComponent<CowardTrap>();
-            if (trap == null) return false;
-            trap.SetOwner(_trapper);
-            _trapper.Behaviour.AddTrap(trap);
+            if (op == PropSpawned)
+            {
+                if (_isAuthority || IsDead) return;
+                // Vanilla SpawnTraps at the authority's drop point.
+                GameObject trapObject = _trapper.Attack.SummonAreaOnPoint(position);
+                CowardTrap trap = trapObject == null ? null : trapObject.GetComponent<CowardTrap>();
+                if (trap == null) return;
+                trap.SetOwner(_trapper);
+                _trapper.Behaviour.AddTrap(trap);
+                RegisterTrap(index, trap);
+            }
+            else if (op == PropBroken && _trapsByIndex.TryGetValue(index, out CowardTrap trap) && IsOwnTrap(trap, out int current) && current == index)
+            {
+                CowardTrapBreak.Break(trap);
+            }
         }
         finally
         {
-            _replayingRemoteAttack = false;
+            _applyingRemoteProp = false;
         }
-        return true;
+    }
+
+    private void RegisterTrap(int index, CowardTrap trap)
+    {
+        // Traps are pooled: a reused one drops the number it had before.
+        if (_indexByTrap.TryGetValue(trap, out int previous)) _trapsByIndex.Remove(previous);
+        _trapsByIndex[index] = trap;
+        _indexByTrap[trap] = index;
+        // A follower that becomes the authority carries on the numbering.
+        if (index > _lastTrapIndex) _lastTrapIndex = index;
+    }
+
+    // The pool is shared between trappers, so a number only counts while this trapper still owns it.
+    private bool IsOwnTrap(CowardTrap trap, out int index)
+    {
+        index = 0;
+        return trap != null && trap.WeaponOwner == _trapper && trap.gameObject.activeInHierarchy &&
+            _indexByTrap.TryGetValue(trap, out index);
     }
 
     internal override void ApplyRemoteHit(byte orientation) => PlayHit();
@@ -203,10 +251,52 @@ internal static class CowardTrapperFollowerRunPatch
     }
 }
 
-/// <summary>Authority: relays each dropped trap to followers.</summary>
+/// <summary>Authority: numbers and announces each dropped trap.</summary>
 [HarmonyLib.HarmonyPatch(typeof(CowardTrapperBehaviour), nameof(CowardTrapperBehaviour.AddTrap))]
 internal static class CowardTrapperTrapSyncPatch
 {
     [HarmonyLib.HarmonyPostfix]
-    private static void Postfix(CowardTrapperBehaviour __instance) => EnemyAttackRelay.NotifyIfAuthority(__instance);
+    private static void Postfix(CowardTrapperBehaviour __instance, CowardTrap trap)
+    {
+        CowardTrapperEnemySyncHandler handler = CowardTrapperEnemySyncHandler.Find(__instance);
+        if (handler != null) handler.OnTrapAdded(trap);
+    }
+}
+
+/// <summary>Breaking a trap: by reflection on the vanilla members, and the report of a local break.</summary>
+internal static class CowardTrapBreak
+{
+    private static readonly FieldInfo Destroyed = HarmonyLib.AccessTools.Field(typeof(CowardTrap), "_destroyed");
+    private static readonly MethodInfo Dispose = HarmonyLib.AccessTools.Method(typeof(CowardTrap), "Dispose");
+
+    internal static bool IsBroken(CowardTrap trap) => Destroyed != null && trap != null && (bool)Destroyed.GetValue(trap);
+
+    // Vanilla Dispose: sound, DESTROY, out of the owner's list, collider off.
+    internal static void Break(CowardTrap trap)
+    {
+        if (Dispose != null && trap != null && !IsBroken(trap)) Dispose.Invoke(trap, null);
+    }
+
+    internal static void ReportIfBroken(CowardTrap trap, bool wasBroken)
+    {
+        if (wasBroken || !EnemySyncManager.IsConnected || !IsBroken(trap) || trap.WeaponOwner == null) return;
+        CowardTrapperEnemySyncHandler handler = trap.WeaponOwner.GetComponent<CowardTrapperEnemySyncHandler>();
+        if (handler != null) handler.OnTrapBrokenLocally(trap);
+    }
+}
+
+/// <summary>A hit breaks the trap: every screen breaks it.</summary>
+[HarmonyLib.HarmonyPatch(typeof(CowardTrap), nameof(CowardTrap.Damage))]
+internal static class CowardTrapHitSyncPatch
+{
+    private static void Prefix(CowardTrap __instance, out bool __state) => __state = CowardTrapBreak.IsBroken(__instance);
+    private static void Postfix(CowardTrap __instance, bool __state) => CowardTrapBreak.ReportIfBroken(__instance, __state);
+}
+
+/// <summary>The trap hurt the local Penitent and broke: every screen breaks it.</summary>
+[HarmonyLib.HarmonyPatch(typeof(CowardTrap), "OnEnter")]
+internal static class CowardTrapContactSyncPatch
+{
+    private static void Prefix(CowardTrap __instance, out bool __state) => __state = CowardTrapBreak.IsBroken(__instance);
+    private static void Postfix(CowardTrap __instance, bool __state) => CowardTrapBreak.ReportIfBroken(__instance, __state);
 }

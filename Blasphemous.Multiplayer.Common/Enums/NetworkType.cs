@@ -35,4 +35,6 @@ public enum NetworkType
     BreakableBroken = 27,
     // The scene host's head thrower spawned a chasing head; guests create the same head under its ID.
     EnemyHeadSpawn = 28,
+    // An object an enemy dropped (op byte: 0 = spawned, host only; 1 = broken, any player), by owner and index.
+    EnemyPropEvent = 29,
 }

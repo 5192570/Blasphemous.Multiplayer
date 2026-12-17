@@ -214,6 +214,7 @@ namespace Blasphemous.Multiplayer.Client.Network
                         case NetworkType.EnemyExecutionStarted: ReceiveEnemyExecutionStarted(messageData); break;
                         case NetworkType.EnemyDebugSpawn: ReceiveEnemyDebugSpawn(messageData); break;
                         case NetworkType.EnemyHeadSpawn: ReceiveEnemyHeadSpawn(messageData); break;
+                        case NetworkType.EnemyPropEvent: ReceiveEnemyPropEvent(messageData); break;
                         case NetworkType.DiagnosticControl: ReceiveDiagnosticControl(messageData); break;
                         case NetworkType.DiagnosticBatch: SharedDiagnosticLogger.ReceiveMergedBatch(messageData); break;
                         case NetworkType.SceneAuthority: ReceiveSceneAuthority(messageData); break;
@@ -822,6 +823,38 @@ namespace Blasphemous.Multiplayer.Client.Network
                 }
             }
             catch (Exception ex) { ModLog.Warn($"Ignored malformed head spawn packet: {ex.GetType().Name}: {ex.Message}"); }
+        }
+
+        public void SendEnemyPropEvent(string sceneName, string ownerId, int generation, long epoch, byte op, int index, Vector2 position)
+        {
+            if (!IsConnected || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(ownerId) ||
+                generation < 0 || epoch < 0 || op > 1 || index <= 0) return;
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8))
+            {
+                writer.Write(sceneName); writer.Write(ownerId); writer.Write(generation); writer.Write(epoch);
+                writer.Write(op); writer.Write(index); writer.Write(position.x); writer.Write(position.y);
+                QueueMesssage(stream.ToArray(), NetworkType.EnemyPropEvent);
+            }
+        }
+
+        private void ReceiveEnemyPropEvent(byte[] data)
+        {
+            try
+            {
+                int offset = ExtractNameFromData(data, out string sourcePlayerName);
+                using (MemoryStream stream = new MemoryStream(data, offset, data.Length - offset))
+                using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+                {
+                    string sceneName = reader.ReadString(); string ownerId = reader.ReadString();
+                    int generation = reader.ReadInt32(); long epoch = reader.ReadInt64();
+                    byte op = reader.ReadByte(); int index = reader.ReadInt32();
+                    float x = reader.ReadSingle(); float y = reader.ReadSingle();
+                    if (stream.Position != stream.Length || op > 1 || index <= 0) return;
+                    EnemyPropSync.ApplyRemote(sourcePlayerName, sceneName, ownerId, generation, op, index, new Vector2(x, y));
+                }
+            }
+            catch (Exception ex) { ModLog.Warn($"Ignored malformed enemy prop packet: {ex.GetType().Name}: {ex.Message}"); }
         }
 
         public void SendEnemyAttack(string sceneName, string spawnPointId, int generation, long epoch, long revision, byte orientation)

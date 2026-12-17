@@ -3,7 +3,7 @@ namespace Blasphemous.Multiplayer.Common;
 public static class Protocol
 {
     // Maybe use this instead of two separate ones
-    public const int VERSION = 18;
+    public const int VERSION = 19;
 
     /// <summary>
     /// The default ip used by client and server

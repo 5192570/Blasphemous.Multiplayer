@@ -51,12 +51,13 @@ New handler. Code reading only: its animation clips are not in the prefab export
 
 ### B14. Coward trapper (`cowardtrapper`) — `97b4d57`
 
-New handler.
+New handler. **Shared traps** need the rebuilt server (protocol 19). `[PropSync]` log lines show each trap sent and received.
 
 - [ ] Idle, scared and running animations match on both screens; it runs the same way on the guest's screen (no sliding, no running in place).
 - [ ] It gets scared of the **guest** alone (host far away) and runs away from them.
-- [ ] Traps appear on both screens where it dropped them while running (up to 3). A trap hurts the guest on the guest's screen; the host's trap does nothing to the guest's puppet (expected).
-- [ ] Breaking a trap only breaks it on your own screen (expected, they vanish after 4 s anyway).
+- [ ] Traps appear on both screens at the same spots while it runs (up to 3).
+- [ ] A trap hurts the guest on the guest's screen and then breaks on **both** screens. Same for the host. On the other screen the puppet walks through it before that (expected).
+- [ ] Hitting a trap (either player) breaks it on both screens. Unbroken traps vanish on their own after 4 s.
 - [ ] Hits play its hurt animation and flash on both screens; death plays once on both, either player killing it.
 
 ## What to send back

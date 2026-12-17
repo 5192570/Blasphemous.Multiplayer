@@ -47,6 +47,8 @@ internal static class EnemyDiagnostics
     internal const bool EnableCombatStateDiagnostics = false;
     // Head thrower head spawns (host announce, guest create, float direction): [HeadSync].
     internal const bool EnableHeadSpawnDiagnostics = false;
+    // Enemy-dropped props (coward trapper traps: spawn and break events): [PropSync]. On for the first test round.
+    internal const bool EnablePropDiagnostics = true;
     internal const bool EnablePenitentVisibilityDiagnostics = false;
     internal const bool EnableEnemyTierDiagnostics = false;
     // Temporary bring-up streams (on while the user tests them).

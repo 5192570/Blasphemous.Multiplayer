@@ -49,6 +49,13 @@ enemy's `GetStun` spawns its execution prefab (`EntityExecution`). The prefab st
 `Enemy.StuntTime` (5 s), then the enemy recovers with half of its base life. Pressing the
 interact button on the prefab runs the finishing move, which kills the enemy.
 
+**The window can be hit (verified, `Tools.Level.Interactables/Execution.cs`).** The enemy itself
+is moved to the `Default` layer and hidden (e.g. `WheelCarrierBehaviour.Execution`), but the
+execution prefab is `IDamageable` with its own `EnemyDamageArea`: after `SafeTimeThreshold`
+(0.5 s in the WheelCarrier and Acolyte prefabs) any hit kills the enemy at once (`Death` clip,
+`KillEntity`), with no finishing move. Hits are ignored only while the player is in the finishing
+move (`Penitent.IsOnExecution`, read from the **local** player).
+
 **Key consequence:** every route reads the **local** player (`Core.Logic.Penitent`, the local
 `ExecutionController`). So whether a hit opens an execution can only be decided on the client of
 the player who landed it. A host judging a relayed hit would read its own player and get it
@@ -299,7 +306,12 @@ off (`DisableExecutionOnline`) per enemy until the execution stage, which reuses
 - **A stagger opens every copy.** A parry by any player, the host included, lets every player's
   hits land during the stagger (health does not matter: enemies will be scaled to the player
   count later). The only time a copy refuses hits is the **finishing move** of an execution, not
-  the executable window, so two players cannot both finish it.
+  the executable window, so two players cannot both finish it. This is vanilla (section 1.2): a
+  hit on the execution prefab after 0.5 s kills the enemy without the finisher. Online, only the
+  owner gets the prompt; another player's hit in the window kills it (the execution is lost), as
+  offline. Execution stage: the observers' copies need the owner's "finishing" state, since
+  `Execution.Damage` checks the local player's `IsOnExecution`; the host orders a kill report
+  against the owner's execution start by arrival.
 - **Owner set** instead of "the latest owns" (6.2): the safest against a desync.
 - **The riposte experiment is folded into each port:** before porting an enemy, read what a
   riposte does to it in the decompiled code and note it in step 1/3's entry; its test gets

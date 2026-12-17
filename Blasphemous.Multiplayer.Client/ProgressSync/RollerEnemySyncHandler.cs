@@ -1,7 +1,9 @@
 using Framework.FrameworkCore;
 using Framework.Managers;
 using Gameplay.GameControllers.Enemies.Roller.AI;
+using Gameplay.GameControllers.Enemies.Projectiles;
 using Gameplay.GameControllers.Enemies.Roller.Animator;
+using Gameplay.GameControllers.Enemies.Roller.Attack;
 using Gameplay.GameControllers.Entities;
 using UnityEngine;
 using RollerEnemy = Gameplay.GameControllers.Enemies.Roller.Roller;
@@ -24,7 +26,8 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// controller and take position and facing from snapshots. SpecialState bit 0 is IsRolling: the
 /// follower mirrors ROLLING, the damage collider, contact damage and the rolling sound. Each ATTACK
 /// is relayed (EnemyAttack); the follower raises its own ATTACK, and its clip fires its own
-/// projectile, which can only hurt its local Penitent. Hits blink. Execution disabled online.
+/// projectile, which can only hurt its local Penitent; the copies' shots are paired and share their
+/// destruction (<see cref="EnemyShotTracker"/>). Hits blink. Execution disabled online.
 /// </summary>
 public sealed class RollerEnemySyncHandler : EnemySyncHandler
 {
@@ -37,11 +40,13 @@ public sealed class RollerEnemySyncHandler : EnemySyncHandler
     private bool _isAuthority = true;
     private bool _deathPlayed;
     private bool _followerRolling;
+    private EnemyShotTracker _shots;
 
     protected override void OnAttach()
     {
         _roller = Enemy as RollerEnemy;
         if (_roller == null) return;
+        _shots = new EnemyShotTracker(_roller);
         _behaviour = _roller.EnemyBehaviour as RollerBehaviour;
         if (_behaviour == null) _behaviour = _roller.GetComponent<RollerBehaviour>();
     }
@@ -72,6 +77,7 @@ public sealed class RollerEnemySyncHandler : EnemySyncHandler
     {
         if (_roller == null || _behaviour == null) return;
         _isAuthority = authority;
+        _shots?.ResetPairing();
         bool alive = !IsDead;
         _behaviour.enabled = authority && alive;
         if (_roller.Controller != null) _roller.Controller.enabled = authority && alive;
@@ -127,6 +133,12 @@ public sealed class RollerEnemySyncHandler : EnemySyncHandler
         return true;
     }
 
+    // Any copy: its launcher just fired this shot.
+    internal void OnShotFired(Component projectile) => _shots?.OnLocalShot(projectile, _isAuthority);
+
+    internal override void ApplyRemotePropEvent(byte op, int index, Vector2 position, string sourcePlayerName) =>
+        _shots?.ApplyRemote(op, index, _isAuthority);
+
     internal override void ApplyRemoteHit(byte orientation)
     {
         if (_roller == null || IsDead || _roller.DamageEffect == null) return;
@@ -163,4 +175,27 @@ internal static class RollerAttackSyncPatch
 {
     [HarmonyLib.HarmonyPostfix]
     private static void Postfix(RollerAnimatorInjector __instance) => EnemyAttackRelay.NotifyIfAuthority(__instance);
+}
+
+/// <summary>
+/// Vanilla FireProjectile (shoot in the facing direction, bounce back at the roller), keeping the
+/// shot so its destruction is shared across copies.
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(RollerAttack), nameof(RollerAttack.FireProjectile))]
+internal static class RollerFireProjectilePatch
+{
+    [HarmonyLib.HarmonyPrefix]
+    private static bool Prefix(RollerAttack __instance)
+    {
+        if (!EnemySyncManager.IsConnected || __instance.launcher == null || __instance.EntityOwner == null) return true;
+        RollerEnemySyncHandler handler = __instance.EntityOwner.GetComponent<RollerEnemySyncHandler>();
+        if (handler == null) return true;
+
+        Vector2 dir = __instance.EntityOwner.Status.Orientation != EntityOrientation.Right ? Vector2.left : Vector2.right;
+        AcceleratedProjectile projectile = __instance.launcher.Shoot(dir) as AcceleratedProjectile;
+        if (projectile == null) return false;
+        projectile.SetBouncebackData(__instance.launcher.projectileSource, Vector2.zero, 10);
+        handler.OnShotFired(projectile);
+        return false;
+    }
 }

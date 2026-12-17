@@ -169,14 +169,35 @@ internal sealed class EnemyRemotePerception
 
     internal static bool IsPuppetInSensor(GameObject puppet, Collider2D sensor)
     {
-        // The puppet root sits at the player's feet; test the body above it
-        // too, matching what the Penitent's own collider would cover. The
-        // bounds test backs up OverlapPoint in case the sensor collider's
-        // enabled state makes the geometric test unreliable.
+        if (puppet == null || sensor == null) return false;
         Vector3 position = puppet.transform.position;
-        return sensor.OverlapPoint((Vector2)position) ||
-               sensor.OverlapPoint((Vector2)(position + Vector3.up)) ||
-               sensor.bounds.Contains(position + Vector3.up * 0.5f);
+        // Original point tests (feet, body, chest): kept as the floor of what counts.
+        if (sensor.OverlapPoint((Vector2)position) ||
+            sensor.OverlapPoint((Vector2)(position + Vector3.up)) ||
+            sensor.bounds.Contains(position + Vector3.up * 0.5f)) return true;
+
+        // The real Penitent trips a sensor with the edge of its own colliders, so a puppet is tested
+        // with the same boxes, measured from the local Penitent (PenitentFootprint).
+        List<Bounds> footprint = PenitentFootprint.For(sensor);
+        if (footprint == null) return false;
+        bool box = sensor is BoxCollider2D && Mathf.Approximately(sensor.transform.eulerAngles.z % 90f, 0f);
+        for (int i = 0; i < footprint.Count; i++)
+        {
+            Bounds shifted = footprint[i];
+            shifted.center += position;
+            if (box)
+            {
+                if (sensor.bounds.Intersects(shifted)) return true;
+                continue;
+            }
+            Vector3 min = shifted.min, max = shifted.max, c = shifted.center;
+            if (sensor.OverlapPoint(new Vector2(min.x, min.y)) || sensor.OverlapPoint(new Vector2(max.x, min.y)) ||
+                sensor.OverlapPoint(new Vector2(min.x, max.y)) || sensor.OverlapPoint(new Vector2(max.x, max.y)) ||
+                sensor.OverlapPoint(new Vector2(min.x, c.y)) || sensor.OverlapPoint(new Vector2(max.x, c.y)) ||
+                sensor.OverlapPoint(new Vector2(c.x, min.y)) || sensor.OverlapPoint(new Vector2(c.x, max.y)) ||
+                sensor.OverlapPoint(new Vector2(c.x, c.y))) return true;
+        }
+        return false;
     }
 
     private static List<GameObject> GetSensorObjects(CollisionSensor sensorComponent)

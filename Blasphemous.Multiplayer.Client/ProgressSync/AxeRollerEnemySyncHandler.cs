@@ -31,7 +31,8 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// SpecialState bit 0 is IsRolling (ROLLING; the clip's own StartMoving event then arms the rolling
 /// melee on the follower, so its roll hurts its local Penitent; StopMovement when it ends), bit 1 is
 /// IsHurting (HURT once). The push tween and the roll-away on a hit run only on the authority. Each
-/// ATTACK is relayed; the follower's own clip throws its own axe. Execution disabled online.
+/// ATTACK is relayed; the follower's own clip throws its own axe, and the copies' axes are paired and
+/// share their destruction (<see cref="EnemyShotTracker"/>). Execution disabled online.
 /// Not mirrored: the authority rolling back when a guest guards its roll (a guard on the guest's
 /// screen only turns that screen's copy, whose position snapshots then override).
 /// </summary>
@@ -51,11 +52,13 @@ public sealed class AxeRollerEnemySyncHandler : EnemySyncHandler
     private bool _deathPlayed;
     private bool _followerRolling;
     private bool _followerHurting;
+    private EnemyShotTracker _shots;
 
     protected override void OnAttach()
     {
         _roller = Enemy as AxeRollerEnemy;
         if (_roller == null) return;
+        _shots = new EnemyShotTracker(_roller);
         _behaviour = _roller.EnemyBehaviour as AxeRollerBehaviour;
         if (_behaviour == null) _behaviour = _roller.GetComponent<AxeRollerBehaviour>();
         EnsureBehaviourRoller();
@@ -98,6 +101,7 @@ public sealed class AxeRollerEnemySyncHandler : EnemySyncHandler
     {
         if (_roller == null || _behaviour == null) return;
         _isAuthority = authority;
+        _shots?.ResetPairing();
         bool alive = !IsDead;
         _behaviour.enabled = authority && alive;
         if (_roller.Controller != null) _roller.Controller.enabled = authority && alive;
@@ -147,6 +151,12 @@ public sealed class AxeRollerEnemySyncHandler : EnemySyncHandler
             _behaviour.StopMovement();
         }
     }
+
+    // Any copy: its launcher just threw this axe.
+    internal void OnShotFired(Component projectile) => _shots?.OnLocalShot(projectile, _isAuthority);
+
+    internal override void ApplyRemotePropEvent(byte op, int index, Vector2 position, string sourcePlayerName) =>
+        _shots?.ApplyRemote(op, index, _isAuthority);
 
     internal override bool ApplyRemoteAttack(byte orientation)
     {
@@ -263,7 +273,7 @@ internal static class AxeRollerAimPatch
         Vector2 target = handler.ResolveAim();
         if (Vector2.Distance(origin, target) > __instance.MaxProjectileDistance)
             target = origin + (target - origin).normalized * __instance.MaxProjectileDistance;
-        __instance.launcher.Shoot(target);
+        handler.OnShotFired(__instance.launcher.Shoot(target));
         return false;
     }
 }

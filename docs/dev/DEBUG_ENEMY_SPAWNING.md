@@ -32,7 +32,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `newflagellant` | `NewFlagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `NewFlagellantEnemySyncHandler` | 🟡 Implemented, untested |
 | `headthrower` | `HeadThrower` / `EN09` | On floor | — | ✅ Spawns heads; no throw animation exists in its code (vanilla) | ✅ `HeadThrowerEnemySyncHandler` (heads shared) | ✅ Validated (user) |
 | `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | — | ✅ Same as `headthrower` | ✅ `HeadThrowerEnemySyncHandler` (heads shared) | ✅ Validated (user) |
-| `jarthrower` | `JarThrower` / `EN32` | Above floor | — | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | 🟡 `JarThrowerEnemySyncHandler` | 🟡 Implemented, untested |
+| `jarthrower` | `JarThrower` / `EN32` | Above floor | — | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ✅ `JarThrowerEnemySyncHandler` | ✅ Validated (user) |
 | `jumper` | `Jumper` / `EN22` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user); the peak hang was the 0–2 special-state cap, fixed in protocol 17 |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user) |
 | `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |

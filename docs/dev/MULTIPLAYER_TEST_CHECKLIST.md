@@ -37,22 +37,13 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | C2 Breakables broken while away | `34588a5` | A player entering the room later finds the breaks already applied. Needs the rebuilt server. |
 | C1 Breakables | `a0739ff` | Breaks sync; a rest restores them on both screens; simultaneous hits give no error. A break that reveals something looked synced, too (not proven whether live or via the reset). |
 | B14 Coward trapper (`cowardtrapper`) | `97b4d57`, `cd9c7de` | **Shared traps** (protocol 19): traps spawn, hurt, break on a hit and vanish on their own on both screens. Sees and hurts the guest alone; either player can kill it. |
+| B13 Jar thrower (`jarthrower`) | `23aab5f`, `67f09e1` | Wander, drink-heal, chase hops, jump-and-throw, jars and death all sync; it sees and hurts the guest alone. The apex hang was the special-state cap (removed in protocol 20). |
 
 ## Open
 
-### B13. Jar thrower (`jarthrower`) — `23aab5f`, retest on `67f09e1`
-
-First test (user): everything synced except the jump-and-throw. At the apex the guest's copy hung in the air for a moment, then snapped to the ground. Same cause as the old Jumper peak hang: snapshots with a special state above 7 were dropped, and the throw-jump phases are 9–11. The cap is removed in protocol 20 (**rebuild the server**). Retest the jump-and-throw line; the rest passed.
-
-- [x] Wanders and drinks (heal animation) the same on both screens; HP rises on both labels after a drink.
-- [x] Sees and goes after the **guest** alone (host far away): runs, hops toward them.
-- [ ] Hops and the jump-and-throw look the same on the guest's screen (no sliding through the air, no landing loop, **no hang at the apex**).
-- [x] Each throw sends one jar on the guest's screen too; a jar hurts the guest there. The host's jar flies through the guest's puppet (expected: each screen's own jar hits its own player).
-- [x] Hits flash on both screens; death plays once on both, either player killing it.
-
 ### B15. Drowned corpse (`drownedcorpse`) — `1efea4d`, retest on `67f09e1`
 
-First test (user): wake, rising and the loop sync, and the guest's hits work. Two desyncs: (1) its run did not hurt the guest. Cause: the attack only hits while `Behaviour.IsChasing`, which the guest's copy never had; it is now carried as a SpecialState bit. (2) On the guest's screen it ran in place for about a second before catching up (both stopped together). Cause not known yet: a temporary `[CorpseDiag]` log now records state changes, the Run state and run start/stop on both sides. Send both logs from one charge at the guest. Needs protocol 20 (rebuild the server).
+First test (user): wake, rising and the loop sync, and the guest's hits work. Two desyncs: (1) its run did not hurt the guest. Cause: the attack only hits while `Behaviour.IsChasing`, which the guest's copy never had; it is now carried as a SpecialState bit. (2) On the guest's screen it ran in place for about a second before catching up (both stopped together). Retest (`67f09e1`): contact damage fixed. The `[CorpseDiag]` timings show the ~1 s wind-up (ReadyToRun) on both copies; what remains is a 100–300 ms start lag: each copy's idle loop phase differs, so the guest can enter Run before the host, and position follows by the usual snapshot delay while the host's corpse accelerates from rest. Fix candidate: follower prediction (corpse-only, or generic velocity prediction with the deferred enemy smoothness work); waiting on the user's choice. Needs protocol 20 (rebuild the server).
 
 New handler. It cannot die (vanilla): a hit only makes it sink. Spawn it on flat ground with room to run.
 

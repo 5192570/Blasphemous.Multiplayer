@@ -47,13 +47,16 @@ internal static class EnemyDiagnostics
     internal const bool EnableCombatStateDiagnostics = false;
     // Head thrower head spawns (host announce, guest create, float direction): [HeadSync].
     internal const bool EnableHeadSpawnDiagnostics = false;
-    // Enemy-dropped props (coward trapper traps: spawn and break events): [PropSync]. On for the first test round.
-    internal const bool EnablePropDiagnostics = true;
+    // Enemy-dropped props (coward trapper traps: spawn and break events): [PropSync]. Off since B14 passed.
+    internal const bool EnablePropDiagnostics = false;
     internal const bool EnablePenitentVisibilityDiagnostics = false;
     internal const bool EnableEnemyTierDiagnostics = false;
     // Temporary bring-up streams (on while the user tests them).
     // [JumperDiag]: jump phase changes on both sides plus a short follower position trail.
     internal const bool EnableJumperDiagnostics = false;
+    // [CorpseDiag]: drowned corpse state changes and run start/stop on both sides (the follower's
+    // run-in-place delay). Only logs on a change, never per frame.
+    internal const bool EnableDrownedCorpseDiagnostics = true;
 
     internal static bool IsVerbose(Enemy enemy)
     {

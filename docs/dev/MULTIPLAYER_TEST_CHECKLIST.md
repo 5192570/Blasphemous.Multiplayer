@@ -36,43 +36,35 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B8 Head thrower (`headthrower`, `headthrowerexploding`) | `cf512a5`, `c871f86` | **Shared heads** (head sync, protocol 18): same heads and float paths on both screens; heads switch target mid-chase. Exploding heads explode on both screens; the blast hits and knocks back the other player (watched with `dbg immortal on`, so the damage amount itself was not seen). Both players can hurt and kill the thrower. Expected: a late joiner does not see heads spawned before it entered. |
 | C2 Breakables broken while away | `34588a5` | A player entering the room later finds the breaks already applied. Needs the rebuilt server. |
 | C1 Breakables | `a0739ff` | Breaks sync; a rest restores them on both screens; simultaneous hits give no error. A break that reveals something looked synced, too (not proven whether live or via the reset). |
+| B14 Coward trapper (`cowardtrapper`) | `97b4d57`, `cd9c7de` | **Shared traps** (protocol 19): traps spawn, hurt, break on a hit and vanish on their own on both screens. Sees and hurts the guest alone; either player can kill it. |
 
 ## Open
 
-### B13. Jar thrower (`jarthrower`) — `23aab5f`
+### B13. Jar thrower (`jarthrower`) — `23aab5f`, retest on `FIXCOMMIT`
 
-New handler. Code reading only: its animation clips are not in the prefab export, so where the throw and jump-curve events sit was inferred.
+First test (user): everything synced except the jump-and-throw. At the apex the guest's copy hung in the air for a moment, then snapped to the ground. Same cause as the old Jumper peak hang: snapshots with a special state above 7 were dropped, and the throw-jump phases are 9–11. The cap is removed in protocol 20 (**rebuild the server**). Retest the jump-and-throw line; the rest passed.
 
-- [ ] Wanders and drinks (heal animation) the same on both screens; HP rises on both labels after a drink.
-- [ ] Sees and goes after the **guest** alone (host far away): runs, hops toward them.
-- [ ] Hops and the jump-and-throw look the same on the guest's screen (no sliding through the air, no landing loop).
-- [ ] Each throw sends one jar on the guest's screen too; a jar hurts the guest there. The host's jar flies through the guest's puppet (expected: each screen's own jar hits its own player).
-- [ ] Hits flash on both screens; death plays once on both, either player killing it.
+- [x] Wanders and drinks (heal animation) the same on both screens; HP rises on both labels after a drink.
+- [x] Sees and goes after the **guest** alone (host far away): runs, hops toward them.
+- [ ] Hops and the jump-and-throw look the same on the guest's screen (no sliding through the air, no landing loop, **no hang at the apex**).
+- [x] Each throw sends one jar on the guest's screen too; a jar hurts the guest there. The host's jar flies through the guest's puppet (expected: each screen's own jar hits its own player).
+- [x] Hits flash on both screens; death plays once on both, either player killing it.
 
-### B14. Coward trapper (`cowardtrapper`) — `97b4d57`, shared traps `cd9c7de`
+### B15. Drowned corpse (`drownedcorpse`) — `1efea4d`, retest on `FIXCOMMIT`
 
-New handler. **Shared traps** need the rebuilt server (protocol 19). `[PropSync]` log lines show each trap sent and received.
-
-- [ ] Idle, scared and running animations match on both screens; it runs the same way on the guest's screen (no sliding, no running in place).
-- [ ] It gets scared of the **guest** alone (host far away) and runs away from them.
-- [ ] Traps appear on both screens at the same spots while it runs (up to 3).
-- [ ] A trap hurts the guest on the guest's screen and then breaks on **both** screens. Same for the host. On the other screen the puppet walks through it before that (expected).
-- [ ] Hitting a trap (either player) breaks it on both screens. Unbroken traps vanish on their own after 4 s.
-- [ ] Hits play its hurt animation and flash on both screens; death plays once on both, either player killing it.
-
-### B15. Drowned corpse (`drownedcorpse`) — `1efea4d`
+First test (user): wake, rising and the loop sync, and the guest's hits work. Two desyncs: (1) its run did not hurt the guest. Cause: the attack only hits while `Behaviour.IsChasing`, which the guest's copy never had; it is now carried as a SpecialState bit. (2) On the guest's screen it ran in place for about a second before catching up (both stopped together). Cause not known yet: a temporary `[CorpseDiag]` log now records state changes, the Run state and run start/stop on both sides. Send both logs from one charge at the guest. Needs protocol 20 (rebuild the server).
 
 New handler. It cannot die (vanilla): a hit only makes it sink. Spawn it on flat ground with room to run.
 
-- [ ] Rising, running and sinking match on both screens, at the same place and facing.
-- [ ] It wakes for the **guest** alone (host far away) and charges at them; its run hurts the guest on the guest's screen.
+- [ ] Rising, running and sinking match on both screens, at the same place and facing. **No run in place on the guest's screen before it moves.**
+- [ ] It wakes for the **guest** alone (host far away) and charges at them; its run **hurts the guest** on the guest's screen.
 - [ ] The host hits it: it sinks with the hurt flash on both screens.
 - [ ] The guest hits it: it sinks on both screens and does not pop back up on the guest's screen for a moment.
 - [ ] It rises again later (8–16 s) on both screens. The helmet may differ between screens (expected, cosmetic).
 
 ### B16. Bell carrier (`bellcarrier`) — `1c701eb`
 
-New handler. Its front is guarded (vanilla): only hits on its back hurt it. Spawn it on flat ground with room to charge.
+New handler. Needs protocol 20 (its special state uses values above 7). Its front is guarded (vanilla): only hits on its back hurt it. Spawn it on flat ground with room to charge.
 
 - [ ] Waking (bell rising), idle, start of the run, running, stopping, turning and crashing into a wall match on both screens, at the same place and facing.
 - [ ] It wakes for the **guest** alone (host far away), turns to them and charges when the guest stands in front of it on the same floor.

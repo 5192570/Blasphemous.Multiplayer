@@ -640,7 +640,7 @@ namespace Blasphemous.Multiplayer.Client.Network
 
         public void SendEnemyPosition(string sceneName, string spawnPointId, int generation, long epoch, long revision, Vector3 position, byte orientation, byte state, byte specialState, bool walking, float currentHealth)
         {
-            if (!IsConnected || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(spawnPointId) || generation < 0 || epoch < 0 || revision < 0 || orientation > 1 || state > 4 || specialState > Protocol.MAX_ENEMY_SPECIAL_STATE ||
+            if (!IsConnected || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(spawnPointId) || generation < 0 || epoch < 0 || revision < 0 || orientation > 1 || state > 4 ||
                 float.IsNaN(position.x) || float.IsInfinity(position.x) || float.IsNaN(position.y) || float.IsInfinity(position.y) ||
                 float.IsNaN(position.z) || float.IsInfinity(position.z) || currentHealth <= 0f ||
                 float.IsNaN(currentHealth) || float.IsInfinity(currentHealth)) return;
@@ -667,7 +667,7 @@ namespace Blasphemous.Multiplayer.Client.Network
                     Vector3 position = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
                     byte orientation = reader.ReadByte(); byte state = reader.ReadByte(); byte specialState = reader.ReadByte(); bool walking = reader.ReadBoolean();
                     float currentHealth = reader.ReadSingle();
-                    if (stream.Position != stream.Length || generation < 0 || epoch < 0 || revision < 0 || orientation > 1 || state > 4 || specialState > Protocol.MAX_ENEMY_SPECIAL_STATE || currentHealth <= 0f ||
+                    if (stream.Position != stream.Length || generation < 0 || epoch < 0 || revision < 0 || orientation > 1 || state > 4 || currentHealth <= 0f ||
                         float.IsNaN(currentHealth) || float.IsInfinity(currentHealth) ||
                         float.IsNaN(position.x) || float.IsInfinity(position.x) || float.IsNaN(position.y) || float.IsInfinity(position.y) ||
                         float.IsNaN(position.z) || float.IsInfinity(position.z)) return;

@@ -1,3 +1,4 @@
+using Blasphemous.Multiplayer.Client.Network;
 using Framework.FrameworkCore;
 using Framework.Managers;
 using Gameplay.GameControllers.Entities;
@@ -22,8 +23,9 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// puppets, VisionConeRemotePlayerPatch). Followers turn off the behaviour, the state machine and
 /// the controller, take position and facing from snapshots and copy VANISH and RUN from SpecialState
 /// (bits 0 and 1); bit 2 means the authority's animator is in Damage, which raises DAMAGE and the
-/// flash once on the follower. The clips then play as on the authority, events included, so the
-/// follower's copy hurts its own Penitent while it runs.
+/// flash once on the follower; bit 3 is Behaviour.IsChasing (set by the chase state once it runs).
+/// The clips then play as on the authority, events included. DrownedCorpseAttack only hits while
+/// IsChasing, so the follower holds the authority's value and its copy hurts its own Penitent.
 ///
 /// A guest's hit runs vanilla on the guest (sink) and is reported through the combat-state path
 /// (state 1 here means "sunk by a hit", not a parry); the host makes its copy sink the same way.
@@ -35,6 +37,9 @@ public sealed class DrownedCorpseEnemySyncHandler : EnemySyncHandler
     private const byte BitVanish = 1;
     private const byte BitRun = 2;
     private const byte BitDamage = 4;
+    private const byte BitChasing = 8;
+    private const float MovingSpeed = 0.5f;
+    private static readonly int RunStateHash = Animator.StringToHash("Run");
     private const float HitHoldSeconds = 1.5f;
     private static readonly int VanishParam = Animator.StringToHash("VANISH");
     private static readonly int RunParam = Animator.StringToHash("RUN");
@@ -46,6 +51,11 @@ public sealed class DrownedCorpseEnemySyncHandler : EnemySyncHandler
     private bool _stateMachineEnabled;
     private bool _lastDamageBit;
     private float _localHitHoldUntil;
+    // [CorpseDiag] change tracking.
+    private byte _diagState = byte.MaxValue;
+    private bool _diagMoving;
+    private bool _diagInRun;
+    private float _diagLastX;
 
     protected override void OnAttach()
     {
@@ -70,6 +80,7 @@ public sealed class DrownedCorpseEnemySyncHandler : EnemySyncHandler
             if (animator.GetBool(VanishParam)) state |= BitVanish;
             if (animator.GetBool(RunParam)) state |= BitRun;
             if (animator.GetCurrentAnimatorStateInfo(0).shortNameHash == DamageStateHash) state |= BitDamage;
+            if (_corpse.Behaviour != null && _corpse.Behaviour.IsChasing) state |= BitChasing;
             return state;
         }
     }
@@ -123,6 +134,7 @@ public sealed class DrownedCorpseEnemySyncHandler : EnemySyncHandler
 
         animator.SetBool(VanishParam, vanish);
         animator.SetBool(RunParam, (state & BitRun) != 0);
+        _corpse.IsChasing = (state & BitChasing) != 0;
         if (damage && !_lastDamageBit && animator.GetCurrentAnimatorStateInfo(0).shortNameHash != DamageStateHash)
         {
             animator.SetTrigger(DamageTrigger);
@@ -148,6 +160,36 @@ public sealed class DrownedCorpseEnemySyncHandler : EnemySyncHandler
         if (animator != null && animator.GetBool(VanishParam)) return;
         _corpse.Behaviour.Damage();
         if (_corpse.ColorFlash != null) _corpse.ColorFlash.TriggerColorFlash();
+    }
+
+    internal override void OnSyncUpdate()
+    {
+        if (!EnemyDiagnostics.EnableDrownedCorpseDiagnostics || _corpse == null || !EnemySyncManager.IsConnected) return;
+        Animator animator = _corpse.Animator;
+        if (animator == null) return;
+        string role = _isAuthority ? "authority" : "follower";
+        float x = _corpse.transform.position.x;
+        float speed = Time.deltaTime > 0f ? Mathf.Abs(x - _diagLastX) / Time.deltaTime : 0f;
+        _diagLastX = x;
+
+        byte state = SpecialState;
+        if (state != _diagState)
+        {
+            SharedDiagnosticLogger.Info($"[CorpseDiag] {role} state {_diagState}->{state} x={x:0.00}");
+            _diagState = state;
+        }
+        bool inRun = animator.GetCurrentAnimatorStateInfo(0).shortNameHash == RunStateHash;
+        if (inRun != _diagInRun)
+        {
+            SharedDiagnosticLogger.Info($"[CorpseDiag] {role} animator {(inRun ? "entered" : "left")} Run x={x:0.00}");
+            _diagInRun = inRun;
+        }
+        bool moving = speed > MovingSpeed;
+        if (moving != _diagMoving)
+        {
+            SharedDiagnosticLogger.Info($"[CorpseDiag] {role} {(moving ? "started" : "stopped")} moving x={x:0.00} speed={speed:0.00}");
+            _diagMoving = moving;
+        }
     }
 
     // It never loses life, so there are no damage reports, hit cues or deaths to apply.

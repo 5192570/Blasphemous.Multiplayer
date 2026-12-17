@@ -53,7 +53,7 @@ New handler. It rolls away when a player comes close, then stops, turns and shoo
 - [ ] Hits blink on both screens; HP labels agree. It cannot be hurt while rolling (vanilla), on either screen.
 - [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
 
-### B18. Axe roller (`axeroller`) — `AXECOMMIT`
+### B18. Axe roller (`axeroller`) — `da2a2e3`
 
 New handler. It rolls at you when close (the roll hurts), stops, then throws a curved axe. Vanilla aims every axe at the local player; online the host's copy throws at the player it targets, and the guest's copy at the nearest player it faces.
 

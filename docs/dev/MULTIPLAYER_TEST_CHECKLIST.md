@@ -52,6 +52,16 @@ New handler. Needs protocol 20 (its special state uses values above 7). Its fron
 - [ ] Front hits do nothing for either player. Back hits flash on both screens and make it turn to chase, for either player.
 - [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
 
+### B17. Roller (`roller`) — `ROLLCOMMIT`
+
+New handler. It rolls away when a player comes close, then stops, turns and shoots a straight projectile. It has no contact damage (vanilla).
+
+- [ ] Rolling away, stopping and turning match on both screens, at the same place and facing.
+- [ ] It reacts to the **guest** alone (host far away): rolls away from them, then shoots at them.
+- [ ] Each shot fires on both screens; the projectile hurts the guest on the guest's screen and the host on the host's. A player's own screen decides whether they were hit (the other player's projectile copy passes through their puppet; expected).
+- [ ] Hits blink on both screens; HP labels agree. It cannot be hurt while rolling (vanilla), on either screen.
+- [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]`, `[EnemyDamageSync]` and `[CombatStateSync]` lines matter most).

@@ -72,6 +72,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.DrownedCorpse.DrownedCorpse), typeof(DrownedCorpseEnemySyncHandler) },
         // Bell carrier (EN03): animator state as SpecialState; puppets sensed and in line on the authority.
         { typeof(Gameplay.GameControllers.Enemies.BellCarrier.BellCarrier), typeof(BellCarrierEnemySyncHandler) },
+        // Roller (EN20): rolling as SpecialState, shots relayed; puppets sensed; execution disabled online.
+        { typeof(Gameplay.GameControllers.Enemies.Roller.Roller), typeof(RollerEnemySyncHandler) },
         // Vicious dasher (EN26): dash wind-up, lunge, attack loop and parry as SpecialState; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.ViciousDasher.ViciousDasher), typeof(ViciousDasherEnemySyncHandler) },
         // Flagellant (EN01, Flagellant and NewFlagellant prefabs): walk/run, heavy and fast attacks, parry and falling as SpecialState; execution disabled online.

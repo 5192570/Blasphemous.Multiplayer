@@ -41,7 +41,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `RangedBoomerangEnemySyncHandler` | 🟡 Implemented, untested |
 | `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `RangedBoomerangEnemySyncHandler` | 🟡 Implemented, untested |
 | `reek` | `Reek` / `EN08` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `ReekEnemySyncHandler` | ✅ Validated (user), including the guest's death fix |
-| `roller` | `Roller` / `EN20` | Above floor | X | ✅ Spawns and behaves (user); no collision or contact damage, apparently by design | ❌ No handler | 🚫 Refused while connected |
+| `roller` | `Roller` / `EN20` | Above floor | X | ✅ Spawns and behaves (user); no collision or contact damage, apparently by design | 🟡 `RollerEnemySyncHandler` (no execution online) | 🟡 Implemented, untested |
 | `runner` | `Runner` / `EN33` | Above floor | X | ✅ Spawns and behaves (user). One `NullReferenceException` per spawn in `RunnerBehaviour.OnUpdate`: its first frame read `Target` before the player-spawn signal set it. Debug spawns now get the Penitent as target at creation; retest clean (user) | ✅ `RunnerEnemySyncHandler` | ✅ Validated (user) |
 | `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | ✅ `ShieldMaidenEnemySyncHandler` | ✅ Validated (user) |
 | `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `ViciousDasherEnemySyncHandler` | 🟡 Implemented, untested |

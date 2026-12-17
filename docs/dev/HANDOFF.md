@@ -4,29 +4,47 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 ## Where we are
 
-- **Branch:** `claude/exciting-babbage-t7cn3q`.
-- **Current goal:** finish testing the synced enemies, fix the vicious dasher's guest parry, then start the agreed non-enemy plans.
-- **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb (guard included), Runner, Reek (death fix included), Nun, Shield maiden, Firethrower, Flagellant (all three prefabs; ledge fall not seen), Vicious dasher, Menina, boomerang thrower, head thrower (shared heads), Bishop, coward trapper (shared traps), jar thrower, drowned corpse, bell carrier. Decor breakables sync (breaks made while away included), Prie Dieu restore included. The Prie Dieu same-room restriction works.
-- **Head sync (protocol 18):** only the host's head thrower spawns heads; guests copy them. Passed (B8), as did breakables broken while away (C2).
-- **Seen once, harmless:** when a player leaves, an enemy that targeted their puppet throws one `NullReferenceException` in its vanilla `Update` before EnemySync retargets on the next frame (WheelCarrierBehaviour seen). Possible fix: retarget enemies when a puppet is removed.
-- **Protocol 20:** the snapshot special-state cap (7) is gone; it dropped the jar thrower's throw-jump snapshots (apex hang, the old Jumper bug). Rebuild the server.
-- **Open:** roller (B17) and axe roller (B18), both untested. Retest later: the bell carrier's wall crash (B16), where there are walls on both sides. B13–B15 passed; the drowned corpse's small run-start lag is deferred to the enemy smoothness work (ENEMY_SYNC.md open issues).
-- **Vicious dasher (B9):** syncs, but the guest's parry often fails on the guest's screen (no stagger, keeps attacking), sticky per session or room. The temporary probe (`DasherParryProbe.cs`, `[DasherParryDiag]`) was removed after the fix passed. The leading theory and a prepared fix (a local recover pause on followers) are in the checklist under B9. Fix in `0a9d06f` (local recover pause on followers). With the two-way parry (`e6f7879`) the user sees no desync on either screen.
-- **Plans, not implemented:**
-  - [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md): agreed model. D0 groundwork from the code is written (every death route ends in `Entity.KillInstanteneously`; recommendation: stop the death before `Status.Dead` for the downed state). Menu reset decided: it counts as giving up.
-  - [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md): boss room investigation and plan R0–R3 (lock in `Door.EnterDoor`, boss scenes from the `_BOSSDEAD` flags). User answers recorded; generic popup text for now.
-  - [SKILL_HIT_SYNC_PLAN.md](SKILL_HIT_SYNC_PLAN.md): S1 and S2 only. Code reading now lists the attacker of every skill hit; S1 needs a spawn registry besides the weapon-owner check (several prayers have no owner link).
-  - [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md): parry, then execution.
-- **New open issues from code reading** (in [ENEMY_SYNC.md](ENEMY_SYNC.md)): six validated enemies keep a mirrored walk/run after a hand-over until their AI wakes (one-line fix proposed, needs a go-ahead); penitence PE02 would broadcast a world reset on every room entry; when the authority's player dies, some enemies stop for the living teammate during the dead screen. All untested.
-- **Tooling:** a scratch compile harness (cloud session only) builds every commit against the real game DLLs and flags direct access to originally non-public game members (Mono can throw `MethodAccessException`/`FieldAccessException` at JIT time even though the publicized GameLibs compile). Use reflection for those, as the codebase already does.
+- **Branch:** `claude/exciting-babbage-t7cn3q`. **Protocol 20** (rebuild the server after pulling).
+- **Current goal:** the parry refactor (shared core), then execution, then the death, co-op and skill-hit plans.
+- **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb, Runner, Reek, Nun, Shield maiden, Firethrower, Flagellant (all three prefabs), Vicious dasher (B9, two-way parry), Menina, boomerang thrower, head thrower, Bishop, coward trapper, jar thrower, drowned corpse, bell carrier, roller (B17), axe roller (B18). Decor breakables and the Prie Dieu restore sync.
+- **Shared helpers added this round:**
+  - `EnemyShotTracker`: shared projectile destruction (rollers).
+  - `PenitentFootprint`: guests are noticed by enemy sensors at the same range as the host (validated).
+  - `EnemyParrySync`: the parry core. The Legionary is its first user.
+- **Awaiting test:** **B19 Legionary** on the parry core (`16a5534`, `4c4b706`, `8fcff86`). No new parry-core code until it passes.
+- **Retest later:** the bell carrier's wall crash with walls on both sides (B16).
+
+## Parry and execution decisions (user)
+
+Detail in [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md), sections 6.4 and 6.5.
+
+- A stagger opens every copy to every player's hits. A copy refuses hits only during the finishing move.
+- The host keeps a set of parry owners; the mirror ends when the last owner ends or leaves.
+- The host's own native parry wins: a guest report during it is ignored.
+- There is no riposte experiment pass. Each port reads its riposte path first; the per-enemy notes are in 6.5.
+- **Execution window, owner only:** only the window's owner acts on the enemy (the finisher prompt, or a hit after 0.5 s for a quick kill). Other copies ignore hits for the whole window. Protection ends on finish or kill, on window expiry, or when the owner leaves.
+- Hard rules in [ENEMY_SYNC.md](ENEMY_SYNC.md) still apply. Never add timeout auto-recovery to a mirror.
 
 ## Next steps, in order
 
-1. The open checklist tests: B17 roller, B18 axe roller. The user reports any other desync as it shows up.
-2. **Parry and execution, in the user's order (decided):** first get every enemy synced. Then a **parry-to-riposte experiment on each enemy that can be riposted**, to see how each one reacts. Only then refactor the parry sync (generic mirror code). Steps 0 and 1 are done: the generic report path, and two-way parry on the vicious dasher. The WheelCarrier is unchanged.
-3. Answer the questions in the death plan (section 7) and the co-op notes (item 2). Then the two log-only probes, D0 and R0, which can share one opt-in probe build.
-4. Remaining families: the Legionary (riposte-only damage; best with the parry work).
+1. B19 results. Fix anything they show.
+2. Port the vicious dasher onto the core (step 2). Regression test: B9.
+3. Port, in order: new flagellant, old flagellant, shield maiden, acolyte. The new flagellant and the shield maiden recover on behaviour timers, so each needs a small suppression patch.
+4. The execution stage (owner-only window), then the WheelCarrier onto the core last.
+5. [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md) D0, the co-op rules R0–R3 in [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md), and S1/S2 in [SKILL_HIT_SYNC_PLAN.md](SKILL_HIT_SYNC_PLAN.md).
+
+## Deferred
+
+- Smoothness and latency: the roller's throw start is sometimes late on one screen, and the drowned corpse has a run-start lag.
+- Hand-over leftovers: a mirrored walk or run is kept until the AI wakes.
+- Retarget enemies when a player leaves: one harmless `NullReferenceException` was seen.
+- PE02 world-reset broadcast.
+- The Legionary spin guard push-back is not mirrored.
+
+## Tooling
+
+A scratch compile harness (cloud session only) builds against the real game DLLs. It flags direct access to originally non-public members; use reflection for those.
 
 ## Suggested opening for the next session
 
-> Continue from `docs/dev/HANDOFF.md`. Here are the dasher logs / checklist results.
+> Continue from `docs/dev/HANDOFF.md`. Here are the B19 results.

@@ -215,7 +215,7 @@ WheelCarrier is the only enemy with it and still has the one-frame blink.
 | WheelCarrier | two-way, own 1,358-line handler | `GotParry` (its `Update`) | `ParryBehaviour`, 3.5 s | yes, synced (blink bug) |
 | ViciousDasher | two-way (B9 passed) | `GotParry` (state machine pause) | `ParryBehaviour`, 10 s; `Alive` rewrites life to half base | yes |
 | Legionary | two-way (B19 pending) | `GotParry` (AttackState) | `ParryBehaviour`, 0.75 s; also opens `CanTakeDamage` | no (`IsExecutable` off) |
-| NewFlagellant | follower presentation only (SpecialState 6) | `GotParry` + `_parryRecoverTime` | behaviour timer `maxParryTime` (`Alive` clears) | yes |
+| NewFlagellant | follower presentation only (SpecialState 6) | `_parryRecoverTime` (no `GotParry` on parry; see 6.5) | behaviour timer `maxParryTime` → `IS_PARRIED` off, Idle | yes |
 | Flagellant (old) | local only | `GotParry`, tree | `ParryBehaviour`, 1 s; `Alive` replays Idle | yes |
 | ShieldMaiden | follower presentation only (handler runs the timer) | `_parryTime` (attack lapse) | behaviour timer → `ParryRecover` (no `GotParry`) | yes |
 | Acolyte | local only (ParryReaction left on the next replay) | `StopBehaviour()` (tree stopped) | `ParryBehaviour`, 1 s → `Alive`: restarts the tree, **life to half base** | yes |
@@ -245,7 +245,7 @@ dasher's `TickParryMirror`). One bool per frame per parried enemy.
 
 **Adapter (per enemy, small).** An abstract class the handler implements in a few lines:
 
-- `bool IsParried` — the enemy's own flag (`GotParry`, the shield maiden's `_parryTime`, ...);
+- `bool IsParried` — the enemy's own flag (`GotParry`, the `IS_PARRIED` / `PARRY` bools for the new flagellant and the shield maiden, ...; see 6.5);
 - `void MirrorBegin()` / `void MirrorEnd(bool restore)` — presentation only: freeze flag, stagger
   state, open to hits; restore = what `Alive` would do, minus its side effects;
 - `void ApplyRiposteHit()` — what the enemy's own `Damage` does to a parried copy (e.g. the
@@ -319,3 +319,61 @@ off (`DisableExecutionOnline`) per enemy until the execution stage, which reuses
 - **The riposte experiment is folded into each port:** before porting an enemy, read what a
   riposte does to it in the decompiled code and note it in step 1/3's entry; its test gets
   riposte items against that note. No separate pass.
+
+### 6.5 Port notes per enemy (code read before porting; decision 3 of 6.4)
+
+Read from the decompiled code and the prefab export. "Riposte" is online behaviour: execution is
+off, so a riposte is a plain hit on the parried copy. Common to all: an `Alive()` that rewrites
+life to half of base also runs on a follower's own copy after its own unriposted parry; the next
+snapshot (every 0.08 s, health included) puts the host's life back, so it is harmless.
+
+**Vicious dasher (step 2).** Parry: `ViciousDasherBehaviour.Parry` sets `GotParry`, clears
+`IsAttacking`, `IS_PARRIED` on (the Parry state leaves on `!IS_PARRIED`). AI: pauses while
+`GotParry` or the private `_parryRecoverTime > 0`. Recovery: `ParryBehaviour` on the Parry
+state, **10 s** → `Alive` (layer, sprite, `IS_PARRIED` off, Idle, life to half base). Riposte:
+`Damage` (ignored while its lunge lerps) takes the damage, clears `GotParry`, `ResetParryRecover`
+(a 1 s pause), `IS_PARRIED` off, flash. Presentation: `IsParried` = `GotParry`; begin/end are the
+handler's current `BeginParryMirror`/`EndParryMirror` bodies; `ApplyParriedHit` = clear
+`GotParry`, `ResetParryRecover`, `IS_PARRIED` off. `OnOwnedParryEnded` must start the local
+recover pause (`0a9d06f`) only after a riposte, not after the recovery: tell them apart by the
+private `_parryRecoverTime` (1 after a riposte, 0 after `Alive`) or keep the riposte hook. Keep
+`ViciousDasherAlivePatch`'s follower life guard; its suppression half is replaced by the core's
+recovery patch. Regression: B9.
+
+**New flagellant.** Parry: `NewFlagellantBehaviour.Parry` clears `IsAttacking`, `IS_PARRIED` on,
+private `_parryRecoverTime = maxParryTime` (2 s in the prefab). It does **not** set `GotParry`
+(only its `Execution` does). AI: pauses (Death state) while `GotParry` or `_parryRecoverTime > 0`.
+Recovery: a behaviour timer (private `CheckParryCounter`) → `IS_PARRIED` off, Idle state; no
+`ParryBehaviour` on its ParryReaction state. Riposte: damage, `Behaviour.Damage` → Hurt
+(`flinchDuringAttacks` on), `IS_PARRIED` off; the 2 s timer keeps counting, so the AI pause
+outlasts the pose. Presentation: `IsParried` = the `IS_PARRIED` bool (the timer is private). The
+mirror holds the AI by setting `_parryRecoverTime` (reflection) and needs its own suppression
+patch on `CheckParryCounter` while mirroring (the core's covers only `ParryBehaviour`).
+`ApplyParriedHit`: `IS_PARRIED` off and the vanilla pause left (`ResetParryRecover`). Replaces the
+handler's follower timer (`_localParryRemaining`).
+
+**Old flagellant.** Parry: `GotParry` on, ParryReaction clip. Recovery: `ParryBehaviour` on
+ParryReaction, **1 s** → `Alive` (layer, sprite, Idle, life to half base, `StartBehaviour`).
+**Correction:** the handler's comment says ParryReaction has no exit; it does, through this
+`Alive`. AI: its NodeCanvas tree has no parry condition in the export: check offline what holds
+it during the stagger before porting. Riposte: `Damage` takes the damage, `DamageImpact` when
+`canBeStunLocked`, clears `GotParry`. Presentation: `IsParried` = `GotParry`.
+
+**Shield maiden.** Parry: `OnParry` resets the attack lapse, `PARRY` bool on, private
+`_parryTime = maxParryTime` (**0.6 s** in the prefab). No `GotParry`. AI: `Attack()` refuses while
+`IsBeingParried()` (`_parryTime > 0`); movement during it to check. Recovery: a behaviour timer in
+its update → `ParryRecover` (`PARRY` off) → parryReactionToIdle → Idle. Riposte: `Damage` checks
+`GuardHit` first (check whether a front riposte is guarded), else damage and flash; a hit does not
+end the stagger, the timer does. Presentation: `IsParried` = the `PARRY` bool; the mirror sets
+`_parryTime` by reflection and suppresses that timer while mirroring. Replaces the handler's
+follower timer.
+
+**Acolyte (last, riskiest).** Parry: `Acolyte.Parry` sets `GotParry`, stops its lerp;
+`AcolyteBehaviour.Parry` plays ParryReaction, shakes the camera, `Animator.speed = 1.75`,
+**stops the tree**, and starts `AdjustParryDistance`, a lerp toward the **local** Penitent (a
+mirror must not run it). Recovery: `ParryBehaviour` on ParryReaction, **1 s** → `Alive` (layer,
+sprite, speed 1, Idle, life to half base, `StartBehaviour`). **Correction:** as for the old
+flagellant, ParryReaction does exit through this `Alive`. Riposte: `Damage` (outside its Attack
+state) takes the damage, flashes, plays Damage; then `GotParry` off and `StartBehaviour`.
+Presentation: `IsParried` = `GotParry`; the mirror stops and restarts the tree itself and sets the
+animator speed; followers keep `BlockFollowerBehaviourStart`.

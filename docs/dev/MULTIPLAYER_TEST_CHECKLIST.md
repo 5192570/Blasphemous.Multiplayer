@@ -32,19 +32,12 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B12 Flagellant B | `04ea7de` | Ledge fall not seen. |
 | B11 Menina | `0a46d20` | Guest-alone wake and attack, steps, animations and death all sync. Hand-over line not testable with the spawner: a debug enemy does not outlive its spawner leaving. Retest with an authored Menina (or Isabel or LionHead) if one is met. |
 | B7 Boomerang thrower (`rangedboomerang`, `rangedboomerangb`) | `b5efc13` | Tested on `e0df906`. The wanderer wanders, the B variant stands still. Both see the guest alone, throw at them, and hurt them with the boomerang and on contact. The boomerang can be parried. No flip; repeated throws match. Not reported: the B variant's killing hit online (it should just kill, no execution). Hand-over not testable with the spawner. |
+| B5 Bishop | `06ebeed` | All checks passed. Open question: a player hurt by it is not pushed back, so its next quick attack lands in their invulnerability window (logged, no hit). The invulnerability is vanilla (hurt clip plus 0.5 s); the missing push is not explained yet (vanilla pushes 2.75 units on a grounded normal hit). Compare offline. |
 | B8 Head thrower (`headthrower`, `headthrowerexploding`) | `cf512a5`, `c871f86` | **Shared heads** (head sync, protocol 18): same heads and float paths on both screens; heads switch target mid-chase. Exploding heads explode on both screens; the blast hits and knocks back the other player (watched with `dbg immortal on`, so the damage amount itself was not seen). Both players can hurt and kill the thrower. Expected: a late joiner does not see heads spawned before it entered. |
 | C2 Breakables broken while away | `34588a5` | A player entering the room later finds the breaks already applied. Needs the rebuilt server. |
 | C1 Breakables | `a0739ff` | Breaks sync; a rest restores them on both screens; simultaneous hits give no error. A break that reveals something looked synced, too (not proven whether live or via the reset). |
 
 ## Open
-
-### B5. Bishop (`bishop`) — `06ebeed`
-
-- [ ] Wakes when it hears or sees the **guest** alone (host far away).
-- [ ] Chase animation and position match; turns use the TURN clip without double turns or stuck poses.
-- [ ] Each attack plays once on the guest's screen (one packet per attack) and the spear hurts the guest there.
-- [ ] Hits play the hurt animation and blink on both screens; knock-back reaches the guest through position.
-- [ ] Death clip once; killing hit just kills.
 
 ### B13. Jar thrower (`jarthrower`) — `23aab5f`
 

@@ -22,7 +22,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | H X | ✅ Spawns and behaves (user) | ✅ `AcolyteEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `axeroller` | `AxeRoller` / `EN201` | Above floor | X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
 | `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | — | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `bishop` | `Bishop` / `EN14` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `BishopEnemySyncHandler` | 🟡 Implemented, untested |
+| `bishop` | `Bishop` / `EN14` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `BishopEnemySyncHandler` | ✅ Validated (user) |
 | `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | — | ✅ Works after the player-spawn signal fix (user) | ❌ No handler | 🚫 Refused while connected |
 | `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | H X | ✅ Spawns and behaves (user) | ✅ `CrossCrawlerEnemySyncHandler` (no execution online) | ✅ Validated (user), including chasing the guest |
 | `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | — | ✅ Spawns; unkillable by design (its Damage() only vanishes it). HP label 500/9999 cosmetic | ❌ No handler | 🚫 Refused while connected |

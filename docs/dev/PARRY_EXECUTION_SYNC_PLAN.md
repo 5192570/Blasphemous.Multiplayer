@@ -1,6 +1,6 @@
 # Parry and execution sync: plan for all enemies
 
-Status: **step 0 done (generic report path; WheelCarrier regression A4 passed). Step 1 done on the vicious dasher (user's choice over the flagellant): the user sees no desync (checklist B9). Steps 2+ not started.** Pick this up when the next enemy that can be
+Status: **step 0 done (generic report path; WheelCarrier regression A4 passed). Step 1 done on the vicious dasher (user's choice over the flagellant): the user sees no desync (checklist B9); the legionary copies it (B19, awaiting test). Section 6 is the refactor plan for the parry core (drafted, not started). Execution stays deferred until that is clean.** Pick this up when the next enemy that can be
 parried like the WheelCarrier needs a two-way parry, or when execution work starts.
 
 Today only the WheelCarrier syncs parries and executions both ways. Every other synced enemy
@@ -192,3 +192,96 @@ Each step ships and is tested on its own before the next.
 - How the riposte damage from `Execution(hit)` reaches the host today for the WheelCarrier, and
   whether it is reusable unchanged.
 - Bosses that can be parried are out of scope until boss sync exists.
+
+---
+
+## 6. Refactor plan: a shared parry core (drafted, not started)
+
+Scope decided by the user: parry, riposte and the opening of the execution window move to shared
+code. The execution itself (finishing move, observers' clone) waits until that is clean; the
+WheelCarrier is the only enemy with it and still has the one-frame blink.
+
+### 6.1 Inventory (decompiled code and the private prefab export)
+
+| Enemy | Parry sync today | Freezes the AI | Native recovery | Executable (online: off) |
+| --- | --- | --- | --- | --- |
+| WheelCarrier | two-way, own 1,358-line handler | `GotParry` (its `Update`) | `ParryBehaviour`, 3.5 s | yes, synced (blink bug) |
+| ViciousDasher | two-way (B9 passed) | `GotParry` (state machine pause) | `ParryBehaviour`, 10 s; `Alive` rewrites life to half base | yes |
+| Legionary | two-way (B19 pending) | `GotParry` (AttackState) | `ParryBehaviour`, 0.75 s; also opens `CanTakeDamage` | no (`IsExecutable` off) |
+| NewFlagellant | follower presentation only (SpecialState 6) | `GotParry` + `_parryRecoverTime` | behaviour timer `maxParryTime` (`Alive` clears) | yes |
+| Flagellant (old) | local only | `GotParry`, tree | `ParryBehaviour`, 1 s; `Alive` replays Idle | yes |
+| ShieldMaiden | follower presentation only (handler runs the timer) | `_parryTime` (attack lapse) | behaviour timer → `ParryRecover` (no `GotParry`) | yes |
+| Acolyte | local only (ParryReaction left on the next replay) | `StopBehaviour()` (tree stopped) | `ParryBehaviour`, 1 s → `Alive`: restarts the tree, **life to half base** | yes |
+
+Not synced yet, out of scope: FlyingPortrait, GhostKnight, LanceAngel, bosses.
+
+What this shows: the *episode* logic (who owns it, reports, mirror bookkeeping, ending it) is the
+same everywhere and is already written twice (dasher, legionary). The *presentation* (which flag
+freezes the AI, which state staggers, how it recovers, what `Alive` breaks) is per enemy and small.
+
+### 6.2 Design
+
+**`EnemyParrySync` (new, composition like `EnemyShotTracker`/`EnemyRemotePerception`).** One per
+handler, owns the episode:
+
+- owner side: `ownsLocalParry`; reports 1 on the native parry and 0 when it ends;
+- host side: `mirroredOwner`, begin/end, the throttled owner-left check, ends on authority loss
+  and death; never a timer (hard rule);
+- `CombatState`, `SupportsCombatStateSync`, `ApplyRemoteCombatState` forward to it;
+- `SuppressNativeRecovery` (host while mirroring);
+- `OnAuthoritativeHit()`: a hit on a mirrored stagger ends it the vanilla way (the riposte).
+
+**Episode end by polling, not by patching every `Damage` and `Alive`.** Owner side: in
+`OnSyncUpdate`, if it owns a parry and the adapter says the copy is no longer parried, report 0
+(riposte, recovery and any other vanilla exit, one path). Host side already works this way (the
+dasher's `TickParryMirror`). One bool per frame per parried enemy.
+
+**Adapter (per enemy, small).** An abstract class the handler implements in a few lines:
+
+- `bool IsParried` — the enemy's own flag (`GotParry`, the shield maiden's `_parryTime`, ...);
+- `void MirrorBegin()` / `void MirrorEnd(bool restore)` — presentation only: freeze flag, stagger
+  state, open to hits; restore = what `Alive` would do, minus its side effects;
+- `void ApplyRiposteHit()` — what the enemy's own `Damage` does to a parried copy (e.g. the
+  legionary closes `CanTakeDamage`), run by the authority's damage reaction;
+- optional `OnFollowerParryPhase(bool)` — a parry seen in the authority's SpecialState (the
+  enemy's phase encoding stays in the handler).
+
+**Generic patches (one file, `EnemyParryPatches.cs`).**
+
+- *Parry report:* one postfix with `TargetMethods()` over the concrete `Parry()` overrides from a
+  table (section 3.2: patch overrides, not `Enemy.Parry`).
+- *Recovery suppression:* one prefix on `ParryBehaviour.OnStateUpdate` (WheelCarrier, dasher,
+  legionary, both flagellant/acolyte controllers). Behaviour-timer enemies (NewFlagellant,
+  ShieldMaiden) keep a small enemy-specific patch.
+- *Follower `Alive` guard:* `Alive` overrides that rewrite life (dasher, acolyte) keep the life on
+  a follower (the dasher's `ViciousDasherAlivePatch`, generalised by the same table).
+
+**Riposte.** Vanilla routes a riposte through `Enemy.Execution(hit)` on executable enemies; online
+`DisableExecutionOnline` makes it a plain hit, which the normal damage report carries. So in this
+stage a riposte is "a hit on a parried copy": damage report, host `OnAuthoritativeHit`, the
+owner's poll reports 0. No new message.
+
+**Opening the execution window (state 2), designed now, switched on later.** The core already
+carries state 2: the owner's `GetStun`/`Execution` hook reports it, the adapter gets
+`MirrorExecutable()`/`EndExecutable()`, and the mirror ends on the owner's 0 or the death. It stays
+off (`DisableExecutionOnline`) per enemy until the execution stage, which reuses
+`EnemyExecutionStarted` and the WheelCarrier's observer clone.
+
+### 6.3 Steps (one commit and one test each)
+
+1. **Core plus patches, port the legionary** (smallest, `ParryBehaviour`, not executable). Its
+   B19 result is the baseline: behaviour must not change.
+2. **Port the dasher.** Regression: B9.
+3. **New two-way parry:** NewFlagellant, then Flagellant (old), then ShieldMaiden, then Acolyte
+   (the tree restart and the life rewrite in `Alive` make it the riskiest). Each replaces that
+   handler's one-way parry code.
+4. **Execution window (state 2)** on one executable enemy, with the execution stage.
+5. **WheelCarrier onto the core**, last (step 5 of section 4).
+
+### 6.4 Questions for the user
+
+- A parry by the **host** opens the copies to the guest's hits too (the legionary does this). Make
+  that the rule for every enemy, or keep each copy closed except for its own player's parry?
+- Two players parry the same stagger: the latest owns it (the dasher's rule). Keep it?
+- The planned per-enemy riposte experiment: run it as its own pass first, or fold it into each
+  port's test (step 3)?

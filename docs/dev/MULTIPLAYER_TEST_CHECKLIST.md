@@ -46,7 +46,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 - [ ] Hits play the hurt animation and blink on both screens; knock-back reaches the guest through position.
 - [ ] Death clip once; killing hit just kills.
 
-### B13. Jar thrower (`jarthrower`) — `JARSYNC`
+### B13. Jar thrower (`jarthrower`) — `23aab5f`
 
 New handler. Code reading only: its animation clips are not in the prefab export, so where the throw and jump-curve events sit was inferred.
 

@@ -39,18 +39,9 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B14 Coward trapper (`cowardtrapper`) | `97b4d57`, `cd9c7de` | **Shared traps** (protocol 19): traps spawn, hurt, break on a hit and vanish on their own on both screens. Sees and hurts the guest alone; either player can kill it. |
 | B13 Jar thrower (`jarthrower`) | `23aab5f`, `67f09e1` | Wander, drink-heal, chase hops, jump-and-throw, jars and death all sync; it sees and hurts the guest alone. The apex hang was the special-state cap (removed in protocol 20). |
 | B15 Drowned corpse (`drownedcorpse`) | `1efea4d`, `67f09e1` | Rising, run, sinking, the guest's hits and its run hurting the guest all sync. Known, deferred to the enemy smoothness work: a 100–300 ms start lag on the guest's screen (the usual snapshot delay while it accelerates from rest); it ends together with the host's copy. |
+| B16 Bell carrier (`bellcarrier`) | `1c701eb` | Syncs; detects the guest; the front is guarded. Seen: while charging it keeps going toward a far host in line ahead even with the guest right behind it. Vanilla-equivalent: the charge continues while **any** Penitent-tagged player is the first thing in its 15-unit ray ahead, and it only turns once it stops. Left as is (user). Wall crash not tested (no wall nearby). |
 
 ## Open
-
-### B16. Bell carrier (`bellcarrier`) — `1c701eb`
-
-New handler. Needs protocol 20 (its special state uses values above 7). Its front is guarded (vanilla): only hits on its back hurt it. Spawn it on flat ground with room to charge.
-
-- [ ] Waking (bell rising), idle, start of the run, running, stopping, turning and crashing into a wall match on both screens, at the same place and facing.
-- [ ] It wakes for the **guest** alone (host far away), turns to them and charges when the guest stands in front of it on the same floor.
-- [ ] Its charge hurts the guest on the guest's screen, and the host on the host's screen.
-- [ ] Front hits do nothing for either player. Back hits flash on both screens and make it turn to chase, for either player.
-- [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
 
 ### B17. Roller (`roller`) — `a634b0d`
 

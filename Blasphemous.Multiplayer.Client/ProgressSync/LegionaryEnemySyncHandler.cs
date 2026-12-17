@@ -41,7 +41,8 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// who parries owns the episode on their copy (vanilla) and a follower owner reports parried, then
 /// normal when its riposte or the recovery ends it. The host mirrors it without native calls:
 /// GotParry (the AI holds), the Parry state, open to hits; the mirror's own recovery is suppressed
-/// and ends on the owner's report, a hit, the owner leaving, or authority loss. A parry seen in
+/// and ends on the owner's report, a hit, the owner leaving, or authority loss (never on a timer:
+/// hard rules). A parry seen in
 /// the authority's phase also opens a follower copy to its player's hits until the phase ends.
 /// Not mirrored: the push-back when a guest guards the spin (that copy only).
 /// </summary>
@@ -79,7 +80,6 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
         AccessTools.PropertySetter(typeof(LegionaryBehaviour), "Legionary");
 
     private const float MirrorOwnerCheckInterval = 0.5f;
-    private const float MirrorTimeout = 3f;
     private const float LocalHurtEcho = 0.5f;
 
     private LegionaryEnemy _legionary;
@@ -102,7 +102,6 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
     // Two-way parry.
     private bool _ownsLocalParry;
     private string _mirroredParryOwner;
-    private float _mirrorStartedAt;
     private float _nextMirrorOwnerCheck;
     private bool _mirrorOpenedDamage;
 
@@ -380,7 +379,6 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
     private void BeginParryMirror(string ownerName)
     {
         _mirroredParryOwner = ownerName;
-        _mirrorStartedAt = Time.unscaledTime;
         _nextMirrorOwnerCheck = Time.unscaledTime + MirrorOwnerCheckInterval;
         // What vanilla Parry() does, without calling it: stop the lunge, hold the AI, stagger, open.
         if (_legionary.MotionLerper != null && _legionary.MotionLerper.IsLerping) _legionary.MotionLerper.StopLerping();
@@ -420,11 +418,6 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
         {
             // The host's own hit ended it the vanilla way (Legionary.Damage).
             EndParryMirror("stagger ended by a hit", restore: false);
-            return;
-        }
-        if (Time.unscaledTime - _mirrorStartedAt > MirrorTimeout)
-        {
-            EndParryMirror("no recovery report", restore: true);
             return;
         }
         if (Time.unscaledTime < _nextMirrorOwnerCheck) return;

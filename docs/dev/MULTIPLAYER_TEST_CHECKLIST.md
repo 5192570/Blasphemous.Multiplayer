@@ -52,7 +52,7 @@ New handler. Needs protocol 20 (its special state uses values above 7). Its fron
 - [ ] Front hits do nothing for either player. Back hits flash on both screens and make it turn to chase, for either player.
 - [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
 
-### B17. Roller (`roller`) — `ROLLCOMMIT`
+### B17. Roller (`roller`) — `a634b0d`
 
 New handler. It rolls away when a player comes close, then stops, turns and shoots a straight projectile. It has no contact damage (vanilla).
 

@@ -39,7 +39,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B14 Coward trapper (`cowardtrapper`) | `97b4d57`, `cd9c7de` | **Shared traps** (protocol 19): traps spawn, hurt, break on a hit and vanish on their own on both screens. Sees and hurts the guest alone; either player can kill it. |
 | B13 Jar thrower (`jarthrower`) | `23aab5f`, `67f09e1` | Wander, drink-heal, chase hops, jump-and-throw, jars and death all sync; it sees and hurts the guest alone. The apex hang was the special-state cap (removed in protocol 20). |
 | B15 Drowned corpse (`drownedcorpse`) | `1efea4d`, `67f09e1` | Rising, run, sinking, the guest's hits and its run hurting the guest all sync. Known, deferred to the enemy smoothness work: a 100–300 ms start lag on the guest's screen (the usual snapshot delay while it accelerates from rest); it ends together with the host's copy. |
-| B16 Bell carrier (`bellcarrier`) | `1c701eb` | Syncs; detects the guest; the front is guarded. Seen: while charging it keeps going toward a far host in line ahead even with the guest right behind it. Vanilla-equivalent: the charge continues while **any** Penitent-tagged player is the first thing in its 15-unit ray ahead, and it only turns once it stops. Left as is (user). Wall crash not tested (no wall nearby). |
+| B16 Bell carrier (`bellcarrier`) | `1c701eb` | Syncs; detects the guest; the front is guarded. Seen: while charging it keeps going toward a far host in line ahead even with the guest right behind it. Vanilla-equivalent: the charge continues while **any** Penitent-tagged player is the first thing in its 15-unit ray ahead, and it only turns once it stops. Left as is (user). **Retest later:** the wall crash, in a spot with walls on both sides (crash animation, push-back and turn on both screens). |
 
 ## Open
 
@@ -51,6 +51,17 @@ New handler. It rolls away when a player comes close, then stops, turns and shoo
 - [ ] It reacts to the **guest** alone (host far away): rolls away from them, then shoots at them.
 - [ ] Each shot fires on both screens; the projectile hurts the guest on the guest's screen and the host on the host's. A player's own screen decides whether they were hit (the other player's projectile copy passes through their puppet; expected).
 - [ ] Hits blink on both screens; HP labels agree. It cannot be hurt while rolling (vanilla), on either screen.
+- [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
+
+### B18. Axe roller (`axeroller`) — `AXECOMMIT`
+
+New handler. It rolls at you when close (the roll hurts), stops, then throws a curved axe. Vanilla aims every axe at the local player; online the host's copy throws at the player it targets, and the guest's copy at the nearest player it faces.
+
+- [ ] Rolling, stopping, turning and the throw animation match on both screens, at the same place and facing.
+- [ ] It reacts to the **guest** alone (host far away): rolls at them and throws at them. On the host's screen the axe flies at the guest's puppet, not at the host.
+- [ ] Its roll hurts the guest on the guest's screen (and the host on the host's).
+- [ ] Each axe hurts the guest on the guest's screen. The other player's axe copy passes through your puppet (expected).
+- [ ] Hits: blink, the hurt animation and the small push-back show on both screens, for either player's hit, with no jitter on the guest's screen.
 - [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
 
 ## What to send back

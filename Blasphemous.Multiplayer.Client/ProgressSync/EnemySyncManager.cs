@@ -74,6 +74,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.BellCarrier.BellCarrier), typeof(BellCarrierEnemySyncHandler) },
         // Roller (EN20): rolling as SpecialState, shots relayed; puppets sensed; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.Roller.Roller), typeof(RollerEnemySyncHandler) },
+        // Axe roller (EN201): rolling and hurt as SpecialState, axe throws relayed and re-aimed; execution disabled online.
+        { typeof(Gameplay.GameControllers.Enemies.Roller.AxeRoller), typeof(AxeRollerEnemySyncHandler) },
         // Vicious dasher (EN26): dash wind-up, lunge, attack loop and parry as SpecialState; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.ViciousDasher.ViciousDasher), typeof(ViciousDasherEnemySyncHandler) },
         // Flagellant (EN01, Flagellant and NewFlagellant prefabs): walk/run, heavy and fast attacks, parry and falling as SpecialState; execution disabled online.

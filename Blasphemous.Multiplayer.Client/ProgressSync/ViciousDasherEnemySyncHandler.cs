@@ -57,7 +57,6 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     private ViciousDasherEnemy _dasher;
     private bool _isAuthority = true;
     private bool _deathPlayed;
-    private bool _loggedFirstAuthority;
     private byte _appliedState = PresentationUnknown;
 
     // ViciousDasherBehaviour.ResetParryRecover: the pause after a hit ends a parry stagger.
@@ -243,8 +242,6 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
         if (_isAuthority || IsDead) return;
         EndLocalParryOwnership("riposte");
         _localRecoverUntil = Time.time + LocalParryRecoverSeconds;
-        // TEMPORARY (DasherParryProbe): shows the fix engaging in the test logs.
-        DasherParryProbe.Log($"Local recover pause started (follower riposte): {DasherParryProbe.Describe(_dasher)}");
         _dasher.IsAttacking = false;
         ViciousDasherAnimatorInyector animator = _dasher.AnimatorInjector;
         if (animator == null) return;
@@ -256,19 +253,12 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     {
         _localRecoverUntil = 0f;
         _appliedState = PresentationUnknown;
-        DasherParryProbe.Log($"Local recover pause ended, re-applying authority state {_latestState}");
         if (_latestState != PresentationUnknown) ApplySpecialState(_latestState, null);
     }
 
     internal override void SetAuthority(bool authority)
     {
         if (_dasher == null) return;
-        // TEMPORARY (DasherParryProbe): authority changes, to see whether the parry failures follow a handoff.
-        if (authority != _isAuthority || !_loggedFirstAuthority)
-        {
-            _loggedFirstAuthority = true;
-            DasherParryProbe.Log($"SetAuthority({authority}) on {Main.Multiplayer?.PlayerName}: {DasherParryProbe.Describe(_dasher)}");
-        }
         // A mirror belongs to the authority copy; a local parry this copy now owns natively needs no report.
         if (!authority) EndParryMirror("this copy is no longer the authority", restore: true);
         else _ownsLocalParry = false;

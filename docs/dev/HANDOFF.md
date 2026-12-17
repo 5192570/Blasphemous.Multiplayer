@@ -8,7 +8,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 - **Current goal:** finish testing the synced enemies, fix the vicious dasher's guest parry, then start the agreed non-enemy plans.
 - **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb (guard included), Runner, Reek (death fix included), Nun, Shield maiden, Firethrower, Flagellant (all three prefabs; ledge fall not seen). Decor breakables sync, Prie Dieu restore included. The Prie Dieu same-room restriction works.
 - **Untested:** Bishop (B5), boomerang thrower (B7), head thrower (B8), Menina (B11). An overnight audit of these four found two hand-over leftovers, fixed in `911c10d` (Menina and boomerang thrower: a follower copy that becomes the authority clears the mirrored walk state); new checklist lines cover them. Bishop and head thrower: nothing found.
-- **Vicious dasher (B9):** syncs, but the guest's parry often fails on the guest's screen (no stagger, keeps attacking), sticky per session or room. A temporary probe is in: `DasherParryProbe.cs` and the `SetAuthority` log in `ViciousDasherEnemySyncHandler.cs`, tag `[DasherParryDiag]`. The leading theory and a prepared fix (a local recover pause on followers) are in the checklist under B9. Fix in `0a9d06f` (local recover pause on followers). First round: the guest's log shows the pause after each of 4 follower parries; awaiting the user's visual confirmation and the other B9 layouts. Remove the probe once B9 passes. The host not seeing a guest's parry is the parry plan's job (below), not this bug.
+- **Vicious dasher (B9):** syncs, but the guest's parry often fails on the guest's screen (no stagger, keeps attacking), sticky per session or room. The temporary probe (`DasherParryProbe.cs`, `[DasherParryDiag]`) was removed after the fix passed. The leading theory and a prepared fix (a local recover pause on followers) are in the checklist under B9. Fix in `0a9d06f` (local recover pause on followers). With the two-way parry (`e6f7879`) the user sees no desync on either screen.
 - **Plans, not implemented:**
   - [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md): agreed model. D0 groundwork from the code is written (every death route ends in `Entity.KillInstanteneously`; recommendation: stop the death before `Status.Dead` for the downed state). Menu reset decided: it counts as giving up.
   - [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md): boss room investigation and plan R0–R3 (lock in `Door.EnterDoor`, boss scenes from the `_BOSSDEAD` flags). User answers recorded; generic popup text for now.
@@ -19,12 +19,11 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 ## Next steps, in order
 
-1. **Parry step 0 regression test:** checklist A4 (WheelCarrier parry and riposte execution through the now-generic combat-state report). Then step 1, two-way parry on the **vicious dasher** (written, untested): the B9 "Two-way parry" lines in the checklist. Next enemy after that, per the plan's step 2.
-2. **Dasher parry:** finish the B9 tests on `0a9d06f`. If they pass, remove the probe.
-3. The rest of the checklist: B11 Menina, B5 Bishop, B7 boomerang thrower, B8 head thrower, hand-over lines included.
-4. Answer the questions in the death plan (section 7) and the co-op notes (item 2). Then the two log-only probes, D0 and R0, which can share one opt-in probe build.
-5. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary).
-6. Parry and execution sync, steps 2+ per its plan.
+1. **Parry step 0 regression test:** checklist A4 (WheelCarrier parry and riposte execution through the now-generic combat-state report). Step 1, two-way parry on the **vicious dasher**, passed (user: no desync). Next: the plan's step 2, one enemy per commit.
+2. The rest of the checklist: B11 Menina, B5 Bishop, B7 boomerang thrower, B8 head thrower, hand-over lines included.
+3. Answer the questions in the death plan (section 7) and the co-op notes (item 2). Then the two log-only probes, D0 and R0, which can share one opt-in probe build.
+4. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary).
+5. Parry and execution sync, steps 2+ per its plan.
 
 ## Suggested opening for the next session
 

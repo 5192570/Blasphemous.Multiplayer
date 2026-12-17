@@ -154,6 +154,10 @@ For each test, note: **who entered the room first** (that player is the room's a
 - [ ] The host's own parries still look as before on both screens.
 - Logs: guest `[CombatStateSync] Reported local state enemy=ViciousDasher ... state=1`, then `state=0`; host `[CombatStateSync] ViciousDasher host mirrors parry by Cracky`, then `... ended: stagger ended by a hit` (riposte) or `owner recovered` (no riposte).
 
+**Results (user, online, `e6f7879`):** "Seems fixed now. I don't see any desync." This covers the dasher parry on both screens with the two-way parry. Each line above was not reported separately. The temporary probe (`DasherParryProbe.cs` and its log lines) was removed after this result.
+
+**Correction to the theory above:** the user always enters a room first, so the guest's copy was always the follower. Room authority cannot be what varied. What most likely varied (not proven, since no failing log was captured) is the authority copy's state at the moment of the guest's riposte. In its attack loop (`ATTACK` held), the follower copy restarted attacking. Otherwise it fell back to idle, and the parry looked fine. The fix covers both cases.
+
 ### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384` ✅
 
 - [x] Patrol walk and chase run look the same on the guest's screen (walk clip vs run clip).

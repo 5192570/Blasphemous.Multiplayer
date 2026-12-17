@@ -52,6 +52,11 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     private bool _loggedFirstAuthority;
     private byte _appliedState = PresentationUnknown;
 
+    // ViciousDasherBehaviour.ResetParryRecover: the pause after a hit ends a parry stagger.
+    private const float LocalParryRecoverSeconds = 1f;
+    private float _localRecoverUntil;
+    private byte _latestState = PresentationUnknown;
+
     protected override void OnAttach()
     {
         _dasher = Enemy as ViciousDasherEnemy;
@@ -82,6 +87,41 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     internal override void OnAuthorityContextChanged(string reason)
     {
         _appliedState = PresentationUnknown;
+        _localRecoverUntil = 0f;
+    }
+
+    internal override void OnSyncUpdate()
+    {
+        if (_localRecoverUntil > 0f && Time.time >= _localRecoverUntil) EndLocalRecover();
+    }
+
+    /// <summary>
+    /// Follower: this client's player parried the copy and their own hit (the automatic riposte) ended
+    /// the stagger. Vanilla then idles for a second (Damage → ResetParryRecover → the state machine's
+    /// pause state, which stops the attack), but a follower's state machine is off and the authority's
+    /// copy, never parried, is still attacking: the mirrored ATTACK would restart the loop at once.
+    /// Hold the vanilla pause locally, then take the authority's current state again. Presentation
+    /// only, for the player who parried.
+    /// </summary>
+    internal void BeginLocalRecover()
+    {
+        if (_isAuthority || IsDead) return;
+        _localRecoverUntil = Time.time + LocalParryRecoverSeconds;
+        // TEMPORARY (DasherParryProbe): shows the fix engaging in the test logs.
+        DasherParryProbe.Log($"Local recover pause started (follower riposte): {DasherParryProbe.Describe(_dasher)}");
+        _dasher.IsAttacking = false;
+        ViciousDasherAnimatorInyector animator = _dasher.AnimatorInjector;
+        if (animator == null) return;
+        animator.StopAttack();
+        animator.ResetDash();
+    }
+
+    private void EndLocalRecover()
+    {
+        _localRecoverUntil = 0f;
+        _appliedState = PresentationUnknown;
+        DasherParryProbe.Log($"Local recover pause ended, re-applying authority state {_latestState}");
+        if (_latestState != PresentationUnknown) ApplySpecialState(_latestState, null);
     }
 
     internal override void SetAuthority(bool authority)
@@ -95,6 +135,7 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
         }
         _isAuthority = authority;
         _appliedState = PresentationUnknown;
+        _localRecoverUntil = 0f;
 
         if (!authority)
         {
@@ -131,7 +172,17 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
 
     internal override void ApplySpecialState(byte state, string authorityName)
     {
-        if (_isAuthority || IsDead || state > PresentationParried || state == _appliedState) return;
+        if (_isAuthority || IsDead || state > PresentationParried) return;
+        _latestState = state;
+        if (_localRecoverUntil > 0f)
+        {
+            // The authority moving on (a dash or a lunge) ends the local pause early: the snapshots
+            // already move the copy, so it should look like it.
+            if (state != PresentationDashWindUp && state != PresentationLunge) return;
+            _localRecoverUntil = 0f;
+            _appliedState = PresentationUnknown;
+        }
+        if (state == _appliedState) return;
         ViciousDasherAnimatorInyector animator = _dasher.AnimatorInjector;
         if (animator == null) return;
 
@@ -243,6 +294,31 @@ internal static class ViciousDasherFollowerDashPatch
     [HarmonyLib.HarmonyPrefix]
     private static bool Prefix(ViciousDasherBehaviour __instance) =>
         ViciousDasherEnemySyncHandler.FindFollowerHandler(__instance) == null;
+}
+
+/// <summary>
+/// Follower: a local hit that ends this client's own parry stagger starts the vanilla one-second
+/// recover pause locally (<see cref="ViciousDasherEnemySyncHandler.BeginLocalRecover"/>).
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(ViciousDasherEnemy), nameof(ViciousDasherEnemy.Damage), new[] { typeof(Hit) })]
+internal static class ViciousDasherFollowerRecoverPatch
+{
+    [HarmonyLib.HarmonyPrefix]
+    private static void Prefix(ViciousDasherEnemy __instance, out bool __state)
+    {
+        ViciousDasherEnemySyncHandler handler = ViciousDasherEnemySyncHandler.FindFollowerHandler(__instance);
+        __state = handler != null && __instance.ViciousDasherBehaviour != null && __instance.ViciousDasherBehaviour.GotParry;
+    }
+
+    [HarmonyLib.HarmonyPostfix]
+    private static void Postfix(ViciousDasherEnemy __instance, bool __state)
+    {
+        // Vanilla ignores hits during a lunge; then the parry is still on and nothing changes.
+        if (!__state || __instance == null || __instance.Status.Dead) return;
+        if (__instance.ViciousDasherBehaviour != null && __instance.ViciousDasherBehaviour.GotParry) return;
+        ViciousDasherEnemySyncHandler handler = ViciousDasherEnemySyncHandler.FindFollowerHandler(__instance);
+        if (handler != null) handler.BeginLocalRecover();
+    }
 }
 
 /// <summary>

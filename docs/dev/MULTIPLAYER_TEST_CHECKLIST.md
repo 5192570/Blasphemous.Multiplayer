@@ -32,7 +32,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B12 Flagellant B | `04ea7de` | Ledge fall not seen. |
 | B11 Menina | `0a46d20` | Guest-alone wake and attack, steps, animations and death all sync. Hand-over line not testable with the spawner: a debug enemy does not outlive its spawner leaving. Retest with an authored Menina (or Isabel or LionHead) if one is met. |
 | B7 Boomerang thrower (`rangedboomerang`, `rangedboomerangb`) | `b5efc13` | Tested on `e0df906`. The wanderer wanders, the B variant stands still. Both see the guest alone, throw at them, and hurt them with the boomerang and on contact. The boomerang can be parried. No flip; repeated throws match. Not reported: the B variant's killing hit online (it should just kill, no execution). Hand-over not testable with the spawner. |
-| B8 Head thrower (`headthrower`, `headthrowerexploding`) | `cf512a5`, `c871f86` | **Shared heads** (head sync, protocol 18): same heads and float paths on both screens; heads switch target mid-chase. Exploding heads explode on both screens; the blast hits and knocks back the other player (watched with `dbg immortal on`, so the damage amount itself was not seen). Not reported one by one: the thrower's hurt and death lines. Expected: a late joiner does not see heads spawned before it entered. |
+| B8 Head thrower (`headthrower`, `headthrowerexploding`) | `cf512a5`, `c871f86` | **Shared heads** (head sync, protocol 18): same heads and float paths on both screens; heads switch target mid-chase. Exploding heads explode on both screens; the blast hits and knocks back the other player (watched with `dbg immortal on`, so the damage amount itself was not seen). Both players can hurt and kill the thrower. Expected: a late joiner does not see heads spawned before it entered. |
 | C2 Breakables broken while away | `34588a5` | A player entering the room later finds the breaks already applied. Needs the rebuilt server. |
 | C1 Breakables | `a0739ff` | Breaks sync; a rest restores them on both screens; simultaneous hits give no error. A break that reveals something looked synced, too (not proven whether live or via the reset). |
 
@@ -45,6 +45,16 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 - [ ] Each attack plays once on the guest's screen (one packet per attack) and the spear hurts the guest there.
 - [ ] Hits play the hurt animation and blink on both screens; knock-back reaches the guest through position.
 - [ ] Death clip once; killing hit just kills.
+
+### B13. Jar thrower (`jarthrower`) — `JARSYNC`
+
+New handler. Code reading only: its animation clips are not in the prefab export, so where the throw and jump-curve events sit was inferred.
+
+- [ ] Wanders and drinks (heal animation) the same on both screens; HP rises on both labels after a drink.
+- [ ] Sees and goes after the **guest** alone (host far away): runs, hops toward them.
+- [ ] Hops and the jump-and-throw look the same on the guest's screen (no sliding through the air, no landing loop).
+- [ ] Each throw sends one jar on the guest's screen too; a jar hurts the guest there. The host's jar flies through the guest's puppet (expected: each screen's own jar hits its own player).
+- [ ] Hits flash on both screens; death plays once on both, either player killing it.
 
 ## What to send back
 

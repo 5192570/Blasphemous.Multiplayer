@@ -40,38 +40,13 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B13 Jar thrower (`jarthrower`) | `23aab5f`, `67f09e1` | Wander, drink-heal, chase hops, jump-and-throw, jars and death all sync; it sees and hurts the guest alone. The apex hang was the special-state cap (removed in protocol 20). |
 | B15 Drowned corpse (`drownedcorpse`) | `1efea4d`, `67f09e1` | Rising, run, sinking, the guest's hits and its run hurting the guest all sync. Known, deferred to the enemy smoothness work: a 100–300 ms start lag on the guest's screen (the usual snapshot delay while it accelerates from rest); it ends together with the host's copy. |
 | B16 Bell carrier (`bellcarrier`) | `1c701eb` | Syncs; detects the guest; the front is guarded. Seen: while charging it keeps going toward a far host in line ahead even with the guest right behind it. Vanilla-equivalent: the charge continues while **any** Penitent-tagged player is the first thing in its 15-unit ray ahead, and it only turns once it stops. Left as is (user). **Retest later:** the wall crash, in a spot with walls on both sides (crash animation, push-back and turn on both screens). |
+| B17 Roller (`roller`) | `a634b0d`, `2caedfd` | Rolling away, stopping, turning, reacting to the guest alone, contact damage, no hitbox while rolling, hits and death all sync. Shots now share their destruction (hit, wall, struck down) and the guest is noticed at the host's range (Penitent footprint). Known, deferred to the smoothness work: a throw sometimes starts later on one screen, so one copy flies a little earlier. |
+| B18 Axe roller (`axeroller`) | `da2a2e3`, `2caedfd` | All items passed, shared axe destruction and equal notice range included. |
 
 ## Open
 
-### B17. Roller (`roller`) — `a634b0d`, `2caedfd`
+**Note: sensor range change (`2caedfd`, passed for the rollers).** Remote players used to be tested against an enemy's sensors as three points on their body, while the real Penitent trips a sensor with the edge of its collider box, so enemies noticed the guest later. A puppet is now tested with the local Penitent's own boxes. This touches every sensor-driven enemy (WaxCrawler, Bishop, Firethrower, bell carrier, rollers and others): if one now reacts to the guest *earlier* than to the host, or from too far, say which. The host's log gets one `[Footprint]` line per sensor kind (collider names, layers, sizes, offsets); please send those lines.
 
-New handler. It rolls away when a player comes close, then stops, turns and shoots a straight projectile. Its idle body hurts on contact; rolling, it has no hitbox (vanilla).
-
-First test: spawn, rolling, contact damage, no hitbox while rolling and the projectile hurting the guest all worked. Two issues, now fixed (retest):
-
-- [ ] **Shared projectile destruction.** A shot that hits a player, a wall, or is struck down on one screen disappears on the other screen too. Expected leftover: a shot that just flies off and expires does so on each screen on its own.
-- [ ] **Guest noticed at the same range as the host.** It now rolls away from (and turns to) the guest at the same distance it does for the host. This changes every enemy that uses sensors (see the note below B18).
-
-- [ ] Rolling away, stopping and turning match on both screens, at the same place and facing.
-- [ ] It reacts to the **guest** alone (host far away): rolls away from them, then shoots at them.
-- [ ] Each shot fires on both screens; the projectile hurts the guest on the guest's screen and the host on the host's. A player's own screen decides whether they were hit (the other player's projectile copy passes through their puppet; expected).
-- [ ] Hits blink on both screens; HP labels agree. It cannot be hurt while rolling (vanilla), on either screen.
-- [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
-
-### B18. Axe roller (`axeroller`) — `da2a2e3`
-
-New handler. It rolls at you when close (the roll hurts), stops, then throws a curved axe. Vanilla aims every axe at the local player; online the host's copy throws at the player it targets, and the guest's copy at the nearest player it faces.
-
-- [ ] Rolling, stopping, turning and the throw animation match on both screens, at the same place and facing.
-- [ ] It reacts to the **guest** alone (host far away): rolls at them and throws at them. On the host's screen the axe flies at the guest's puppet, not at the host.
-- [ ] Its roll hurts the guest on the guest's screen (and the host on the host's).
-- [ ] Each axe hurts the guest on the guest's screen. The other player's axe copy passes through your puppet (expected).
-- [ ] An axe that hits a player on one screen disappears on the other screen too (`2caedfd`).
-- [ ] It notices the guest at the same range as the host.
-- [ ] Hits: blink, the hurt animation and the small push-back show on both screens, for either player's hit, with no jitter on the guest's screen.
-- [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
-
-**Note: sensor range change (`2caedfd`).** Remote players used to be tested against an enemy's sensors as three points on their body, while the real Penitent trips a sensor with the edge of its collider box, so enemies noticed the guest later. A puppet is now tested with the local Penitent's own boxes. This touches every sensor-driven enemy (WaxCrawler, Bishop, Firethrower, bell carrier, rollers and others): if one now reacts to the guest *earlier* than to the host, or from too far, say which. The host's log gets one `[Footprint]` line per sensor kind (collider names, layers, sizes, offsets); please send those lines.
 
 ## What to send back
 

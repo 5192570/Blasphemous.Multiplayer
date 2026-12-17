@@ -20,7 +20,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `stoners` (stone thrower) | `Stoners` / `EN05` | On floor | — | ✅ Spawns and behaves offline (user) | ✅ `StonersEnemySyncHandler` | ✅ Validated (user), including a guest alone |
 | `acolyte` | `Acolyte` / `EN02` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `AcolyteEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | H X | ✅ Spawns and behaves (user) | ✅ `AcolyteEnemySyncHandler` (no execution online) | ✅ Validated (user) |
-| `axeroller` | `AxeRoller` / `EN201` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `AxeRollerEnemySyncHandler` (no execution online) | 🟡 Implemented, untested |
+| `axeroller` | `AxeRoller` / `EN201` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `AxeRollerEnemySyncHandler` (no execution online) | ✅ Validated in multiplayer (user) |
 | `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `BellCarrierEnemySyncHandler` | ✅ Validated (user); retest the wall crash where there are walls on both sides |
 | `bishop` | `Bishop` / `EN14` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `BishopEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | — | ✅ Works after the player-spawn signal fix (user) | ✅ `CowardTrapperEnemySyncHandler` | ✅ Validated (user), shared traps included |
@@ -41,7 +41,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `RangedBoomerangEnemySyncHandler` | ✅ Validated (user), boomerang parry included |
 | `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `RangedBoomerangEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `reek` | `Reek` / `EN08` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `ReekEnemySyncHandler` | ✅ Validated (user), including the guest's death fix |
-| `roller` | `Roller` / `EN20` | Above floor | X | ✅ Spawns and behaves (user); no collision or contact damage, apparently by design | 🟡 `RollerEnemySyncHandler` (no execution online) | 🟡 Implemented, untested |
+| `roller` | `Roller` / `EN20` | Above floor | X | ✅ Spawns and behaves (user); no hitbox while rolling (vanilla) | ✅ `RollerEnemySyncHandler` (no execution online) | ✅ Validated in multiplayer (user) |
 | `runner` | `Runner` / `EN33` | Above floor | X | ✅ Spawns and behaves (user). One `NullReferenceException` per spawn in `RunnerBehaviour.OnUpdate`: its first frame read `Target` before the player-spawn signal set it. Debug spawns now get the Penitent as target at creation; retest clean (user) | ✅ `RunnerEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | ✅ `ShieldMaidenEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `ViciousDasherEnemySyncHandler` (no execution online) | ✅ Validated (user), two-way parry included |
@@ -66,7 +66,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3): 31 synced and validated in multiplayer; `roller` and `axeroller` synced, untested; `legionary` has no handler yet (refused while connected; planned with the parry work).
+Totals: 34 targets (ChimeRinger removed, see tier 3): 33 synced and validated in multiplayer; `legionary` has no handler yet (refused while connected; planned with the parry work).
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 

@@ -30,6 +30,7 @@ internal class Main : BaseUnityPlugin
 
         gameObject.AddComponent<ConnectionDisplay>();
         gameObject.AddComponent<PlayerDisplay>();
+        gameObject.AddComponent<FpsDisplay>();
     }
 
     /// <summary>

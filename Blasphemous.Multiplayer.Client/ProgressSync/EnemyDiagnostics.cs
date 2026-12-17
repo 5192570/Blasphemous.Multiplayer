@@ -45,6 +45,8 @@ internal static class EnemyDiagnostics
     internal const bool EnableWheelCarrierStateDiagnostics = false;
     // Generic combat-state (parry/execution) report path: [CombatStateDiag].
     internal const bool EnableCombatStateDiagnostics = false;
+    // Head thrower head spawns (host announce, guest create): [HeadSync]. On for the first test round.
+    internal const bool EnableHeadSpawnDiagnostics = true;
     internal const bool EnablePenitentVisibilityDiagnostics = false;
     internal const bool EnableEnemyTierDiagnostics = false;
     // Temporary bring-up streams (on while the user tests them).

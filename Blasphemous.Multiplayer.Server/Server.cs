@@ -141,6 +141,7 @@ public class Server
                 case NetworkType.EnemyExecutionStarted: receivePlayerEnemyExecutionStarted(e.ip, data); break;
                 case NetworkType.EnemyDebugSpawn: receivePlayerEnemyDebugSpawn(e.ip, data); break;
                 case NetworkType.BreakableBroken: receivePlayerBreakableBroken(e.ip, data); break;
+                case NetworkType.EnemyHeadSpawn: receivePlayerEnemyHeadSpawn(e.ip, data); break;
                 case NetworkType.EnemyPosition: receivePlayerEnemyPosition(e.ip, data); break;
                 case NetworkType.PlayerImpact: receivePlayerImpact(e.ip, data); break;
                 case NetworkType.EnemyAttack: receivePlayerEnemyAttack(e.ip, data); break;
@@ -1359,6 +1360,50 @@ public class Server
         catch (Exception ex)
         {
             Logger.Warn($"Ignored malformed enemy attack packet: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    // A chasing head spawned by the scene host's head thrower, relayed to the other players in the scene.
+    private void receivePlayerEnemyHeadSpawn(string playerIp, byte[] data)
+    {
+        try
+        {
+            string sceneName;
+            long epoch;
+            using (MemoryStream stream = new MemoryStream(data))
+            using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+            {
+                sceneName = reader.ReadString();
+                string throwerId = reader.ReadString();
+                int generation = reader.ReadInt32();
+                epoch = reader.ReadInt64();
+                string headId = reader.ReadString();
+                float x = reader.ReadSingle(); float y = reader.ReadSingle();
+                if (stream.Position != stream.Length || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(throwerId) ||
+                    string.IsNullOrEmpty(headId) || generation < 0 || epoch < 0) return;
+            }
+
+            PlayerInfo sender = getCurrentPlayer(playerIp);
+            if (sender == null || sender.sceneName != sceneName || !_sceneAuthority.IsHost(playerIp, sceneName, epoch))
+            {
+                Logger.Warn($"Rejected head spawn from non-authority or stale epoch: player={sender?.name}, scene={sceneName}, epoch={epoch}");
+                return;
+            }
+
+            foreach (KeyValuePair<string, PlayerInfo> pair in connectedPlayers)
+            {
+                PlayerInfo peer = pair.Value;
+                if (pair.Key != playerIp && peer != null && peer.sceneName == sceneName)
+                {
+                    List<byte> packet = addPlayerNameToData(sender.name);
+                    packet.AddRange(data);
+                    Send(pair.Key, packet.ToArray(), NetworkType.EnemyHeadSpawn);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Ignored malformed head spawn packet: {ex.GetType().Name}: {ex.Message}");
         }
     }
 

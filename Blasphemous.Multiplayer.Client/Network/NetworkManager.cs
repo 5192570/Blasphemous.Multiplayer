@@ -213,6 +213,7 @@ namespace Blasphemous.Multiplayer.Client.Network
                         case NetworkType.EnemyAttack: ReceiveEnemyAttack(messageData); break;
                         case NetworkType.EnemyExecutionStarted: ReceiveEnemyExecutionStarted(messageData); break;
                         case NetworkType.EnemyDebugSpawn: ReceiveEnemyDebugSpawn(messageData); break;
+                        case NetworkType.EnemyHeadSpawn: ReceiveEnemyHeadSpawn(messageData); break;
                         case NetworkType.DiagnosticControl: ReceiveDiagnosticControl(messageData); break;
                         case NetworkType.DiagnosticBatch: SharedDiagnosticLogger.ReceiveMergedBatch(messageData); break;
                         case NetworkType.SceneAuthority: ReceiveSceneAuthority(messageData); break;
@@ -789,6 +790,38 @@ namespace Blasphemous.Multiplayer.Client.Network
                 }
             }
             catch (Exception ex) { ModLog.Warn($"Ignored malformed WheelCarrier execution packet: {ex.GetType().Name}: {ex.Message}"); }
+        }
+
+        public void SendEnemyHeadSpawn(string sceneName, string throwerId, int generation, long epoch, string headId, Vector2 position)
+        {
+            if (!IsConnected || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(throwerId) ||
+                string.IsNullOrEmpty(headId) || generation < 0 || epoch < 0) return;
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8))
+            {
+                writer.Write(sceneName); writer.Write(throwerId); writer.Write(generation); writer.Write(epoch);
+                writer.Write(headId); writer.Write(position.x); writer.Write(position.y);
+                QueueMesssage(stream.ToArray(), NetworkType.EnemyHeadSpawn);
+            }
+        }
+
+        private void ReceiveEnemyHeadSpawn(byte[] data)
+        {
+            try
+            {
+                int offset = ExtractNameFromData(data, out string sourcePlayerName);
+                using (MemoryStream stream = new MemoryStream(data, offset, data.Length - offset))
+                using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+                {
+                    string sceneName = reader.ReadString(); string throwerId = reader.ReadString();
+                    int generation = reader.ReadInt32(); long epoch = reader.ReadInt64();
+                    string headId = reader.ReadString();
+                    float x = reader.ReadSingle(); float y = reader.ReadSingle();
+                    if (stream.Position != stream.Length) return;
+                    ChasingHeadSpawnSync.ApplyRemoteSpawn(sourcePlayerName, sceneName, throwerId, generation, epoch, headId, new Vector2(x, y));
+                }
+            }
+            catch (Exception ex) { ModLog.Warn($"Ignored malformed head spawn packet: {ex.GetType().Name}: {ex.Message}"); }
         }
 
         public void SendEnemyAttack(string sceneName, string spawnPointId, int generation, long epoch, long revision, byte orientation)

@@ -33,4 +33,6 @@ public enum NetworkType
     EnemyDebugSpawn = 26,
     // A decor BreakableObject (sign, hanged corpse...) was broken in the sender's scene.
     BreakableBroken = 27,
+    // The scene host's head thrower spawned a chasing head; guests create the same head under its ID.
+    EnemyHeadSpawn = 28,
 }

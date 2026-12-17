@@ -15,22 +15,21 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// The thrower itself never moves or attacks. Its behaviour's OnUpdate spawns a head every
 /// SpawningInterval while Entity.Target is within MinDistanceBeforeSpawn, up to MaxHeadSpawned alive
 /// (its behaviour tree component is disabled in the prefab). A head is a separate enemy that flies
-/// after the target it was given and hurts it on contact. Heads are not synced: they are spawned at
-/// run time with no spawn identity, and only a collider trips their attack, so a head sent after a
-/// puppet would hover on it, harmless, and still count against the limit.
+/// after the target it was given and hurts it on contact.
 ///
-/// Online, every copy therefore keeps the vanilla spawner running against its own local Penitent:
-/// each player is chased by heads spawned for them on their own client, which the other player does
-/// not see. Entity.Target stays the local Penitent on every copy (EnemySync's committed target is not
-/// used). The thrower's life, hits and death are synced as usual: a hit plays HURT, flashes and delays
-/// the next head on every copy, as vanilla does on the copy that was hit; the death clip's exit
-/// destroys the thrower. Not executable.
+/// Online, only the scene host's copy spawns heads, measuring the distance to EnemySync's committed
+/// target (a puppet included) and sending the head after it. Each head is announced with an ID
+/// (ChasingHeadSpawnSync) and guests create the same head, synced by ChasingHeadEnemySyncHandler.
+/// Guest copies never spawn (HeadThrowerSpawnPatch). The thrower's life, hits and death are synced
+/// as usual: a hit plays HURT, flashes and delays the next head on every copy, as vanilla does on the
+/// copy that was hit; the death clip's exit destroys the thrower. Not executable.
 /// </summary>
 public sealed class HeadThrowerEnemySyncHandler : EnemySyncHandler
 {
     private HeadThrowerEnemy _thrower;
     private HeadThrowerBehaviour _behaviour;
     private bool _deathPlayed;
+    private bool _isAuthority = true;
 
     protected override void OnAttach()
     {
@@ -51,12 +50,22 @@ public sealed class HeadThrowerEnemySyncHandler : EnemySyncHandler
         if (_thrower != null && Core.Logic.Penitent != null) _thrower.Target = Core.Logic.Penitent.gameObject;
     }
 
-    // Every copy spawns heads for its own player, so authority changes nothing here.
-    internal override void SetAuthority(bool authority) => KeepLocalTarget();
+    internal bool IsAuthority => _isAuthority;
 
-    // The spawner measures its distance to Entity.Target and gives it to each head: always the local
-    // Penitent, whichever player EnemySync committed to.
-    internal override void SetTarget(GameObject target) => KeepLocalTarget();
+    // The local Penitent stays a valid default until EnemySync commits a target.
+    internal override void SetAuthority(bool authority)
+    {
+        _isAuthority = authority;
+        KeepLocalTarget();
+    }
+
+    // The spawner measures its distance to Entity.Target and gives it to each head.
+    internal override void SetTarget(GameObject target)
+    {
+        if (_thrower == null) return;
+        if (target != null) _thrower.Target = target;
+        else KeepLocalTarget();
+    }
 
     internal override void ApplySnapshot(byte orientation, byte state, bool walking)
     {
@@ -99,5 +108,32 @@ public sealed class HeadThrowerEnemySyncHandler : EnemySyncHandler
             ? _behaviour.AnimatorInyector
             : _thrower.GetComponentInChildren<HeadThrowerAnimatorInyector>();
         if (animatorInyector != null) animatorInyector.Death();
+    }
+}
+
+// Online, only the scene host's thrower spawns heads; it announces each one to the guests.
+[HarmonyLib.HarmonyPatch(typeof(HeadThrowerBehaviour), nameof(HeadThrowerBehaviour.SpawnHead))]
+internal static class HeadThrowerSpawnPatch
+{
+    private static readonly System.Reflection.FieldInfo SpawnedHeadList =
+        HarmonyLib.AccessTools.Field(typeof(HeadThrowerBehaviour), "_spawnedHeadList");
+
+    private static bool Prefix(HeadThrowerBehaviour __instance, out int __state)
+    {
+        __state = __instance.SpawnedHeadAmount;
+        if (!EnemySyncManager.IsConnected) return true;
+        HeadThrowerEnemySyncHandler handler = __instance.GetComponentInParent<HeadThrowerEnemySyncHandler>();
+        return handler != null ? handler.IsAuthority : ChasingHeadSpawnSync.IsLocalSceneHost();
+    }
+
+    private static void Postfix(HeadThrowerBehaviour __instance, int __state)
+    {
+        if (!EnemySyncManager.IsConnected || __instance.SpawnedHeadAmount <= __state) return;
+        HeadThrowerEnemy thrower = __instance.GetComponentInParent<HeadThrowerEnemy>();
+        // Vanilla adds the new head last.
+        var heads = SpawnedHeadList == null ? null : SpawnedHeadList.GetValue(__instance) as System.Collections.Generic.List<GameObject>;
+        GameObject newest = heads == null || heads.Count == 0 ? null : heads[heads.Count - 1];
+        if (newest == null) return;
+        ChasingHeadSpawnSync.AnnounceSpawn(thrower, newest.GetComponent<Gameplay.GameControllers.Enemies.ChasingHead.ChasingHead>());
     }
 }

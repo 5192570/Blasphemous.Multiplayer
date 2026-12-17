@@ -44,15 +44,18 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 - [ ] Hits play the hurt animation and blink on both screens; knock-back reaches the guest through position.
 - [ ] Death clip once; killing hit just kills.
 
-### B8. Head thrower (`headthrower`, `headthrowerexploding`) — `7d5f57e`
+### B8. Head thrower (`headthrower`, `headthrowerexploding`) — head sync `HEADSYNC`
 
-Design choice to confirm: **each player gets their own heads**. Heads are separate run-time enemies with no spawn identity, so they are not synced; every copy of the thrower spawns heads that chase its own player.
+**Rebuild the server too** (protocol 18, new head-spawn message). Heads are now shared: only the host's thrower spawns them, the guest sees the same heads. `[HeadSync]` log lines show each spawn (host) and copy (guest).
 
-- [ ] Each player is chased by heads on their own screen; the other player's heads are not visible (expected).
-- [ ] Heads appear every 3 s (exploding: 5 s) while you are within 16 units (exploding: 32), at most 3 per player.
+- [ ] Heads appear every 3 s (exploding: 5 s), at most 3 in total, when either player is near (16 units; exploding: 32). Same heads, same places on both screens.
+- [ ] A head chases the nearest player, the guest included, and follows smoothly on the guest's screen.
+- [ ] A head touching the guest hurts the guest once, then dies on both screens. Same for the host.
+- [ ] Hitting a head (either player) plays its hurt on both screens; killing it plays the death once on both.
+- [ ] Exploding head: it explodes on both screens, wherever it dies. The blast hurts whoever stands in it.
 - [ ] Hitting the thrower plays its hurt animation and flash on both screens and delays the next head.
 - [ ] Death plays once on both screens; heads already out keep flying (vanilla).
-- If you would rather share one set of heads, tell me: that needs head sync, a bigger change.
+- Expected: a player who enters after a head spawned does not see that head.
 
 ### C2. Breakables broken while you were in another room — `34588a5`
 

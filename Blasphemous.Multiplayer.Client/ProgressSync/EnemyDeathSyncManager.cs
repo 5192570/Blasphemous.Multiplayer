@@ -114,6 +114,24 @@ public static class EnemyDeathSyncManager
             return;
         if (Main.Multiplayer == null || Main.Multiplayer.NetworkManager == null || !Main.Multiplayer.NetworkManager.IsConnected)
             return;
+        ReportLocalDeath(enemy, "unattributed-death");
+    }
+
+    /// <summary>
+    /// A death that vanilla plays without any damage: a chasing head that touched the local
+    /// Penitent attacks once and plays its death clip (ChasingHeadAttack). The host commits it;
+    /// a guest reports a lethal hit so the host kills its copy and broadcasts the death.
+    /// </summary>
+    internal static void ReportScriptedDeath(Enemy enemy, string reason)
+    {
+        if (enemy == null || applyingRemoteDeath || applyingRemoteDamage) return;
+        if (Main.Multiplayer == null || Main.Multiplayer.NetworkManager == null || !Main.Multiplayer.NetworkManager.IsConnected)
+            return;
+        ReportLocalDeath(enemy, reason);
+    }
+
+    private static void ReportLocalDeath(Enemy enemy, string reason)
+    {
         if (!TryGetSyncIdentity(enemy, out string sceneName, out string spawnPointId, out int generation))
             return;
         if (GetGeneration(MakeGenerationKey(sceneName, spawnPointId)) != generation)
@@ -123,7 +141,7 @@ public static class EnemyDeathSyncManager
 
         if (string.Equals(hostName, Main.Multiplayer.PlayerName, StringComparison.Ordinal))
         {
-            SharedDiagnosticLogger.Info($"[EnemyDeathSync] Authority committed unattributed death scene={sceneName}, spawn={spawnPointId}, generation={generation}, type={enemy.GetType().Name}");
+            SharedDiagnosticLogger.Info($"[EnemyDeathSync] Authority committed {reason} scene={sceneName}, spawn={spawnPointId}, generation={generation}, type={enemy.GetType().Name}");
             CommitAuthorityDeath(sceneName, spawnPointId, generation, epoch);
             return;
         }
@@ -131,12 +149,18 @@ public static class EnemyDeathSyncManager
         // Deterministic id per enemy incarnation: the authority's existing hit-id dedupe
         // then collapses repeated kills of the same corpse (Execution.Damage can call
         // KillEntity a second time) into a single report.
-        string hitId = "unattributed-death:" + sceneName + ":" + spawnPointId + ":" + generation.ToString(CultureInfo.InvariantCulture);
+        string hitId = reason + ":" + sceneName + ":" + spawnPointId + ":" + generation.ToString(CultureInfo.InvariantCulture);
         // Report enough damage to reach zero so the authority commits the same death.
         float lethalDamage = Mathf.Max(enemy.Stats.Life.Final, 1f) + enemy.Stats.Defense.Final;
-        SharedDiagnosticLogger.Info($"[EnemyDamageSync] Reporting unattributed lethal hit scene={sceneName}, spawn={spawnPointId}, generation={generation}, type={enemy.GetType().Name}, damage={lethalDamage:0.###}, hit={hitId}");
+        SharedDiagnosticLogger.Info($"[EnemyDamageSync] Reporting {reason} as lethal hit scene={sceneName}, spawn={spawnPointId}, generation={generation}, type={enemy.GetType().Name}, damage={lethalDamage:0.###}, hit={hitId}");
         Main.Multiplayer.NetworkManager.SendEnemyDamageReport(sceneName, spawnPointId, generation, epoch,
             GetRevision(sceneName, spawnPointId, generation, epoch), hitId, lethalDamage, string.Empty, 0, (byte)enemy.Status.Orientation);
+    }
+
+    /// <summary>Sync ID → live enemy in the current registry (spawn point or debug/head ID).</summary>
+    internal static bool TryResolveSyncEnemy(string sceneName, string identity, out Enemy enemy)
+    {
+        return TryResolveEnemy(sceneName, identity, out enemy, out EnemySpawnPoint _) && enemy != null;
     }
 
     internal static void CompleteLocalHit(EnemyDamageContext context)

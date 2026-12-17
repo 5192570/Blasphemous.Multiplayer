@@ -72,7 +72,7 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Same with a room the guest **has** visited before the host broke things there.
 - [ ] Breakables nobody broke stay intact. In the guest's log: `[BreakableSync] Recorded break of ... (not loaded here)` when the host breaks them, then `Applied N break(s) made by other players while away` on entering.
 - [ ] Same-room breaks still play live, as before.
-- Open design point: if the host rests at a Prie Dieu while the guest is in another room, the guest's game still remembers the host's earlier breaks (the shared reset only reaches the same room). Tell me which you prefer: a rest clears remembered breaks for everyone, or only for the resting player (as now).
+- Prie Dieu rests need everyone in the same room (`PrieDieuRoomRestriction_Patch`, default on), so the shared reset reaches every player. With that restriction turned off, a player elsewhere keeps the remembered breaks (accepted).
 - Not covered: `PersistentBreakableObject`, `ImpacteableObject`. A player who connects later does not get breaks made before they joined.
 
 ## What to send back

@@ -43,7 +43,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 
 ## Open
 
-### B17. Roller (`roller`) — `a634b0d`, `PENDING`
+### B17. Roller (`roller`) — `a634b0d`, `2caedfd`
 
 New handler. It rolls away when a player comes close, then stops, turns and shoots a straight projectile. Its idle body hurts on contact; rolling, it has no hitbox (vanilla).
 
@@ -66,12 +66,12 @@ New handler. It rolls at you when close (the roll hurts), stops, then throws a c
 - [ ] It reacts to the **guest** alone (host far away): rolls at them and throws at them. On the host's screen the axe flies at the guest's puppet, not at the host.
 - [ ] Its roll hurts the guest on the guest's screen (and the host on the host's).
 - [ ] Each axe hurts the guest on the guest's screen. The other player's axe copy passes through your puppet (expected).
-- [ ] An axe that hits a player on one screen disappears on the other screen too (`PENDING`).
+- [ ] An axe that hits a player on one screen disappears on the other screen too (`2caedfd`).
 - [ ] It notices the guest at the same range as the host.
 - [ ] Hits: blink, the hurt animation and the small push-back show on both screens, for either player's hit, with no jitter on the guest's screen.
 - [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
 
-**Note: sensor range change (`PENDING`).** Remote players used to be tested against an enemy's sensors as three points on their body, while the real Penitent trips a sensor with the edge of its collider box, so enemies noticed the guest later. A puppet is now tested with the local Penitent's own boxes. This touches every sensor-driven enemy (WaxCrawler, Bishop, Firethrower, bell carrier, rollers and others): if one now reacts to the guest *earlier* than to the host, or from too far, say which. The host's log gets one `[Footprint]` line per sensor kind (collider names, layers, sizes, offsets); please send those lines.
+**Note: sensor range change (`2caedfd`).** Remote players used to be tested against an enemy's sensors as three points on their body, while the real Penitent trips a sensor with the edge of its collider box, so enemies noticed the guest later. A puppet is now tested with the local Penitent's own boxes. This touches every sensor-driven enemy (WaxCrawler, Bishop, Firethrower, bell carrier, rollers and others): if one now reacts to the guest *earlier* than to the host, or from too far, say which. The host's log gets one `[Footprint]` line per sensor kind (collider names, layers, sizes, offsets); please send those lines.
 
 ## What to send back
 

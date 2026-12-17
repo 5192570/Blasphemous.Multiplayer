@@ -19,7 +19,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 ## Next steps, in order
 
-1. **Parry step 0 regression test:** checklist A4 (WheelCarrier parry and riposte execution through the now-generic combat-state report). Step 1, two-way parry on the **vicious dasher**, passed (user: no desync). Next: the plan's step 2, one enemy per commit.
+1. **Parry and execution sync:** steps 0 and 1 passed (generic report path; two-way parry on the vicious dasher; WheelCarrier unchanged). Next: the plan's step 2, one enemy per commit, then the shared mirror code once two or three enemies show what is common.
 2. The rest of the checklist: B11 Menina, B5 Bishop, B7 boomerang thrower, B8 head thrower, hand-over lines included.
 3. Answer the questions in the death plan (section 7) and the co-op notes (item 2). Then the two log-only probes, D0 and R0, which can share one opt-in probe build.
 4. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary).

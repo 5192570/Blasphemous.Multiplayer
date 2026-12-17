@@ -1,6 +1,6 @@
 # Parry and execution sync: plan for all enemies
 
-Status: **step 0 written (generic report path), awaiting the WheelCarrier regression test (checklist A4). Step 1 done on the vicious dasher (user's choice over the flagellant): the user sees no desync (checklist B9). Steps 2+ not started.** Pick this up when the next enemy that can be
+Status: **step 0 done (generic report path; WheelCarrier regression A4 passed). Step 1 done on the vicious dasher (user's choice over the flagellant): the user sees no desync (checklist B9). Steps 2+ not started.** Pick this up when the next enemy that can be
 parried like the WheelCarrier needs a two-way parry, or when execution work starts.
 
 Today only the WheelCarrier syncs parries and executions both ways. Every other synced enemy

@@ -19,8 +19,8 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 ## Next steps, in order
 
-1. **Parry and execution sync:** steps 0 and 1 passed (generic report path; two-way parry on the vicious dasher; WheelCarrier unchanged). Next: the plan's step 2, one enemy per commit, then the shared mirror code once two or three enemies show what is common.
-2. The rest of the checklist: B11 Menina, B5 Bishop, B7 boomerang thrower, B8 head thrower, hand-over lines included.
+1. The open checklist tests: B11 Menina, B5 Bishop, B7 boomerang thrower, B8 head thrower, hand-over lines included. The user reports any other desync as it shows up.
+2. **Parry and execution, in the user's order (decided):** first get every enemy synced. Then a **parry-to-riposte experiment on each enemy that can be riposted**, to see how each one reacts. Only then refactor the parry sync (generic mirror code). Steps 0 and 1 are done: the generic report path, and two-way parry on the vicious dasher. The WheelCarrier is unchanged.
 3. Answer the questions in the death plan (section 7) and the co-op notes (item 2). Then the two log-only probes, D0 and R0, which can share one opt-in probe build.
 4. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary).
 

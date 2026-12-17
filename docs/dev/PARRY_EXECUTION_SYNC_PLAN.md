@@ -148,6 +148,8 @@ These match the WheelCarrier's existing 0/1/2, so the WheelCarrier can move over
 
 ## 4. Steps
 
+**Order decided by the user (after step 1):** first get every enemy synced. Then run a parry-to-riposte experiment on each enemy that can be riposted, to see its reaction in game. Then refactor (the generic mirror code), using what the experiments show. Steps 2+ below follow that experiment.
+
 Each step ships and is tested on its own before the next.
 
 0. **Generalise the report path, no behaviour change.** Dispatch through the handler, generic

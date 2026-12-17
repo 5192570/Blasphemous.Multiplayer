@@ -307,11 +307,14 @@ off (`DisableExecutionOnline`) per enemy until the execution stage, which reuses
   hits land during the stagger (health does not matter: enemies will be scaled to the player
   count later). The only time a copy refuses hits is the **finishing move** of an execution, not
   the executable window, so two players cannot both finish it. This is vanilla (section 1.2): a
-  hit on the execution prefab after 0.5 s kills the enemy without the finisher. Online, only the
-  owner gets the prompt; another player's hit in the window kills it (the execution is lost), as
-  offline. Execution stage: the observers' copies need the owner's "finishing" state, since
-  `Execution.Damage` checks the local player's `IsOnExecution`; the host orders a kill report
-  against the owner's execution start by arrival.
+  hit on the execution prefab after 0.5 s kills the enemy without the finisher.
+- **Owner-only execution window (decided, replaces the vanilla rule above for online play).**
+  While an enemy is executable, only the player who opened the window acts on it: they keep both
+  vanilla choices on their own copy (the prompt for the finishing move, or a hit after 0.5 s for a
+  quick kill). Every other copy ignores hits for the whole window, so a finisher and someone
+  else's killing hit can never cross on the network. The protection ends with the window: the
+  owner finishes or kills it, the window runs out (vanilla recovery, half of base life), or the
+  owner leaves the session. Built on state 2 of the core in the execution stage.
 - **Owner set** instead of "the latest owns" (6.2): the safest against a desync.
 - **The riposte experiment is folded into each port:** before porting an enemy, read what a
   riposte does to it in the decompiled code and note it in step 1/3's entry; its test gets

@@ -70,7 +70,7 @@ New handler. It cannot die (vanilla): a hit only makes it sink. Spawn it on flat
 - [ ] The guest hits it: it sinks on both screens and does not pop back up on the guest's screen for a moment.
 - [ ] It rises again later (8–16 s) on both screens. The helmet may differ between screens (expected, cosmetic).
 
-### B16. Bell carrier (`bellcarrier`) — `BELLCOMMIT`
+### B16. Bell carrier (`bellcarrier`) — `1c701eb`
 
 New handler. Its front is guarded (vanilla): only hits on its back hurt it. Spawn it on flat ground with room to charge.
 

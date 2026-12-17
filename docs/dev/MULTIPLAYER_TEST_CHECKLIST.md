@@ -140,6 +140,11 @@ For each test, note: **who entered the room first** (that player is the room's a
 
 **Fix in `0a9d06f`** (applied before the logs, at the user's test round, so one round checks the theory and the fix together; the probe stays in and logs `Local recover pause started/ended`). Shape, in case it must be rewritten: a prefix/postfix on `ViciousDasher.Damage(Hit)` notices, on a follower, a hit that turns a local `GotParry` off; the handler then stops `ATTACK` and the dash trigger and ignores mirrored states for 1 s (`OnSyncUpdate` ends it), except a mirrored dash or lunge, which ends it early; then it re-applies the authority's latest state. Authority changes cancel it.
 
+**Results, first round on `0a9d06f` (user, online; host entered first, so Cracky's copy was a follower):** the guest parried 4 times and killed the dasher. The guest's log shows the whole chain each time: `Parry() ran: role=follower`, then `Stagger state entered`, then the riposte (`IS_PARRIED cleared by ... ViciousDasher.Damage`), then `Local recover pause started` and, about 1 s later, `Local recover pause ended, re-applying authority state 3`. The host never parried in this round.
+- User's report: the host's screen showed **no stagger** for these guest parries. This is the current design (line "Guest parries their copy" above), not the B9 bug: a guest's parry is never reported to the host. The log agrees: the authority's copy stayed in state 3 (the attack loop) throughout, and the host saw only the riposte damage (`Host applied hit`). The fix is the two-way parry, PARRY_EXECUTION_SYNC_PLAN.md step 2.
+- Still to confirm by eye: that the guest's screen showed the stagger and the 1 s pause each time.
+- Minor, to fix when the probe is removed: a pause that is still running when the dasher dies ends 1 s later and tries to re-apply state 3. This is harmless, since a dead dasher ignores it, but `ApplyDeath` should cancel the pause.
+
 ### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384` ✅
 
 - [x] Patrol walk and chase run look the same on the guest's screen (walk clip vs run clip).

@@ -44,7 +44,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 - [ ] Hits play the hurt animation and blink on both screens; knock-back reaches the guest through position.
 - [ ] Death clip once; killing hit just kills.
 
-### B8. Head thrower (`headthrower`, `headthrowerexploding`) — head sync `HEADSYNC`
+### B8. Head thrower (`headthrower`, `headthrowerexploding`) — head sync `cf512a5`
 
 **Rebuild the server too** (protocol 18, new head-spawn message). Heads are now shared: only the host's thrower spawns them, the guest sees the same heads. `[HeadSync]` log lines show each spawn (host) and copy (guest).
 

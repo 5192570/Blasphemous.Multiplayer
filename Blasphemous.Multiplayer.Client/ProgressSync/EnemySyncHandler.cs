@@ -39,11 +39,15 @@ public abstract class EnemySyncHandler : MonoBehaviour
     internal const byte CombatStateNormal = 0;
     internal const byte CombatStateParried = 1;
     internal const byte CombatStateExecutable = 2;
-    internal virtual bool SupportsCombatStateSync => false;
-    internal virtual byte CombatState => CombatStateNormal;
+    // Handlers on the shared parry core return it here; the three members below then route to it.
+    // The WheelCarrier and the vicious dasher still override them with their own code.
+    internal virtual EnemyParrySync ParrySync => null;
+    internal virtual bool SupportsCombatStateSync => ParrySync != null;
+    internal virtual byte CombatState => ParrySync != null ? ParrySync.CombatState : CombatStateNormal;
     // Host side of a guest's report: mirror the owner's state. Never call the enemy's native
     // Parry, Execution or Alive here (hard rules in ENEMY_SYNC.md).
-    internal virtual void ApplyRemoteCombatState(byte state, byte orientation, string ownerName) { }
+    internal virtual void ApplyRemoteCombatState(byte state, byte orientation, string ownerName) =>
+        ParrySync?.ApplyRemote(state, ownerName);
 
     // A host mirror's owner can leave without any report: mirrors poll this (throttled) and end.
     internal static bool IsPlayerConnected(string playerName)

@@ -1,5 +1,4 @@
 using System.Reflection;
-using Blasphemous.Multiplayer.Client.Network;
 using Framework.FrameworkCore;
 using Framework.Managers;
 using Gameplay.GameControllers.Enemies.Legionary.AI;
@@ -37,16 +36,14 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// followers (position comes from snapshots). A follower's own hit plays Hurt at once; the hurt
 /// count and the summon are the authority's (from the damage report).
 ///
-/// Parry is two-way (the vicious dasher's scheme, PARRY_EXECUTION_SYNC_PLAN.md step 1): the player
-/// who parries owns the episode on their copy (vanilla) and a follower owner reports parried, then
-/// normal when its riposte or the recovery ends it. The host mirrors it without native calls:
-/// GotParry (the AI holds), the Parry state, open to hits; the mirror's own recovery is suppressed
-/// and ends on the owner's report, a hit, the owner leaving, or authority loss (never on a timer:
-/// hard rules). A parry seen in
-/// the authority's phase also opens a follower copy to its player's hits until the phase ends.
+/// Parry is two-way through the shared core (<see cref="EnemyParrySync"/>): the episode (owners,
+/// reports, ending it) is the core's; this handler only says what a mirrored stagger looks like
+/// (<see cref="IEnemyParryPresentation"/>: GotParry holds the AI, the Parry state, open to hits).
+/// A parry seen in the authority's phase also opens a follower copy to its player's hits until
+/// the phase ends (rule for every enemy: a stagger opens every copy).
 /// Not mirrored: the push-back when a guest guards the spin (that copy only).
 /// </summary>
-public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
+public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPresentation
 {
     private const byte PhaseIdle = 0;
     private const byte PhaseWalk = 1;
@@ -79,7 +76,6 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
     private static readonly MethodInfo BehaviourLegionarySetter =
         AccessTools.PropertySetter(typeof(LegionaryBehaviour), "Legionary");
 
-    private const float MirrorOwnerCheckInterval = 0.5f;
     private const float LocalHurtEcho = 0.5f;
 
     private LegionaryEnemy _legionary;
@@ -99,10 +95,8 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
     private bool _openedByRemoteParry;
     private float _localHurtAt = float.NegativeInfinity;
 
-    // Two-way parry.
-    private bool _ownsLocalParry;
-    private string _mirroredParryOwner;
-    private float _nextMirrorOwnerCheck;
+    // Two-way parry: the shared episode, and whether the mirror opened the attack window.
+    private EnemyParrySync _parry;
     private bool _mirrorOpenedDamage;
 
     private static int[] BuildHashes()
@@ -116,6 +110,7 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
     {
         _legionary = Enemy as LegionaryEnemy;
         if (_legionary == null) return;
+        _parry = new EnemyParrySync(_legionary, this);
         _behaviour = _legionary.Behaviour != null ? _legionary.Behaviour : _legionary.GetComponentInChildren<LegionaryBehaviour>();
         EnsureBehaviourLegionary();
     }
@@ -159,10 +154,10 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
     internal override void OnSyncUpdate()
     {
         if (_legionary == null || IsDead) return;
+        _parry.Tick();
         if (_isAuthority)
         {
             TrackActionEntries();
-            if (_mirroredParryOwner != null) TickParryMirror();
             return;
         }
         if (_legionary.StateMachine != null && _legionary.StateMachine.enabled) _legionary.StateMachine.enabled = false;
@@ -188,8 +183,7 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
     {
         if (_legionary == null) return;
         EnsureBehaviourLegionary();
-        if (!authority) EndParryMirror("this copy is no longer the authority", restore: true);
-        else _ownsLocalParry = false;
+        _parry.SetAuthority(authority);
         _isAuthority = authority;
         _appliedKey = UnappliedKey;
         _appliedPhase = PhaseUnknown;
@@ -304,13 +298,7 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
         if (_legionary.ColorFlash != null) _legionary.ColorFlash.TriggerColorFlash();
         if (_behaviour == null) return;
 
-        // What Legionary.Damage does to a parried legionary: the riposte closes it again.
-        if (_behaviour.GotParry)
-        {
-            EndParryMirror("riposte", restore: false);
-            _behaviour.GotParry = false;
-            _legionary.CanTakeDamage = false;
-        }
+        _parry.OnAuthoritativeHit();
         _behaviour.Damage();
         SettleReactionTriggers();
     }
@@ -341,115 +329,55 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
     {
         if (_legionary == null || _deathPlayed) return;
         _deathPlayed = true;
-        EndParryMirror("enemy died", restore: false);
+        _parry?.OnDeath();
         if (_legionary.StateMachine != null) _legionary.StateMachine.enabled = false;
         if (_legionary.MotionLerper != null && _legionary.MotionLerper.IsLerping) _legionary.MotionLerper.StopLerping();
         if (_legionary.Inputs != null) _legionary.Inputs.HorizontalInput = 0f;
         if (_legionary.AnimatorInjector != null) _legionary.AnimatorInjector.Death();
     }
 
-    // ---- Two-way parry -------------------------------------------------------------------------
+    // ---- Two-way parry: presentation for the shared core ------------------------------------
 
-    internal override bool SupportsCombatStateSync => true;
-    internal override byte CombatState =>
-        _mirroredParryOwner != null || (_behaviour != null && _behaviour.GotParry) ? CombatStateParried : CombatStateNormal;
+    internal override EnemyParrySync ParrySync => _parry;
 
-    // While mirroring a guest's parry, the Parry state's own timer must not end it: only the owner does.
-    internal bool SuppressNativeParryRecovery => _isAuthority && _mirroredParryOwner != null;
+    bool IEnemyParryPresentation.IsParried => _behaviour != null && _behaviour.GotParry;
 
-    internal override void ApplyRemoteCombatState(byte state, byte orientation, string ownerName)
+    // What vanilla Legionary.Parry does, without calling it: stop the lunge, hold the AI, stagger, open.
+    void IEnemyParryPresentation.BeginParryMirror()
     {
-        if (!_isAuthority || IsDead || _behaviour == null || string.IsNullOrEmpty(ownerName)) return;
-        if (state == CombatStateNormal)
-        {
-            if (_mirroredParryOwner == ownerName) EndParryMirror("owner recovered", restore: true);
-            return;
-        }
-        if (state != CombatStateParried) return;
-        if (_mirroredParryOwner != null)
-        {
-            _mirroredParryOwner = ownerName;
-            return;
-        }
-        // The host's own player parried it natively: that episode is the host's.
-        if (_behaviour.GotParry) return;
-        BeginParryMirror(ownerName);
-    }
-
-    private void BeginParryMirror(string ownerName)
-    {
-        _mirroredParryOwner = ownerName;
-        _nextMirrorOwnerCheck = Time.unscaledTime + MirrorOwnerCheckInterval;
-        // What vanilla Parry() does, without calling it: stop the lunge, hold the AI, stagger, open.
+        if (_behaviour == null) return;
         if (_legionary.MotionLerper != null && _legionary.MotionLerper.IsLerping) _legionary.MotionLerper.StopLerping();
         _behaviour.GotParry = true;
         _mirrorOpenedDamage = !_legionary.CanTakeDamage;
         _legionary.CanTakeDamage = true;
         _legionary.IsGuarding = false;
         Animator animator = Anim;
-        if (animator != null)
-        {
-            foreach (int trigger in TriggerParams) animator.ResetTrigger(trigger);
-            animator.Play(PhaseHashes[PhaseParry], 0, 0f);
-        }
-        LogParry(ownerName, "mirrors parry (presentation only)");
+        if (animator == null) return;
+        foreach (int trigger in TriggerParams) animator.ResetTrigger(trigger);
+        animator.Play(PhaseHashes[PhaseParry], 0, 0f);
     }
 
-    private void EndParryMirror(string reason, bool restore)
+    // What vanilla Behaviour.Alive shows: back to idle, the AI resumes; the window the mirror opened closes.
+    void IEnemyParryPresentation.EndParryMirror(bool restore)
     {
-        if (_mirroredParryOwner == null) return;
-        string owner = _mirroredParryOwner;
-        _mirroredParryOwner = null;
-        if (restore && !IsDead && _behaviour != null && _behaviour.GotParry)
-        {
-            // The owner's recovery (vanilla Alive): back to idle, the AI resumes.
-            _behaviour.GotParry = false;
-            if (_mirrorOpenedDamage) _legionary.CanTakeDamage = false;
-            Animator animator = Anim;
-            if (animator != null && CurrentPhase() == PhaseParry) animator.Play(PhaseHashes[PhaseIdle], 0, 0f);
-        }
+        bool opened = _mirrorOpenedDamage;
         _mirrorOpenedDamage = false;
-        LogParry(owner, $"parry mirror ended: {reason}");
+        if (!restore || _behaviour == null || !_behaviour.GotParry) return;
+        _behaviour.GotParry = false;
+        if (opened) _legionary.CanTakeDamage = false;
+        Animator animator = Anim;
+        if (animator != null && CurrentPhase() == PhaseParry) animator.Play(PhaseHashes[PhaseIdle], 0, 0f);
     }
 
-    private void TickParryMirror()
+    // What Legionary.Damage does to a parried legionary: the riposte closes it again.
+    void IEnemyParryPresentation.ApplyParriedHit()
     {
-        if (_behaviour == null || !_behaviour.GotParry)
-        {
-            // The host's own hit ended it the vanilla way (Legionary.Damage).
-            EndParryMirror("stagger ended by a hit", restore: false);
-            return;
-        }
-        if (Time.unscaledTime < _nextMirrorOwnerCheck) return;
-        _nextMirrorOwnerCheck = Time.unscaledTime + MirrorOwnerCheckInterval;
-        if (!IsPlayerConnected(_mirroredParryOwner)) EndParryMirror("owner left the session", restore: true);
+        if (_behaviour != null) _behaviour.GotParry = false;
+        _legionary.CanTakeDamage = false;
     }
 
-    /// <summary>Vanilla Legionary.Parry ran on this copy: this client's player parried it.</summary>
-    internal void OnNativeParry()
-    {
-        if (_legionary == null || IsDead) return;
-        if (_isAuthority)
-        {
-            if (_mirroredParryOwner != null) EndParryMirror("host parried natively", restore: false);
-            return;
-        }
-        _ownsLocalParry = true;
-        EnemyDeathSyncManager.ReportCombatStateChange(_legionary, CombatStateParried, "parry");
-    }
-
-    /// <summary>Follower: this client's parry ended (riposte hit or the 0.75 s recovery).</summary>
-    internal void EndLocalParryOwnership(string source)
-    {
-        if (!_ownsLocalParry) return;
-        _ownsLocalParry = false;
-        // Take the authority's state from the next change on, not the one held during the parry.
-        _appliedKey = _latestKey;
-        if (!IsDead) EnemyDeathSyncManager.ReportCombatStateChange(_legionary, CombatStateNormal, source);
-    }
-
-    private void LogParry(string owner, string what) =>
-        SharedDiagnosticLogger.Info($"[CombatStateSync] Legionary host {what}, owner={owner}, life={(_legionary != null ? _legionary.CurrentLife : -1f):0.###}");
+    // Take the authority's state from its next change on, not the one held during the parry.
+    void IEnemyParryPresentation.OnOwnedParryEnded() => _appliedKey = _latestKey;
 
     // ---- Lookup --------------------------------------------------------------------------------
 
@@ -464,57 +392,6 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler
     {
         LegionaryEnemySyncHandler handler = Find(component);
         return handler != null && handler.IsFollowerCopy ? handler : null;
-    }
-}
-
-/// <summary>This client's player parried the legionary (owner side of the two-way parry).</summary>
-[HarmonyPatch(typeof(LegionaryEnemy), nameof(LegionaryEnemy.Parry))]
-internal static class LegionaryParryReportPatch
-{
-    [HarmonyPostfix]
-    private static void Postfix(LegionaryEnemy __instance)
-    {
-        LegionaryEnemySyncHandler handler = LegionaryEnemySyncHandler.Find(__instance);
-        if (handler != null) handler.OnNativeParry();
-    }
-}
-
-/// <summary>Follower owner: the riposte (a hit while parried) ends the local parry.</summary>
-[HarmonyPatch(typeof(LegionaryEnemy), nameof(LegionaryEnemy.Damage), new[] { typeof(Hit) })]
-internal static class LegionaryRiposteEndPatch
-{
-    [HarmonyPrefix]
-    private static void Prefix(LegionaryEnemy __instance, out bool __state) =>
-        __state = __instance != null && __instance.Behaviour != null && __instance.Behaviour.GotParry;
-
-    [HarmonyPostfix]
-    private static void Postfix(LegionaryEnemy __instance, bool __state)
-    {
-        if (!__state || __instance.Behaviour.GotParry) return;
-        LegionaryEnemySyncHandler handler = LegionaryEnemySyncHandler.FindFollower(__instance);
-        if (handler != null) handler.EndLocalParryOwnership("riposte");
-    }
-}
-
-/// <summary>
-/// Vanilla parry recovery (Parry state's ParryBehaviour → Behaviour.Alive): skipped on the host while
-/// mirroring a guest's parry; on a follower it runs and the owner reports its recovery.
-/// </summary>
-[HarmonyPatch(typeof(LegionaryBehaviour), nameof(LegionaryBehaviour.Alive))]
-internal static class LegionaryAlivePatch
-{
-    [HarmonyPrefix]
-    private static bool Prefix(LegionaryBehaviour __instance)
-    {
-        LegionaryEnemySyncHandler handler = LegionaryEnemySyncHandler.Find(__instance);
-        return handler == null || !handler.SuppressNativeParryRecovery;
-    }
-
-    [HarmonyPostfix]
-    private static void Postfix(LegionaryBehaviour __instance)
-    {
-        LegionaryEnemySyncHandler handler = LegionaryEnemySyncHandler.FindFollower(__instance);
-        if (handler != null) handler.EndLocalParryOwnership("alive");
     }
 }
 

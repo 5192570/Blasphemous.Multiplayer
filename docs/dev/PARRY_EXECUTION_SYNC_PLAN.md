@@ -1,6 +1,6 @@
 # Parry and execution sync: plan for all enemies
 
-Status: **step 0 done (generic report path; WheelCarrier regression A4 passed). Step 1 done on the vicious dasher (user's choice over the flagellant): the user sees no desync (checklist B9); the legionary copies it (B19, awaiting test). Section 6 is the refactor plan for the parry core (drafted, not started). Execution stays deferred until that is clean.** Pick this up when the next enemy that can be
+Status: **step 0 done (generic report path; WheelCarrier regression A4 passed). Step 1 done on the vicious dasher (user's choice over the flagellant): the user sees no desync (checklist B9); the legionary copies it (B19, awaiting test). Section 6 is the refactor plan for the parry core: decisions recorded (6.4), step 1 written (core plus the legionary), awaiting test. Execution stays deferred until that is clean.** Pick this up when the next enemy that can be
 parried like the WheelCarrier needs a two-way parry, or when execution work starts.
 
 Today only the WheelCarrier syncs parries and executions both ways. Every other synced enemy
@@ -195,7 +195,7 @@ Each step ships and is tested on its own before the next.
 
 ---
 
-## 6. Refactor plan: a shared parry core (drafted, not started)
+## 6. Refactor plan: a shared parry core (step 1 written, awaiting test)
 
 Scope decided by the user: parry, riposte and the opening of the execution window move to shared
 code. The execution itself (finishing move, observers' clone) waits until that is clean; the
@@ -256,6 +256,12 @@ dasher's `TickParryMirror`). One bool per frame per parried enemy.
 - *Follower `Alive` guard:* `Alive` overrides that rewrite life (dasher, acolyte) keep the life on
   a follower (the dasher's `ViciousDasherAlivePatch`, generalised by the same table).
 
+**Owner set (decided).** The host keeps every player in the current parry, not only the latest:
+a second parrier joins, each report of 0 removes only its sender, a player who leaves is removed,
+and the mirror ends when the set is empty. The host then never resumes attacking while any
+player still sees the stagger. A hit still ends the stagger at once (vanilla). Execution stays
+single-owner (section 3.3).
+
 **Riposte.** Vanilla routes a riposte through `Enemy.Execution(hit)` on executable enemies; online
 `DisableExecutionOnline` makes it a plain hit, which the normal damage report carries. So in this
 stage a riposte is "a hit on a parried copy": damage report, host `OnAuthoritativeHit`, the
@@ -270,7 +276,17 @@ off (`DisableExecutionOnline`) per enemy until the execution stage, which reuses
 ### 6.3 Steps (one commit and one test each)
 
 1. **Core plus patches, port the legionary** (smallest, `ParryBehaviour`, not executable). Its
-   B19 result is the baseline: behaviour must not change.
+   B19 result is the baseline: behaviour must not change. **Written, awaiting test:**
+   `EnemyParrySync.cs` holds `IEnemyParryPresentation`, the core, `EnemyParryReportPatch` (one
+   postfix over a table of `Parry()` overrides; the legionary only for now) and
+   `EnemyParryRecoveryPatch` (`ParryBehaviour.OnStateUpdate`: skipped while the host mirrors, and
+   on a corpse). `EnemySyncHandler` routes `SupportsCombatStateSync`, `CombatState` and
+   `ApplyRemoteCombatState` to `ParrySync` by default; the WheelCarrier and the dasher still
+   override them. The legionary's own parry patches (report, riposte end, `Alive`) are gone: the
+   owner's end is polled. Riposte (code read): the legionary is not executable, so a riposte is a
+   hit on the parried copy; `Legionary.Damage` closes `CanTakeDamage` and clears `GotParry`, which
+   the host's `ApplyParriedHit` repeats for a reported hit. The owner set's multi-guest path needs
+   a third player to test.
 2. **Port the dasher.** Regression: B9.
 3. **New two-way parry:** NewFlagellant, then Flagellant (old), then ShieldMaiden, then Acolyte
    (the tree restart and the life rewrite in `Alive` make it the riskiest). Each replaces that
@@ -278,10 +294,13 @@ off (`DisableExecutionOnline`) per enemy until the execution stage, which reuses
 4. **Execution window (state 2)** on one executable enemy, with the execution stage.
 5. **WheelCarrier onto the core**, last (step 5 of section 4).
 
-### 6.4 Questions for the user
+### 6.4 Decisions (user)
 
-- A parry by the **host** opens the copies to the guest's hits too (the legionary does this). Make
-  that the rule for every enemy, or keep each copy closed except for its own player's parry?
-- Two players parry the same stagger: the latest owns it (the dasher's rule). Keep it?
-- The planned per-enemy riposte experiment: run it as its own pass first, or fold it into each
-  port's test (step 3)?
+- **A stagger opens every copy.** A parry by any player, the host included, lets every player's
+  hits land during the stagger (health does not matter: enemies will be scaled to the player
+  count later). The only time a copy refuses hits is the **finishing move** of an execution, not
+  the executable window, so two players cannot both finish it.
+- **Owner set** instead of "the latest owns" (6.2): the safest against a desync.
+- **The riposte experiment is folded into each port:** before porting an enemy, read what a
+  riposte does to it in the decompiled code and note it in step 1/3's entry; its test gets
+  riposte items against that note. No separate pass.

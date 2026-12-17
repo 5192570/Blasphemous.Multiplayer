@@ -48,7 +48,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 **Note: sensor range change (`2caedfd`, passed for the rollers).** Remote players used to be tested against an enemy's sensors as three points on their body, while the real Penitent trips a sensor with the edge of its collider box, so enemies noticed the guest later. A puppet is now tested with the local Penitent's own boxes. This touches every sensor-driven enemy (WaxCrawler, Bishop, Firethrower, bell carrier, rollers and others): if one now reacts to the guest *earlier* than to the host, or from too far, say which. The host's log gets one `[Footprint]` line per sensor kind (collider names, layers, sizes, offsets); please send those lines.
 
 
-### B19. Legionary (`legionary`) — `16a5534`
+### B19. Legionary (`legionary`) — `16a5534`, `4c4b706`, `PENDING`
 
 New handler, with a two-way parry built like the vicious dasher's. Vanilla: it walks, chases, then picks a light attack or a spin; its shield blocks normal hits, so it only takes damage in short windows of its attacks and after a parry (the riposte). The third hit while hurt makes it taunt and call lightning on its target. Only the light attack can be parried; a guarded spin pushes it back.
 
@@ -59,6 +59,7 @@ New handler, with a two-way parry built like the vicious dasher's. Vanilla: it w
 - [ ] Hurt: the third hit while hurt makes it taunt on both screens; the lightning strikes the player it targets (on that player's screen).
 - [ ] Death plays once on both screens, either player killing it.
 - [ ] Logs: the host's log shows `[CombatStateSync] Legionary host mirrors parry` and `parry mirror ended` around a guest's parry.
+- Note (`PENDING`): the parry now runs through the shared parry core (`EnemyParrySync`), step 1 of the refactor. Expected: no visible change from the items above. With a third player, two guests parrying the same stagger would keep it on the host until both recover (not testable with two players).
 
 Not mirrored (expected): the push-back when the guest guards a spin shows on the guest's screen only. Known, separate (death plan D0): vanilla stops its AI when the **local** player dies, so the host dying freezes it for everyone.
 

@@ -60,6 +60,16 @@ New handler. **Shared traps** need the rebuilt server (protocol 19). `[PropSync]
 - [ ] Hitting a trap (either player) breaks it on both screens. Unbroken traps vanish on their own after 4 s.
 - [ ] Hits play its hurt animation and flash on both screens; death plays once on both, either player killing it.
 
+### B15. Drowned corpse (`drownedcorpse`) — `CORPSESYNC`
+
+New handler. It cannot die (vanilla): a hit only makes it sink. Spawn it on flat ground with room to run.
+
+- [ ] Rising, running and sinking match on both screens, at the same place and facing.
+- [ ] It wakes for the **guest** alone (host far away) and charges at them; its run hurts the guest on the guest's screen.
+- [ ] The host hits it: it sinks with the hurt flash on both screens.
+- [ ] The guest hits it: it sinks on both screens and does not pop back up on the guest's screen for a moment.
+- [ ] It rises again later (8–16 s) on both screens. The helmet may differ between screens (expected, cosmetic).
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]`, `[EnemyDamageSync]` and `[CombatStateSync]` lines matter most).

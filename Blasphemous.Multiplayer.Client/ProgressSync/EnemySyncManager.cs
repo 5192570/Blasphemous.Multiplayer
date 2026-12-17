@@ -68,6 +68,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.JarThrower.JarThrower), typeof(JarThrowerEnemySyncHandler) },
         // Coward trapper (EN29): flees from the target dropping traps; animator state as SpecialState, traps relayed.
         { typeof(Gameplay.GameControllers.Enemies.CowardTrapper.CowardTrapper), typeof(CowardTrapperEnemySyncHandler) },
+        // Drowned corpse (EN203, cannot die): VANISH/RUN/Damage as SpecialState, guest hits reported as combat state.
+        { typeof(Gameplay.GameControllers.Enemies.DrownedCorpse.DrownedCorpse), typeof(DrownedCorpseEnemySyncHandler) },
         // Vicious dasher (EN26): dash wind-up, lunge, attack loop and parry as SpecialState; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.ViciousDasher.ViciousDasher), typeof(ViciousDasherEnemySyncHandler) },
         // Flagellant (EN01, Flagellant and NewFlagellant prefabs): walk/run, heavy and fast attacks, parry and falling as SpecialState; execution disabled online.

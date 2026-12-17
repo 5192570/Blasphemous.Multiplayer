@@ -964,7 +964,8 @@ public class Server
         }
         catch (Exception ex) { Logger.Warn($"Ignored malformed enemy damage report: {ex.GetType().Name}: {ex.Message}"); }
     }
-    // Follower WheelCarrier state transitions are routed only to the assigned scene host.
+    // A guest's parry/execution state for an enemy (0 normal, 1 parried, 2 executable) is routed
+    // only to the assigned scene host, which mirrors it if that enemy supports two-way parry.
     private void receivePlayerEnemyStateReport(string playerIp, byte[] data)
     {
         if (data == null || data.Length == 0) return;
@@ -985,7 +986,7 @@ public class Server
             if (sender == null || sender.sceneName != sceneName ||
                 !_sceneAuthority.TryGetHost(sceneName, out string hostIp, out long currentEpoch) || currentEpoch != epoch)
             {
-                Logger.Warn($"Rejected WheelCarrier state report from wrong scene or stale epoch: player={sender?.name}, scene={sceneName}, epoch={epoch}");
+                Logger.Warn($"Rejected enemy combat-state report from wrong scene or stale epoch: player={sender?.name}, scene={sceneName}, epoch={epoch}");
                 return;
             }
             if (hostIp == playerIp) return;
@@ -993,7 +994,7 @@ public class Server
             routed.AddRange(data);
             Send(hostIp, routed.ToArray(), NetworkType.EnemyStateReport);
         }
-        catch (Exception ex) { Logger.Warn($"Ignored malformed WheelCarrier state report: {ex.GetType().Name}: {ex.Message}"); }
+        catch (Exception ex) { Logger.Warn($"Ignored malformed enemy combat-state report: {ex.GetType().Name}: {ex.Message}"); }
     }
 
     // A player who consumes a WheelCarrier execution tells every other player in the room.

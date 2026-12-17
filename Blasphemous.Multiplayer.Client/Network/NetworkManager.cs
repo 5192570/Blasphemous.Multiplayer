@@ -701,11 +701,11 @@ namespace Blasphemous.Multiplayer.Client.Network
                     byte state = reader.ReadByte(); byte orientation = reader.ReadByte();
                     if (stream.Position != stream.Length || generation < 0 || epoch < 0 || observedRevision < 0 || state > 2 || orientation > 1 ||
                         string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(spawnPointId) || string.IsNullOrEmpty(sourcePlayerName)) return;
-                    EnemyDeathSyncManager.ApplyRemoteWheelCarrierStateReport(sourcePlayerName, sceneName, spawnPointId,
+                    EnemyDeathSyncManager.ApplyRemoteCombatStateReport(sourcePlayerName, sceneName, spawnPointId,
                         generation, epoch, observedRevision, state, orientation);
                 }
             }
-            catch (Exception ex) { ModLog.Warn($"Ignored malformed WheelCarrier state report: {ex.GetType().Name}: {ex.Message}"); }
+            catch (Exception ex) { ModLog.Warn($"Ignored malformed enemy combat-state report: {ex.GetType().Name}: {ex.Message}"); }
         }
 
         // Debug enemy spawning (server assigns the shared ID; see DebugEnemySpawner)

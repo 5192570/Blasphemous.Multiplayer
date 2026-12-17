@@ -141,6 +141,11 @@ public sealed class WheelCarrierEnemySyncHandler : EnemySyncHandler
     internal override bool IsWalking => _wheelCarrier != null && _wheelCarrier.Input != null && Mathf.Abs(_wheelCarrier.Input.HorizontalInput) > 0.01f;
     internal override bool SyncHitOnDamage => true;
     internal override byte SpecialState => _specialState;
+    // The WheelCarrier's special state is the combat state itself (0 normal, 1 parried, 2 executable).
+    internal override bool SupportsCombatStateSync => true;
+    internal override byte CombatState => _specialState;
+    internal override void ApplyRemoteCombatState(byte state, byte orientation, string ownerName) =>
+        ApplyRemoteSpecialState(state, orientation, ownerName, false);
     internal bool IsApplyingRemoteSpecialState => _applyingRemoteSpecialState;
 
     /// <summary>
@@ -242,7 +247,7 @@ public sealed class WheelCarrierEnemySyncHandler : EnemySyncHandler
         _parryRecoverySuppressionLogged = false;
         _specialStateChangedAt = Time.unscaledTime;
         _lastMirrorConfirmedAt = Time.unscaledTime;
-        EnemyDeathSyncManager.ReportWheelCarrierStateChange(_wheelCarrier, state, source);
+        EnemyDeathSyncManager.ReportCombatStateChange(_wheelCarrier, state, source);
     }
 
     internal void ApplyRemoteSpecialState(byte state, byte orientation, string ownerName, bool ownerIsAuthority)

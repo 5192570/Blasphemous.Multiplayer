@@ -43,6 +43,8 @@ internal static class EnemyDiagnostics
     // enemy; this does not gate generic enemy sync/death/damage logging.
     internal const bool EnableWaxCrawlerDiagnostics = false;
     internal const bool EnableWheelCarrierStateDiagnostics = false;
+    // Generic combat-state (parry/execution) report path: [CombatStateDiag].
+    internal const bool EnableCombatStateDiagnostics = false;
     internal const bool EnablePenitentVisibilityDiagnostics = false;
     internal const bool EnableEnemyTierDiagnostics = false;
     // Temporary bring-up streams (on while the user tests them).

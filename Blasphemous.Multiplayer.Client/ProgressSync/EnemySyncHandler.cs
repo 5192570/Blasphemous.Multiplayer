@@ -32,6 +32,19 @@ public abstract class EnemySyncHandler : MonoBehaviour
     internal abstract bool IsWalking { get; }
     internal virtual byte SpecialState => 0;
 
+    // Two-way parry and execution (docs/dev/PARRY_EXECUTION_SYNC_PLAN.md). The player who parried
+    // or executed the enemy owns the episode and reports it (EnemyStateReport); the scene host
+    // mirrors it as presentation only. States: 0 normal, 1 parried, 2 executable. Handlers that
+    // leave SupportsCombatStateSync off reject reports, so their parries stay local.
+    internal const byte CombatStateNormal = 0;
+    internal const byte CombatStateParried = 1;
+    internal const byte CombatStateExecutable = 2;
+    internal virtual bool SupportsCombatStateSync => false;
+    internal virtual byte CombatState => CombatStateNormal;
+    // Host side of a guest's report: mirror the owner's state. Never call the enemy's native
+    // Parry, Execution or Alive here (hard rules in ENEMY_SYNC.md).
+    internal virtual void ApplyRemoteCombatState(byte state, byte orientation, string ownerName) { }
+
     // True when a death raised outside a captured hit belongs to this handler's
     // gameplay flow (the WheelCarrier riposte finisher). Everything else keeps the
     // existing hit-report path untouched.

@@ -1,6 +1,6 @@
 # Parry and execution sync: plan for all enemies
 
-Status: **plan only, nothing implemented.** Pick this up when the next enemy that can be
+Status: **step 0 written (generic report path), awaiting the WheelCarrier regression test (checklist A4). Steps 1+ not started.** Pick this up when the next enemy that can be
 parried like the WheelCarrier needs a two-way parry, or when execution work starts.
 
 Today only the WheelCarrier syncs parries and executions both ways. Every other synced enemy
@@ -84,7 +84,8 @@ These parts exist and are user-validated for the WheelCarrier. The plan reuses t
   the execution prefab on observers. The death stays the authoritative commit, through the
   normal death path.
 
-What ties these to the WheelCarrier:
+What tied these to the WheelCarrier before step 0 (kept for history; the first two and the
+server's log text are generic now, see section 4 step 0):
 
 - `EnemyDeathSyncManager.ReportWheelCarrierStateChange` and
   `ApplyRemoteWheelCarrierStateReport` take or require a `WheelCarrier`
@@ -152,6 +153,19 @@ Each step ships and is tested on its own before the next.
 0. **Generalise the report path, no behaviour change.** Dispatch through the handler, generic
    validation and log text, protocol version bump if the payload changes. Test: the WheelCarrier
    parry and riposte execution still work exactly as before (host and guest as owner).
+   **Written, awaiting test (checklist A4):**
+   - `EnemySyncHandler`: `SupportsCombatStateSync` (off by default), `CombatState`,
+     `ApplyRemoteCombatState(state, orientation, owner)` and the constants 0/1/2. The
+     WheelCarrier handler opts in: its `SpecialState` is the combat state, and
+     `ApplyRemoteCombatState` forwards to its existing `ApplyRemoteSpecialState(..., false)`.
+   - `EnemyDeathSyncManager.ReportCombatStateChange(Enemy, ...)` and
+     `ApplyRemoteCombatStateReport` replace the WheelCarrier-only pair, with the same checks in
+     the same order. The host resolves any enemy and rejects it unless its handler opts in.
+   - The payload is unchanged (`EnemyStateReport` 24), so there is no protocol bump. Server
+     and client log text are generic: `[CombatStateSync]`, and `[CombatStateDiag]` behind
+     `EnemyDiagnostics.EnableCombatStateDiagnostics`.
+   - Still WheelCarrier-only, on purpose: the execution message (`EnemyExecutionStarted`, step 3)
+     and the mirror logic inside its handler (step 5).
 1. **Two-way parry on one enemy: the flagellant (`NewFlagellant`).** It already has a local
    parry hook (`NewFlagellantFollowerParryPatch`) and a parried `SpecialState` (6). Test: a guest
    parry staggers the enemy for the host too and recovers when the guest's copy recovers; the

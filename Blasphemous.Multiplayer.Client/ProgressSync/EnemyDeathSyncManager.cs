@@ -481,41 +481,54 @@ public static class EnemyDeathSyncManager
         handler.ApplyRemoteHit(orientation);
     }
 
-    internal static void ReportWheelCarrierStateChange(WheelCarrier wheelCarrier, byte state, string source)
+    /// <summary>
+    /// The local player's parry or execution changed this enemy's combat state (0 normal, 1 parried,
+    /// 2 executable; <see cref="EnemySyncHandler.CombatState"/>). The scene host only advances the
+    /// revision; a guest reports it so the host can mirror it. Generic since step 0 of
+    /// PARRY_EXECUTION_SYNC_PLAN.md; the WheelCarrier is the only caller so far.
+    /// </summary>
+    internal static void ReportCombatStateChange(Enemy enemy, byte state, string source)
     {
-        if (wheelCarrier == null || state > 2 || Main.Multiplayer == null || Main.Multiplayer.NetworkManager == null ||
+        if (enemy == null || state > EnemySyncHandler.CombatStateExecutable || Main.Multiplayer == null || Main.Multiplayer.NetworkManager == null ||
             !Main.Multiplayer.NetworkManager.IsConnected ||
-            !TryGetSyncIdentity(wheelCarrier, out string sceneName, out string spawnPointId, out int generation) ||
+            !TryGetSyncIdentity(enemy, out string sceneName, out string spawnPointId, out int generation) ||
             !SceneAuthorityState.TryGet(sceneName, out string hostName, out long epoch) || string.IsNullOrEmpty(hostName))
             return;
 
+        string enemyType = enemy.GetType().Name;
         if (string.Equals(hostName, Main.Multiplayer.PlayerName, StringComparison.Ordinal))
         {
-            AdvanceRevision(sceneName, spawnPointId, generation, epoch, "local WheelCarrier special-state transition");
+            AdvanceRevision(sceneName, spawnPointId, generation, epoch, $"local {enemyType} combat-state transition");
             return;
         }
 
         long observedRevision = GetRevision(sceneName, spawnPointId, generation, epoch);
-        // The executionable window is Enemy.StuntTime, counted by StuntBehaviour on the owner's
+        // The executable window is Enemy.StuntTime, counted by StuntBehaviour on the owner's
         // Execution prefab: logging the deadline next to the report is what makes it comparable
         // with the death timestamp on another client.
-        if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Info($"[WheelCarrierStateDiag] Report send scene={sceneName}, spawn={spawnPointId}, generation={generation}, state={state}, source={source}, epoch={epoch}, observedRevision={observedRevision}, orientation={(byte)wheelCarrier.Status.Orientation}, stuntTime={(state == 2 ? wheelCarrier.StuntTime : 0f):0.000}, expiresIn={(state == 2 ? wheelCarrier.StuntTime : 0f):0.000}, life={wheelCarrier.Stats.Life.Current:0.###}, time={Time.realtimeSinceStartup:0.000}");
+        if (EnemyDiagnostics.EnableCombatStateDiagnostics) SharedDiagnosticLogger.Info($"[CombatStateDiag] Report send enemy={enemyType}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, state={state}, source={source}, epoch={epoch}, observedRevision={observedRevision}, orientation={(byte)enemy.Status.Orientation}, stuntTime={(state == EnemySyncHandler.CombatStateExecutable ? enemy.StuntTime : 0f):0.000}, life={enemy.Stats.Life.Current:0.###}, time={Time.realtimeSinceStartup:0.000}");
         Main.Multiplayer.NetworkManager.SendEnemyStateReport(sceneName, spawnPointId, generation, epoch, observedRevision, state,
-            (byte)wheelCarrier.Status.Orientation);
-        SharedDiagnosticLogger.Info($"[WheelCarrierStateSync] Reported local state scene={sceneName}, spawn={spawnPointId}, generation={generation}, state={state}, epoch={epoch}");
+            (byte)enemy.Status.Orientation);
+        SharedDiagnosticLogger.Info($"[CombatStateSync] Reported local state enemy={enemyType}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, state={state}, epoch={epoch}");
     }
 
-    public static void ApplyRemoteWheelCarrierStateReport(string sourcePlayerName, string sceneName, string spawnPointId,
+    /// <summary>
+    /// Scene host: a guest reported its combat state for an enemy (see <see cref="ReportCombatStateChange"/>).
+    /// Checked against scene, epoch, generation and the enemy's handler, then mirrored as presentation
+    /// only through <see cref="EnemySyncHandler.ApplyRemoteCombatState"/>. Handlers that do not opt in
+    /// (<see cref="EnemySyncHandler.SupportsCombatStateSync"/>) reject it.
+    /// </summary>
+    public static void ApplyRemoteCombatStateReport(string sourcePlayerName, string sceneName, string spawnPointId,
         int generation, long epoch, long observedRevision, byte state, byte orientation)
     {
-        if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Info($"[WheelCarrierStateDiag] Host report received scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, state={state}, epoch={epoch}, observedRevision={observedRevision}, orientation={orientation}, time={Time.realtimeSinceStartup:0.000}");
+        if (EnemyDiagnostics.EnableCombatStateDiagnostics) SharedDiagnosticLogger.Info($"[CombatStateDiag] Host report received scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, state={state}, epoch={epoch}, observedRevision={observedRevision}, orientation={orientation}, time={Time.realtimeSinceStartup:0.000}");
         string rejection = null;
         string hostName = null;
         long currentEpoch = -1;
         EnemySpawnPoint point = null;
         Enemy resolved = null;
         if (string.IsNullOrEmpty(sourcePlayerName) || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(spawnPointId) ||
-            generation < 0 || epoch < 0 || observedRevision < 0 || state > 2 || orientation > 1)
+            generation < 0 || epoch < 0 || observedRevision < 0 || state > EnemySyncHandler.CombatStateExecutable || orientation > 1)
             rejection = "invalid report fields";
         else if (Core.LevelManager.currentLevel == null || Core.LevelManager.currentLevel.LevelName != sceneName)
             rejection = $"host scene mismatch current={Core.LevelManager.currentLevel?.LevelName}";
@@ -532,7 +545,7 @@ public static class EnemyDeathSyncManager
 
         if (rejection != null)
         {
-            if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierStateDiag] Host report rejected scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, state={state}, epoch={epoch}, observedRevision={observedRevision}, reason={rejection}, time={Time.realtimeSinceStartup:0.000}");
+            if (EnemyDiagnostics.EnableCombatStateDiagnostics) SharedDiagnosticLogger.Warn($"[CombatStateDiag] Host report rejected scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, state={state}, epoch={epoch}, observedRevision={observedRevision}, reason={rejection}, time={Time.realtimeSinceStartup:0.000}");
             return;
         }
 
@@ -541,33 +554,36 @@ public static class EnemyDeathSyncManager
             point.CreateEnemy();
             resolved = point.SpawnedEnemy;
         }
-        if (!(resolved is WheelCarrier wheelCarrier))
+        if (resolved == null)
         {
-            if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierStateDiag] Host report rejected scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, reason=spawned enemy is {resolved?.GetType().Name ?? "null"}");
+            if (EnemyDiagnostics.EnableCombatStateDiagnostics) SharedDiagnosticLogger.Warn($"[CombatStateDiag] Host report rejected scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, reason=no spawned enemy");
             return;
         }
 
-        EnemySyncManager.Attach(wheelCarrier);
-        WheelCarrierEnemySyncHandler handler = wheelCarrier.GetComponent<WheelCarrierEnemySyncHandler>();
-        if (handler == null)
+        EnemySyncManager.Attach(resolved);
+        EnemySyncHandler handler = resolved.GetComponent<EnemySyncHandler>();
+        if (handler == null || !handler.SupportsCombatStateSync)
         {
-            if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierStateDiag] Host report rejected scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, reason=sync handler missing");
+            // Not an error: enemies without two-way parry keep the guest's parry on the guest's screen.
+            if (EnemyDiagnostics.EnableCombatStateDiagnostics) SharedDiagnosticLogger.Warn($"[CombatStateDiag] Host report rejected scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, enemy={resolved.GetType().Name}, reason={(handler == null ? "sync handler missing" : "combat-state sync not supported")}");
             return;
         }
-        byte currentState = handler.SpecialState;
+
+        string enemyType = resolved.GetType().Name;
+        byte currentState = handler.CombatState;
         if (currentState == state)
         {
             // Repeated reports are the host's liveness signal for the mirrored state;
             // they must not be dropped or the mirror looks unconfirmed forever.
-            handler.ApplyRemoteSpecialState(state, orientation, sourcePlayerName, false);
-            if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Info($"[WheelCarrierStateDiag] Host report redundant scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, requestedState={state}, hostState={currentState}, epoch={epoch}, observedRevision={observedRevision}, hostRevision={GetRevision(sceneName, spawnPointId, generation, epoch)}, time={Time.realtimeSinceStartup:0.000}");
+            handler.ApplyRemoteCombatState(state, orientation, sourcePlayerName);
+            if (EnemyDiagnostics.EnableCombatStateDiagnostics) SharedDiagnosticLogger.Info($"[CombatStateDiag] Host report redundant enemy={enemyType}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, requestedState={state}, hostState={currentState}, epoch={epoch}, observedRevision={observedRevision}, hostRevision={GetRevision(sceneName, spawnPointId, generation, epoch)}, time={Time.realtimeSinceStartup:0.000}");
             return;
         }
 
-        if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Info($"[WheelCarrierStateDiag] Host applying report scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, beforeState={currentState}, requestedState={state}, epoch={epoch}, observedRevision={observedRevision}, hostRevision={GetRevision(sceneName, spawnPointId, generation, epoch)}, time={Time.realtimeSinceStartup:0.000}");
-        handler.ApplyRemoteSpecialState(state, orientation, sourcePlayerName, false);
-        long revision = AdvanceRevision(sceneName, spawnPointId, generation, epoch, "WheelCarrier special-state transition");
-        SharedDiagnosticLogger.Info($"[WheelCarrierStateSync] Host mirrors follower state (presentation only) scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, state={state}, epoch={epoch}, revision={revision}");
+        if (EnemyDiagnostics.EnableCombatStateDiagnostics) SharedDiagnosticLogger.Info($"[CombatStateDiag] Host applying report enemy={enemyType}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, beforeState={currentState}, requestedState={state}, epoch={epoch}, observedRevision={observedRevision}, hostRevision={GetRevision(sceneName, spawnPointId, generation, epoch)}, time={Time.realtimeSinceStartup:0.000}");
+        handler.ApplyRemoteCombatState(state, orientation, sourcePlayerName);
+        long revision = AdvanceRevision(sceneName, spawnPointId, generation, epoch, $"{enemyType} combat-state transition");
+        SharedDiagnosticLogger.Info($"[CombatStateSync] Host mirrors follower state (presentation only) enemy={enemyType}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, state={state}, epoch={epoch}, revision={revision}");
     }
 
     /// <summary>

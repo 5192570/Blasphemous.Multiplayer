@@ -64,7 +64,7 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Death plays once on both screens; heads already out keep flying (vanilla).
 - If you would rather share one set of heads, tell me: that needs head sync, a bigger change.
 
-### C2. Breakables broken while you were in another room — `(this commit)`
+### C2. Breakables broken while you were in another room — `34588a5`
 
 **Rebuild the server too:** it now sends each break to every player, not only those in the same room.
 

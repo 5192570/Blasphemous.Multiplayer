@@ -50,9 +50,10 @@ Collect logs of both players while it happens.
 - **R2, lock-in:** once any player is in a boss scene with the boss alive, every other door refuses for every player, except a boss entry door. Prie Dieu travel is already blocked in that state (players are in different rooms).
 - **R3, release:** the lock lifts when the boss's `_BOSSDEAD` flag is set (already synced between players by `FlagStates`), at a game over (see [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md)), or when the players who had entered the boss scene leave it (disconnect, quit to menu).
 
-**Questions for the user before R1:**
-1. Popup text, and whether the other players should also be told who is waiting.
-2. Should confessor arenas (and other lock-in arenas) follow the same rule?
-3. Should re-entering a boss scene after its boss is dead stay free (proposed: yes)?
+**Answers (user):**
+- Confessor arenas follow the same lock (the R0 probe also has to show how they start and end).
+- A boss room whose boss is dead is free: vanilla turns it into an ordinary room (the first boss's arena becomes a plain passage).
+- Still open: the popup shown to a player who walks into a locked boss entry while others are elsewhere. Proposed default: "Waiting for all players before the boss". Whether the others are told who is waiting is open too.
+- What a downed player sees in an arena (camera on the arena, body ignored by enemies) belongs to the death plan: [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md), boss arenas.
 
 Related: the death plan's boss arena rule (no give-up; downed players get up when the boss dies).

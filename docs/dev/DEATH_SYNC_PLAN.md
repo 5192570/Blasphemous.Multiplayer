@@ -13,7 +13,7 @@ When playing online, one player's death should not send only that player through
   - `GuiltManager.OnPenitentDead` drops a **Guilt Fragment** at the death spot (`AddDrop`). Each fragment lowers Fervour gain, max Fervour and Tears of Atonement gain, through the `GuiltConfig` curves, capped at `maxDeathsDrops`. With `DropTearsAlongWithGuilt` the player's Tears are also put into the fragment. Touching the fragment recovers it.
   - `InventoryManager.OnPenitentDead` notifies equipped items.
   - `UIController.OnDead` hides menus.
-  - `DeadScreenWidget.OnDead` shows "You died". After a key press it calls `Penitent.Respawn()`. Variants exist for Boss Rush, Miriam and Demake, and for `SpawnManager.AutomaticRespawn`.
+  - `DeadScreenWidget.OnDead` shows "You died". After a key press it calls `Penitent.Respawn()`. Variants exist for Boss Rush, Miriam and Demake, and for `SpawnManager.AutomaticRespawn` (only the developer console's `invincible` command turns that on).
 - `Penitent.Respawn()` does three things:
   - `EnemySpawner.Reset()`;
   - `Persistence.RestoreStored()`: a stat refill and a save, not a world snapshot (see D0 groundwork below);
@@ -39,9 +39,11 @@ Interrupting a revive (the reviver is hit, pushed away, or lets go) does not res
 
 **Boss arenas:**
 - Giving up is not offered.
-- A downed player watches the fight.
+- A downed player watches the fight: the camera stays on the arena, and the body lies there in the death pose. Enemies and the boss ignore it (no target, no damage). The player cannot move.
+- A teammate can revive them during the fight, as anywhere else (user).
 - When the boss dies, downed players get up in the same room.
 - If everyone in the arena is downed, it is a game over.
+- Camera: with the recommended approach (D0 groundwork, item 6) the downed Penitent stays in the scene, so the camera keeps following the body and shows the arena around it, with no extra work. If an arena turns out wider than one screen, following the living teammate instead is a later option (the game's camera, ProCamera2D, can change targets; not tried).
 
 **Self-resurrection cost** (agreed, all configurable):
 - A Guilt Fragment as in vanilla.
@@ -81,7 +83,7 @@ The death animation (`DEATH` trigger) is set by the Penitent's `AnimatorInyector
 
 **3. Next frame, `Penitent.OnUpdate`** sets `LogicStates.PlayerDead` and `PlayerCurrentLife = -1`, then fires `Penitent.OnDead` once. Listeners besides those listed above:
 - `GuiltManager`: the fragment goes to the **last safe guilt position** (`LevelManager.LastSafeGuiltPosition`/`Level`, or the level's override), not the exact death spot. No fragment in `DontGenerateGuilt` levels or when `Penitent.GuiltDrop` is false. Not in Boss Rush or Demake.
-- `DeadScreenWidget`: `SpawnManager.AutomaticRespawn` (set by some scenes) respawns at the last safe position with no dead screen; Boss Rush, Miriam and Demake have their own endings; otherwise the dead screen, then `Penitent.Respawn()`.
+- `DeadScreenWidget`: `SpawnManager.AutomaticRespawn` respawns at the last safe position with no dead screen. Only the developer console's `invincible` command sets it (no scene does, as far as the code shows), so it needs nothing online. Boss Rush, Miriam and Demake have their own endings; otherwise the dead screen, then `Penitent.Respawn()`.
 - **Enemies:** the Runner switches to idle and turns its behaviour off for good; the vicious dasher and the new flagellant set `_targetIsDead`; the Jumper sets `IsPlayerDead`. Others read `LogicStates.PlayerDead` (WaxCrawler attack area off, BellGhost, PontiffHusk melee, Piety boss) or `Penitent.Status.Dead` (the generic `EnemyAI` stops chasing, `EnemyBumper`).
 - **Consequence online, already today:** when the scene authority's player dies, these reactions run on the authority's enemy copies, which drive everyone's enemies. They may stop attacking the living teammate until the dead player respawns elsewhere and the authority passes to the teammate (the length of the dead screen). Worth a look in game; the downed state must not let them fire.
 
@@ -95,13 +97,12 @@ The death animation (`DEATH` trigger) is set by the Penitent's `AnimatorInyector
 
 **6. Recommendation for D1 (to confirm with the D0 probe):** stop the death **before** `Status.Dead`, with a prefix on `Entity.KillInstanteneously()` for the local Penitent, on the routes that leave a body (damage, hard landing, HW trap), when the downed rules apply. Then none of the listeners in 2 and 3 fire: no enemy freezes, no scene-script death events, no guilt, no dead screen. The cost: the downed state plays the death animation itself, blocks input, turns the damage area off, and enemies must drop the downed player as a target (EnemySync's committed target for the authority's enemies; the puppet's downed flag on the other side). The other choice, letting the death happen and holding only `OnDead`, still fires `Entity.Death`, the scene scripts and the enemies' `Status.Dead` checks, so it looks worse.
 
-**7. Questions this raises for the user:**
-- The menu reset option (go back to the last shrine) kills the player on purpose. Online: treat it as giving up (self-resurrection, uses a charge), block it, or leave it vanilla?
-- Scenes with `AutomaticRespawn` (respawn at the last safe spot, no dead screen): keep them vanilla?
+**7. Question this raises for the user:**
+- The pause menu's reset option (and the same option in the options and map menus) kills the player on purpose, so they restart at their last Prie Dieu; players use it when stuck. Online it is a death like any other, so it needs a rule: treat it as giving up (self-resurrection: uses the charge, costs the fragment and Tears, no flask refill, no world reset), block it, or leave it vanilla (which would reset only that player's enemies). Proposed: giving up.
 
 ## Open questions
 
-Plan level: none. Defaults for the revive hold and decay times are chosen at D3. From the D0 groundwork: the two questions in 7 above.
+Plan level: none. Defaults for the revive hold and decay times are chosen at D3. From the D0 groundwork: the question in 7 above.
 
 Related co-op rules (Prie Dieu world reset, boss rooms): [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md).
 

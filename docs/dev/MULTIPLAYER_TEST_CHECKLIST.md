@@ -49,7 +49,7 @@ New handler. Code reading only: its animation clips are not in the prefab export
 - [ ] Each throw sends one jar on the guest's screen too; a jar hurts the guest there. The host's jar flies through the guest's puppet (expected: each screen's own jar hits its own player).
 - [ ] Hits flash on both screens; death plays once on both, either player killing it.
 
-### B14. Coward trapper (`cowardtrapper`) — `97b4d57`
+### B14. Coward trapper (`cowardtrapper`) — `97b4d57`, shared traps `cd9c7de`
 
 New handler. **Shared traps** need the rebuilt server (protocol 19). `[PropSync]` log lines show each trap sent and received.
 

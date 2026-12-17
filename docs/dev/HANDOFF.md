@@ -6,10 +6,10 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 - **Branch:** `claude/exciting-babbage-t7cn3q`.
 - **Current goal:** finish testing the synced enemies, fix the vicious dasher's guest parry, then start the agreed non-enemy plans.
-- **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb (guard included), Runner, Reek (death fix included), Nun, Shield maiden, Firethrower, Flagellant (all three prefabs; ledge fall not seen). Decor breakables sync, Prie Dieu restore included. The Prie Dieu same-room restriction works.
-- **Head sync (new, untested, protocol 18):** only the host's head thrower spawns heads; guests copy them (B8).
+- **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb (guard included), Runner, Reek (death fix included), Nun, Shield maiden, Firethrower, Flagellant (all three prefabs; ledge fall not seen), Vicious dasher, Menina, boomerang thrower, head thrower (shared heads). Decor breakables sync (breaks made while away included), Prie Dieu restore included. The Prie Dieu same-room restriction works.
+- **Head sync (protocol 18):** only the host's head thrower spawns heads; guests copy them. Passed (B8), as did breakables broken while away (C2).
 - **Seen once, harmless:** when a player leaves, an enemy that targeted their puppet throws one `NullReferenceException` in its vanilla `Update` before EnemySync retargets on the next frame (WheelCarrierBehaviour seen). Possible fix: retarget enemies when a puppet is removed.
-- **Untested:** Bishop (B5), head thrower (B8). Boomerang thrower and Menina passed. An overnight audit of these four found two hand-over leftovers, fixed in `911c10d` (Menina and boomerang thrower: a follower copy that becomes the authority clears the mirrored walk state); new checklist lines cover them. Bishop and head thrower: nothing found.
+- **Untested:** Bishop (B5). Everything else on the checklist passed. An overnight audit of these four found two hand-over leftovers, fixed in `911c10d` (Menina and boomerang thrower: a follower copy that becomes the authority clears the mirrored walk state); new checklist lines cover them. Bishop and head thrower: nothing found.
 - **Vicious dasher (B9):** syncs, but the guest's parry often fails on the guest's screen (no stagger, keeps attacking), sticky per session or room. The temporary probe (`DasherParryProbe.cs`, `[DasherParryDiag]`) was removed after the fix passed. The leading theory and a prepared fix (a local recover pause on followers) are in the checklist under B9. Fix in `0a9d06f` (local recover pause on followers). With the two-way parry (`e6f7879`) the user sees no desync on either screen.
 - **Plans, not implemented:**
   - [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md): agreed model. D0 groundwork from the code is written (every death route ends in `Entity.KillInstanteneously`; recommendation: stop the death before `Status.Dead` for the downed state). Menu reset decided: it counts as giving up.
@@ -21,7 +21,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 ## Next steps, in order
 
-1. The open checklist tests: C2 breakables broken while away, B8 head thrower (head sync), B5 Bishop. Both C2 and B8 need the rebuilt server. The user reports any other desync as it shows up.
+1. The last open checklist test: B5 Bishop. The user reports any other desync as it shows up. The user reports any other desync as it shows up.
 2. **Parry and execution, in the user's order (decided):** first get every enemy synced. Then a **parry-to-riposte experiment on each enemy that can be riposted**, to see how each one reacts. Only then refactor the parry sync (generic mirror code). Steps 0 and 1 are done: the generic report path, and two-way parry on the vicious dasher. The WheelCarrier is unchanged.
 3. Answer the questions in the death plan (section 7) and the co-op notes (item 2). Then the two log-only probes, D0 and R0, which can share one opt-in probe build.
 4. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary).

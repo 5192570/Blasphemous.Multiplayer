@@ -32,6 +32,8 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B12 Flagellant B | `04ea7de` | Ledge fall not seen. |
 | B11 Menina | `0a46d20` | Guest-alone wake and attack, steps, animations and death all sync. Hand-over line not testable with the spawner: a debug enemy does not outlive its spawner leaving. Retest with an authored Menina (or Isabel or LionHead) if one is met. |
 | B7 Boomerang thrower (`rangedboomerang`, `rangedboomerangb`) | `b5efc13` | Tested on `e0df906`. The wanderer wanders, the B variant stands still. Both see the guest alone, throw at them, and hurt them with the boomerang and on contact. The boomerang can be parried. No flip; repeated throws match. Not reported: the B variant's killing hit online (it should just kill, no execution). Hand-over not testable with the spawner. |
+| B8 Head thrower (`headthrower`, `headthrowerexploding`) | `cf512a5`, `c871f86` | **Shared heads** (head sync, protocol 18): same heads and float paths on both screens; heads switch target mid-chase. Exploding heads explode on both screens; the blast hits and knocks back the other player (watched with `dbg immortal on`, so the damage amount itself was not seen). Not reported one by one: the thrower's hurt and death lines. Expected: a late joiner does not see heads spawned before it entered. |
+| C2 Breakables broken while away | `34588a5` | A player entering the room later finds the breaks already applied. Needs the rebuilt server. |
 | C1 Breakables | `a0739ff` | Breaks sync; a rest restores them on both screens; simultaneous hits give no error. A break that reveals something looked synced, too (not proven whether live or via the reset). |
 
 ## Open
@@ -43,30 +45,6 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 - [ ] Each attack plays once on the guest's screen (one packet per attack) and the spear hurts the guest there.
 - [ ] Hits play the hurt animation and blink on both screens; knock-back reaches the guest through position.
 - [ ] Death clip once; killing hit just kills.
-
-### B8. Head thrower (`headthrower`, `headthrowerexploding`) — head sync `cf512a5`
-
-**Rebuild the server too** (protocol 18, new head-spawn message). Heads are now shared: only the host's thrower spawns them, the guest sees the same heads. `[HeadSync]` log lines show each spawn (host) and copy (guest).
-
-- [ ] Heads appear every 3 s (exploding: 5 s), at most 3 in total, when either player is near (16 units; exploding: 32). Same heads, same places on both screens.
-- [ ] A head chases the nearest player, the guest included, and follows smoothly on the guest's screen.
-- [ ] A head touching the guest hurts the guest once, then dies on both screens. Same for the host.
-- [ ] Hitting a head (either player) plays its hurt on both screens; killing it plays the death once on both.
-- [ ] Exploding head: it explodes on both screens, wherever it dies. The blast hurts whoever stands in it.
-- [ ] Hitting the thrower plays its hurt animation and flash on both screens and delays the next head.
-- [ ] Death plays once on both screens; heads already out keep flying (vanilla).
-- Expected: a player who enters after a head spawned does not see that head.
-
-### C2. Breakables broken while you were in another room — `34588a5`
-
-**Rebuild the server too:** it now sends each break to every player, not only those in the same room.
-
-- [ ] Guest stays in room A. The host goes to room B (one the guest has **not** visited this session) and breaks a few decor breakables there. The guest then enters room B: those breakables are already broken (broken pose, no break animation or sound) and cannot be hit.
-- [ ] Same with a room the guest **has** visited before the host broke things there.
-- [ ] Breakables nobody broke stay intact. In the guest's log: `[BreakableSync] Recorded break of ... (not loaded here)` when the host breaks them, then `Applied N break(s) made by other players while away` on entering.
-- [ ] Same-room breaks still play live, as before.
-- Prie Dieu rests need everyone in the same room (`PrieDieuRoomRestriction_Patch`, default on), so the shared reset reaches every player. With that restriction turned off, a player elsewhere keeps the remembered breaks (accepted).
-- Not covered: `PersistentBreakableObject`, `ImpacteableObject`. A player who connects later does not get breaks made before they joined.
 
 ## What to send back
 

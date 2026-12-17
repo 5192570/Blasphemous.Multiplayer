@@ -48,6 +48,20 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 **Note: sensor range change (`2caedfd`, passed for the rollers).** Remote players used to be tested against an enemy's sensors as three points on their body, while the real Penitent trips a sensor with the edge of its collider box, so enemies noticed the guest later. A puppet is now tested with the local Penitent's own boxes. This touches every sensor-driven enemy (WaxCrawler, Bishop, Firethrower, bell carrier, rollers and others): if one now reacts to the guest *earlier* than to the host, or from too far, say which. The host's log gets one `[Footprint]` line per sensor kind (collider names, layers, sizes, offsets); please send those lines.
 
 
+### B19. Legionary (`legionary`) — `PENDING`
+
+New handler, with a two-way parry built like the vicious dasher's. Vanilla: it walks, chases, then picks a light attack or a spin; its shield blocks normal hits, so it only takes damage in short windows of its attacks and after a parry (the riposte). The third hit while hurt makes it taunt and call lightning on its target. Only the light attack can be parried; a guarded spin pushes it back.
+
+- [ ] Walking, chasing, both attacks and their lunges match on both screens, at the same place and facing. Two light attacks in a row replay twice.
+- [ ] It reacts to the **guest** alone (host far away): chases and attacks them. Its attacks hurt the guest on the guest's screen.
+- [ ] **Guest parries** the light attack: the guest's copy staggers; on the host's screen it staggers too and stops attacking. The guest's riposte damages it (HP labels agree), it plays hurt on both screens, and it resumes. If the guest does not riposte, it recovers after about 0.75 s on both screens.
+- [ ] **Host parries**: same, seen from the guest's screen. While it is staggered by the host's parry, the guest's hits land too.
+- [ ] Hurt: the third hit while hurt makes it taunt on both screens; the lightning strikes the player it targets (on that player's screen).
+- [ ] Death plays once on both screens, either player killing it.
+- [ ] Logs: the host's log shows `[CombatStateSync] Legionary host mirrors parry` and `parry mirror ended` around a guest's parry.
+
+Not mirrored (expected): the push-back when the guest guards a spin shows on the guest's screen only. Known, separate (death plan D0): vanilla stops its AI when the **local** player dies, so the host dying freezes it for everyone.
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]`, `[EnemyDamageSync]` and `[CombatStateSync]` lines matter most).

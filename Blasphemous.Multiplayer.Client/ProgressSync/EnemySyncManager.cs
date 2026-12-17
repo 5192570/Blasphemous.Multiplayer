@@ -84,6 +84,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Flagellant.Flagellant), typeof(FlagellantEnemySyncHandler) },
         // Menina (EN15; the class also backs Isabel EV26, LionHead EV19 and the prison Menina): steps and smash as SpecialState, puppets sensed; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.Menina.Menina), typeof(MeninaEnemySyncHandler) },
+        // Legionary (EN34, both prefabs): animator state and action counter as SpecialState, two-way parry; execution disabled online.
+        { typeof(Gameplay.GameControllers.Enemies.Legionary.Legionary), typeof(LegionaryEnemySyncHandler) },
     };
 
     internal static void Initialize()

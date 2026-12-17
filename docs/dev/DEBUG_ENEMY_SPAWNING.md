@@ -35,7 +35,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `jarthrower` | `JarThrower` / `EN32` | Above floor | — | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ✅ `JarThrowerEnemySyncHandler` | ✅ Validated (user) |
 | `jumper` | `Jumper` / `EN22` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user); the peak hang was the 0–2 special-state cap, fixed in protocol 17 |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user) |
-| `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |
+| `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | 🟡 `LegionaryEnemySyncHandler` (two-way parry; no execution online) | 🟡 Implemented, untested |
 | `menina` | `Menina` / `EN15` | Above floor | X | ✅ Spawns and behaves (user). It only senses and walks forward and never turns, so it first stayed dormant when spawned facing away; debug spawns now face the requester | ✅ `MeninaEnemySyncHandler` (no execution online) | ✅ Validated (user); the hand-over line needs an authored Menina (a debug enemy does not outlive its spawner leaving) |
 | `nun` | `Nun` / `EN12` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `NunEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `RangedBoomerangEnemySyncHandler` | ✅ Validated (user), boomerang parry included |
@@ -66,7 +66,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3): 33 synced and validated in multiplayer; `legionary` has no handler yet (refused while connected; planned with the parry work).
+Totals: 34 targets (ChimeRinger removed, see tier 3): 33 synced and validated in multiplayer; `legionary` synced, untested.
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 

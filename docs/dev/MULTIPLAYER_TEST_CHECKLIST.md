@@ -48,7 +48,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 **Note: sensor range change (`2caedfd`, passed for the rollers).** Remote players used to be tested against an enemy's sensors as three points on their body, while the real Penitent trips a sensor with the edge of its collider box, so enemies noticed the guest later. A puppet is now tested with the local Penitent's own boxes. This touches every sensor-driven enemy (WaxCrawler, Bishop, Firethrower, bell carrier, rollers and others): if one now reacts to the guest *earlier* than to the host, or from too far, say which. The host's log gets one `[Footprint]` line per sensor kind (collider names, layers, sizes, offsets); please send those lines.
 
 
-### B19. Legionary (`legionary`) — `PENDING`
+### B19. Legionary (`legionary`) — `16a5534`
 
 New handler, with a two-way parry built like the vicious dasher's. Vanilla: it walks, chases, then picks a light attack or a spin; its shield blocks normal hits, so it only takes damage in short windows of its attacks and after a parry (the riposte). The third hit while hurt makes it taunt and call lightning on its target. Only the light attack can be parried; a guarded spin pushes it back.
 

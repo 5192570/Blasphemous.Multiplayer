@@ -166,6 +166,28 @@ internal static class ChasingHeadSpawnSync
     }
 }
 
+// Vanilla OnStart picks the float direction at random, so two copies of one head drew different
+// loops around the same synced position. Online, both copies take it from the head's ID instead.
+[HarmonyPatch(typeof(ChasingHeadBehaviour), nameof(ChasingHeadBehaviour.OnStart))]
+internal static class ChasingHeadFloatDirectionPatch
+{
+    private static readonly System.Reflection.FieldInfo ClockWise = AccessTools.Field(typeof(ChasingHeadBehaviour), "_clockWise");
+
+    private static void Postfix(ChasingHeadBehaviour __instance)
+    {
+        if (!EnemySyncManager.IsConnected || ClockWise == null || Core.LevelManager.currentLevel == null) return;
+        ChasingHeadEnemy head = __instance.GetComponent<ChasingHeadEnemy>();
+        if (head == null || !DebugEnemyRegistry.TryGetId(Core.LevelManager.currentLevel.LevelName, head, out string headId)) return;
+        // Own hash: the same on both clients whatever the runtime's string hashing does.
+        int hash = 0;
+        foreach (char c in headId) hash = hash * 31 + c;
+        bool clockWise = (hash & 1) == 0;
+        ClockWise.SetValue(__instance, clockWise);
+        if (EnemyDiagnostics.EnableHeadSpawnDiagnostics)
+            SharedDiagnosticLogger.Info($"[HeadSync] Float direction head={headId}, clockWise={clockWise}");
+    }
+}
+
 // Guest copies follow the host's snapshots instead of chasing.
 [HarmonyPatch(typeof(ChasingHeadBehaviour), nameof(ChasingHeadBehaviour.Chase))]
 internal static class ChasingHeadChasePatch

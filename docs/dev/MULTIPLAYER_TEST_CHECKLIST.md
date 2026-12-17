@@ -30,7 +30,8 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B9 Vicious dasher | `4247f47`, `0a9d06f`, `e6f7879` | **Two-way parry** (parry plan step 1). The cause of the old guest-parry bug was not proven: most likely the mirrored attack loop resumed after the riposte (ENEMY_SYNC.md). Known gap: a guest hit during the host's lunge (lag) still counts. |
 | B10 Flagellant (`flagellant`, `newflagellant`) | `fd4e384` | A guest parry is local only. Ledge fall not seen. |
 | B12 Flagellant B | `04ea7de` | Ledge fall not seen. |
-| C1 Breakables, Prie Dieu restore | `a0739ff` | Breaks sync; a rest restores them on both screens. |
+| B11 Menina | `0a46d20` | Guest-alone wake and attack, steps, animations and death all sync. Hand-over line not testable with the spawner: a debug enemy does not outlive its spawner leaving. Retest with an authored Menina (or Isabel or LionHead) if one is met. |
+| C1 Breakables | `a0739ff` | Breaks sync; a rest restores them on both screens; simultaneous hits give no error. A break that reveals something looked synced, too (not proven whether live or via the reset). |
 
 ## Open
 
@@ -63,22 +64,16 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Death plays once on both screens; heads already out keep flying (vanilla).
 - If you would rather share one set of heads, tell me: that needs head sync, a bigger change.
 
-### B11. Menina (`menina`) — `0a46d20`
+### C2. Breakables broken while you were in another room — `(this commit)`
 
-- [ ] Guest alone near it (host far): it wakes and steps toward its facing (it never turns, as offline). This tests the puppet perception.
-- [ ] Guest in front and close: it smashes; the guest sees the smash and is hurt there, ground waves included.
-- [ ] Walking and stepping back look the same on both screens, with no sliding or jitter on the guest's screen.
-- [ ] The quick single steps between smashes play faster on both screens.
-- [ ] Hits blink on both screens (no hurt animation, as vanilla); HP labels agree.
-- [ ] Death plays once on both screens and the body disappears at the end; the killing hit just kills (no execution online).
-- [ ] Hand-over (`911c10d`): host wakes it and makes it step, then leaves the room while the guest stays far. On the guest's screen it stops stepping (no endless walk, no walk off a ledge) and walks back to where it started, then reacts to the guest normally.
-- Not testable with the spawner: Isabel and LionHead (same class). If you meet one in multiplayer, a quick look is welcome.
+**Rebuild the server too:** it now sends each break to every player, not only those in the same room.
 
-### C1. Breakables: remaining lines
-
-- [ ] Both hit the same breakable at the same moment: it breaks once on each screen, with no error.
-- [ ] A breakable that opens or triggers something when broken (if you know one): the effect happens on both screens.
-- Known limit: a player in another scene does not get the break; entering later, they find it intact. Not covered: `PersistentBreakableObject`, `ImpacteableObject`.
+- [ ] Guest stays in room A. The host goes to room B (one the guest has **not** visited this session) and breaks a few decor breakables there. The guest then enters room B: those breakables are already broken (broken pose, no break animation or sound) and cannot be hit.
+- [ ] Same with a room the guest **has** visited before the host broke things there.
+- [ ] Breakables nobody broke stay intact. In the guest's log: `[BreakableSync] Recorded break of ... (not loaded here)` when the host breaks them, then `Applied N break(s) made by other players while away` on entering.
+- [ ] Same-room breaks still play live, as before.
+- Open design point: if the host rests at a Prie Dieu while the guest is in another room, the guest's game still remembers the host's earlier breaks (the shared reset only reaches the same room). Tell me which you prefer: a rest clears remembered breaks for everyone, or only for the resting player (as now).
+- Not covered: `PersistentBreakableObject`, `ImpacteableObject`. A player who connects later does not get breaks made before they joined.
 
 ## What to send back
 

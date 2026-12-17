@@ -792,8 +792,9 @@ public class Server
             }
             List<byte> routed = addPlayerNameToData(sender.name);
             routed.AddRange(data);
+            // Every other player: those in the scene replay it, the others remember it for when they enter.
             foreach (string ip in connectedPlayers.Keys)
-                if (playerIp != ip && connectedPlayers[ip] != null && connectedPlayers[ip].sceneName == sceneName)
+                if (playerIp != ip && connectedPlayers[ip] != null)
                     Send(ip, routed.ToArray(), NetworkType.BreakableBroken);
         }
         catch (Exception ex) { Logger.Warn($"Ignored malformed breakable packet: {ex.GetType().Name}: {ex.Message}"); }

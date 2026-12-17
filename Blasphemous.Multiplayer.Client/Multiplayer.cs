@@ -125,6 +125,7 @@ public class Multiplayer : BlasMod, ISlotPersistentMod<MultiplayerSlotData>, IGl
             MainPlayerManager.SendAllLocationData();
             NetworkManager.SendEnterScene(newLevel);
             ProgressManager.SendAllProgress();
+            ProgressSync.BreakableSyncManager.ApplyKnownBreaksOnLoad();
         }
 
         if (newLevel == "D06Z01S01")

@@ -8,20 +8,26 @@ using UnityEngine;
 namespace Blasphemous.Multiplayer.Client.ProgressSync;
 
 /// <summary>
-/// Shares decor <see cref="BreakableObject"/> breaks (signs, hanged corpses, urns...) with the
-/// players in the same scene.
+/// Shares decor <see cref="BreakableObject"/> breaks (signs, hanged corpses, urns...) with every
+/// connected player.
 ///
 /// The game keys a breakable by its object name plus the level name (BreakableObject.GetHashId)
 /// and keeps broken ones in Core.Logic.BreakableManager until a Prie Dieu or a respawn resets
-/// them, so the state is session-only. It is therefore relayed live to the same scene and never
-/// stored as progress. The receiver runs the native Damage() so the break animation, sound,
-/// collider shutdown, OnBreak listeners and the BreakableManager entry all happen as vanilla;
-/// only the breaker's equipment effects (InventoryManager.OnBreakBreakable) are skipped.
+/// them, so the state is session-only and never stored as progress.
+/// - Same scene: the receiver runs the native Damage(), so the break animation, sound, collider
+///   shutdown, OnBreak listeners and the BreakableManager entry all happen as vanilla. Only the
+///   breaker's equipment effects (InventoryManager.OnBreakBreakable) are skipped.
+/// - Another scene: only the BreakableManager entry is added. Vanilla applies that list on a load
+///   only in scenes with a persistence snapshot (visited before; LoadSnapShot skips objects with no
+///   data), so <see cref="ApplyKnownBreaksOnLoad"/> does it once per load for the rest, in the
+///   broken pose and without the break's effects.
 /// </summary>
 public static class BreakableSyncManager
 {
     private static readonly FieldInfo DestroyedField = AccessTools.Field(typeof(BreakableObject), "destroyed");
     private static readonly FieldInfo SpriteRendererField = AccessTools.Field(typeof(BreakableObject), "spriteRenderer");
+    private static readonly MethodInfo SoftDisableMethod = AccessTools.Method(typeof(BreakableObject), "SoftDisable");
+    private static readonly MethodInfo HardDisableMethod = AccessTools.Method(typeof(BreakableObject), "HardDisable");
 
     private static bool _applyingRemoteBreak;
 
@@ -44,10 +50,18 @@ public static class BreakableSyncManager
         ModLog.Info($"[BreakableSync] Sent break of {breakable.gameObject.name} in {sceneName}");
     }
 
+    // BreakableObject.GetHashId, computable without the object.
+    private static int HashId(string objectName, string sceneName) => Animator.StringToHash(objectName + sceneName);
+
     public static void ApplyRemoteBreak(string sourcePlayerName, string sceneName, string objectName, Vector2 position, bool flipX)
     {
         if (Core.LevelManager.currentLevel == null || Core.LevelManager.currentLevel.LevelName != sceneName)
+        {
+            // Not loaded here: remember it, as the breaker's own game does, for when this player enters.
+            Core.Logic.BreakableManager.AddBreakable(HashId(objectName, sceneName));
+            ModLog.Info($"[BreakableSync] Recorded break of {objectName} in {sceneName} from {sourcePlayerName} (not loaded here)");
             return;
+        }
 
         // Rare event: a scene search here is cheaper than keeping a registry alive every frame.
         // Names are not guaranteed unique, so the nearest same-named object wins.
@@ -68,6 +82,7 @@ public static class BreakableSyncManager
 
         if (target == null)
         {
+            Core.Logic.BreakableManager.AddBreakable(HashId(objectName, sceneName));
             ModLog.Warn($"[BreakableSync] {sourcePlayerName} broke {objectName} in {sceneName}, but no such breakable exists here");
             return;
         }
@@ -87,6 +102,30 @@ public static class BreakableSyncManager
             _applyingRemoteBreak = false;
         }
         ModLog.Info($"[BreakableSync] Applied break of {objectName} from {sourcePlayerName}");
+    }
+
+    /// <summary>
+    /// Once per scene load while connected: breakables that another player broke while this player
+    /// was elsewhere are in the BreakableManager list but still intact here. Put them in the broken
+    /// pose as vanilla's load does (SetCurrentPersistentState), with no break animation, sound or
+    /// OnBreak, since the break happened earlier.
+    /// </summary>
+    internal static void ApplyKnownBreaksOnLoad()
+    {
+        if (Core.LevelManager.currentLevel == null || Core.Logic == null || Core.Logic.BreakableManager == null) return;
+        string sceneName = Core.LevelManager.currentLevel.LevelName;
+        int applied = 0;
+        foreach (BreakableObject breakable in Object.FindObjectsOfType<BreakableObject>())
+        {
+            if (breakable == null || IsDestroyed(breakable) ||
+                !Core.Logic.BreakableManager.ContainsBreakable(HashId(breakable.gameObject.name, sceneName)))
+                continue;
+            if (DestroyedField != null) DestroyedField.SetValue(breakable, true);
+            MethodInfo disable = breakable.SoftDisableWhenBroken ? SoftDisableMethod : HardDisableMethod;
+            if (disable != null) disable.Invoke(breakable, null);
+            applied++;
+        }
+        if (applied > 0) ModLog.Info($"[BreakableSync] Applied {applied} break(s) made by other players while away, in {sceneName}");
     }
 }
 

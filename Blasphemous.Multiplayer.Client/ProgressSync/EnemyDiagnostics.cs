@@ -56,7 +56,7 @@ internal static class EnemyDiagnostics
     internal const bool EnableJumperDiagnostics = false;
     // [CorpseDiag]: drowned corpse state changes and run start/stop on both sides (the follower's
     // run-in-place delay). Only logs on a change, never per frame.
-    internal const bool EnableDrownedCorpseDiagnostics = true;
+    internal const bool EnableDrownedCorpseDiagnostics = false;
 
     internal static bool IsVerbose(Enemy enemy)
     {

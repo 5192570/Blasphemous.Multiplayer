@@ -38,20 +38,9 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | C1 Breakables | `a0739ff` | Breaks sync; a rest restores them on both screens; simultaneous hits give no error. A break that reveals something looked synced, too (not proven whether live or via the reset). |
 | B14 Coward trapper (`cowardtrapper`) | `97b4d57`, `cd9c7de` | **Shared traps** (protocol 19): traps spawn, hurt, break on a hit and vanish on their own on both screens. Sees and hurts the guest alone; either player can kill it. |
 | B13 Jar thrower (`jarthrower`) | `23aab5f`, `67f09e1` | Wander, drink-heal, chase hops, jump-and-throw, jars and death all sync; it sees and hurts the guest alone. The apex hang was the special-state cap (removed in protocol 20). |
+| B15 Drowned corpse (`drownedcorpse`) | `1efea4d`, `67f09e1` | Rising, run, sinking, the guest's hits and its run hurting the guest all sync. Known, deferred to the enemy smoothness work: a 100–300 ms start lag on the guest's screen (the usual snapshot delay while it accelerates from rest); it ends together with the host's copy. |
 
 ## Open
-
-### B15. Drowned corpse (`drownedcorpse`) — `1efea4d`, retest on `67f09e1`
-
-First test (user): wake, rising and the loop sync, and the guest's hits work. Two desyncs: (1) its run did not hurt the guest. Cause: the attack only hits while `Behaviour.IsChasing`, which the guest's copy never had; it is now carried as a SpecialState bit. (2) On the guest's screen it ran in place for about a second before catching up (both stopped together). Retest (`67f09e1`): contact damage fixed. The `[CorpseDiag]` timings show the ~1 s wind-up (ReadyToRun) on both copies; what remains is a 100–300 ms start lag: each copy's idle loop phase differs, so the guest can enter Run before the host, and position follows by the usual snapshot delay while the host's corpse accelerates from rest. Fix candidate: follower prediction (corpse-only, or generic velocity prediction with the deferred enemy smoothness work); waiting on the user's choice. Needs protocol 20 (rebuild the server).
-
-New handler. It cannot die (vanilla): a hit only makes it sink. Spawn it on flat ground with room to run.
-
-- [ ] Rising, running and sinking match on both screens, at the same place and facing. **No run in place on the guest's screen before it moves.**
-- [ ] It wakes for the **guest** alone (host far away) and charges at them; its run **hurts the guest** on the guest's screen.
-- [ ] The host hits it: it sinks with the hurt flash on both screens.
-- [ ] The guest hits it: it sinks on both screens and does not pop back up on the guest's screen for a moment.
-- [ ] It rises again later (8–16 s) on both screens. The helmet may differ between screens (expected, cosmetic).
 
 ### B16. Bell carrier (`bellcarrier`) — `1c701eb`
 

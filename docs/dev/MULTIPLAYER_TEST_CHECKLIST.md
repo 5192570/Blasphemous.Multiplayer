@@ -31,6 +31,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B10 Flagellant (`flagellant`, `newflagellant`) | `fd4e384` | A guest parry is local only. Ledge fall not seen. |
 | B12 Flagellant B | `04ea7de` | Ledge fall not seen. |
 | B11 Menina | `0a46d20` | Guest-alone wake and attack, steps, animations and death all sync. Hand-over line not testable with the spawner: a debug enemy does not outlive its spawner leaving. Retest with an authored Menina (or Isabel or LionHead) if one is met. |
+| B7 Boomerang thrower (`rangedboomerang`, `rangedboomerangb`) | `b5efc13` | Tested on `e0df906`. The wanderer wanders, the B variant stands still. Both see the guest alone, throw at them, and hurt them with the boomerang and on contact. The boomerang can be parried. No flip; repeated throws match. Not reported: the B variant's killing hit online (it should just kill, no execution). Hand-over not testable with the spawner. |
 | C1 Breakables | `a0739ff` | Breaks sync; a rest restores them on both screens; simultaneous hits give no error. A break that reveals something looked synced, too (not proven whether live or via the reset). |
 
 ## Open
@@ -42,17 +43,6 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 - [ ] Each attack plays once on the guest's screen (one packet per attack) and the spear hurts the guest there.
 - [ ] Hits play the hurt animation and blink on both screens; knock-back reaches the guest through position.
 - [ ] Death clip once; killing hit just kills.
-
-### B7. Boomerang thrower (`rangedboomerang`, `rangedboomerangb`) — `b5efc13`
-
-- [ ] `rangedboomerang` wanders; `rangedboomerangb` stands still (its prefab never patrols).
-- [ ] Guest within about 12 units and in sight: it stops, faces the guest and throws on both screens.
-- [ ] On the guest's screen the boomerang flies at the guest (nearest player on the side it faces), comes back, and the thrower catches it and recovers.
-- [ ] The guest is hurt by the boomerang on the guest's screen (`dbg immortal` shows the hit).
-- [ ] After recovering it keeps facing its target (no flip toward the host).
-- [ ] Repeated throws keep matching (the copy waits for its own boomerang before the next throw).
-- [ ] `rangedboomerangb` is executable offline; online the killing hit just kills.
-- [ ] Hand-over (`911c10d`): host makes it walk, then leaves the room while the guest stays out of its range. On the guest's screen it stops walking (no walk-in-place) and throws again once the guest comes in range.
 
 ### B8. Head thrower (`headthrower`, `headthrowerexploding`) — `7d5f57e`
 

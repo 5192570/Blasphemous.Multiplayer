@@ -70,6 +70,16 @@ New handler. It cannot die (vanilla): a hit only makes it sink. Spawn it on flat
 - [ ] The guest hits it: it sinks on both screens and does not pop back up on the guest's screen for a moment.
 - [ ] It rises again later (8–16 s) on both screens. The helmet may differ between screens (expected, cosmetic).
 
+### B16. Bell carrier (`bellcarrier`) — `BELLCOMMIT`
+
+New handler. Its front is guarded (vanilla): only hits on its back hurt it. Spawn it on flat ground with room to charge.
+
+- [ ] Waking (bell rising), idle, start of the run, running, stopping, turning and crashing into a wall match on both screens, at the same place and facing.
+- [ ] It wakes for the **guest** alone (host far away), turns to them and charges when the guest stands in front of it on the same floor.
+- [ ] Its charge hurts the guest on the guest's screen, and the host on the host's screen.
+- [ ] Front hits do nothing for either player. Back hits flash on both screens and make it turn to chase, for either player.
+- [ ] Death plays once on both screens, either player killing it. Execution is off online (expected).
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]`, `[EnemyDamageSync]` and `[CombatStateSync]` lines matter most).

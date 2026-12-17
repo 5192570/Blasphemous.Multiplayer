@@ -21,7 +21,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `acolyte` | `Acolyte` / `EN02` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `AcolyteEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | H X | ✅ Spawns and behaves (user) | ✅ `AcolyteEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `axeroller` | `AxeRoller` / `EN201` | Above floor | X | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
-| `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | — | ✅ Spawns and behaves (user) | ❌ No handler | 🚫 Refused while connected |
+| `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `BellCarrierEnemySyncHandler` (no execution online) | 🟡 Implemented, untested |
 | `bishop` | `Bishop` / `EN14` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `BishopEnemySyncHandler` | ✅ Validated (user) |
 | `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | — | ✅ Works after the player-spawn signal fix (user) | 🟡 `CowardTrapperEnemySyncHandler` | 🟡 Implemented, untested |
 | `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | H X | ✅ Spawns and behaves (user) | ✅ `CrossCrawlerEnemySyncHandler` (no execution online) | ✅ Validated (user), including chasing the guest |

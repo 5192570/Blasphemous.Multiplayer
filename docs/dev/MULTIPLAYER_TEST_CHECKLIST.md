@@ -60,7 +60,7 @@ New handler. **Shared traps** need the rebuilt server (protocol 19). `[PropSync]
 - [ ] Hitting a trap (either player) breaks it on both screens. Unbroken traps vanish on their own after 4 s.
 - [ ] Hits play its hurt animation and flash on both screens; death plays once on both, either player killing it.
 
-### B15. Drowned corpse (`drownedcorpse`) — `CORPSESYNC`
+### B15. Drowned corpse (`drownedcorpse`) — `1efea4d`
 
 New handler. It cannot die (vanilla): a hit only makes it sink. Spawn it on flat ground with room to run.
 

@@ -21,31 +21,31 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 | `acolyte` | `Acolyte` / `EN02` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `AcolyteEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `acolyteb` | `AcolyteVariant_B` / `EV02` | Above floor | H X | ✅ Spawns and behaves (user) | ✅ `AcolyteEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `axeroller` | `AxeRoller` / `EN201` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `AxeRollerEnemySyncHandler` (no execution online) | 🟡 Implemented, untested |
-| `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `BellCarrierEnemySyncHandler` | ✅ Validated (user) |
-| `bishop` | `Bishop` / `EN14` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `BishopEnemySyncHandler` | ✅ Validated (user) |
+| `bellcarrier` | `Bell Carrier` / `EN03` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `BellCarrierEnemySyncHandler` | ✅ Validated (user); retest the wall crash where there are walls on both sides |
+| `bishop` | `Bishop` / `EN14` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `BishopEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `cowardtrapper` | `CowardTrapper` / `EN29` | Above floor | — | ✅ Works after the player-spawn signal fix (user) | ✅ `CowardTrapperEnemySyncHandler` | ✅ Validated (user), shared traps included |
 | `crosscrawler` | `CrossCrawler` / `EN13` | Above floor | H X | ✅ Spawns and behaves (user) | ✅ `CrossCrawlerEnemySyncHandler` (no execution online) | ✅ Validated (user), including chasing the guest |
 | `drownedcorpse` | `DrownedCorpse` / `EN203` | On floor | — | ✅ Spawns; unkillable by design (its Damage() only vanishes it). HP label 500/9999 cosmetic | ✅ `DrownedCorpseEnemySyncHandler` | ✅ Validated (user); small run-start lag deferred |
-| `firethrower` | `Firethrower` / `EN21` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `FirethrowerEnemySyncHandler` | 🟡 Implemented, untested |
-| `flagellant` | `Flagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `NewFlagellantEnemySyncHandler` | ✅ Validated (user) |
-| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `FlagellantEnemySyncHandler` (older `Flagellant` class, not `NewFlagellant`) | ✅ Validated (user) |
-| `newflagellant` | `NewFlagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `NewFlagellantEnemySyncHandler` | 🟡 Implemented, untested |
+| `firethrower` | `Firethrower` / `EN21` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `FirethrowerEnemySyncHandler` | ✅ Validated (user) |
+| `flagellant` | `Flagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `NewFlagellantEnemySyncHandler` (no execution online) | ✅ Validated (user) |
+| `flagellantb` | `FlagellantVariant_B` / `EV01` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `FlagellantEnemySyncHandler` (older `Flagellant` class, not `NewFlagellant`; no execution online) | ✅ Validated (user) |
+| `newflagellant` | `NewFlagellant` / `EN01` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `NewFlagellantEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `headthrower` | `HeadThrower` / `EN09` | On floor | — | ✅ Spawns heads; no throw animation exists in its code (vanilla) | ✅ `HeadThrowerEnemySyncHandler` (heads shared) | ✅ Validated (user) |
 | `headthrowerexploding` | `HeadThrower_Exploding` / `EN09` | On floor | — | ✅ Same as `headthrower` | ✅ `HeadThrowerEnemySyncHandler` (heads shared) | ✅ Validated (user) |
 | `jarthrower` | `JarThrower` / `EN32` | Above floor | — | ✅ Works after the player-spawn signal fix; scene change and clear OK (user) | ✅ `JarThrowerEnemySyncHandler` | ✅ Validated (user) |
 | `jumper` | `Jumper` / `EN22` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user); the peak hang was the 0–2 special-state cap, fixed in protocol 17 |
 | `jumperb` | `JumperVariant` / `EV24` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `JumperEnemySyncHandler` | ✅ Validated (user) |
 | `legionary` | `Legionary` / `EN34` | Above floor | R G | ✅ Spawns, AI works (user). Takes damage only from ripostes (probe log: 30 per riposte, 150 with `dbg attack 5`; normal hits guarded) — vanilla design. HP label stuck at full: fixed, validated (user) | ❌ No handler | 🚫 Refused while connected |
-| `menina` | `Menina` / `EN15` | Above floor | X | ✅ Spawns and behaves (user). It only senses and walks forward and never turns, so it first stayed dormant when spawned facing away; debug spawns now face the requester | 🟡 `MeninaEnemySyncHandler` | 🟡 Implemented, untested |
-| `nun` | `Nun` / `EN12` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `NunEnemySyncHandler` | ✅ Validated (user) |
-| `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | 🟡 `RangedBoomerangEnemySyncHandler` | 🟡 Implemented, untested |
-| `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | 🟡 `RangedBoomerangEnemySyncHandler` | 🟡 Implemented, untested |
+| `menina` | `Menina` / `EN15` | Above floor | X | ✅ Spawns and behaves (user). It only senses and walks forward and never turns, so it first stayed dormant when spawned facing away; debug spawns now face the requester | ✅ `MeninaEnemySyncHandler` (no execution online) | ✅ Validated (user); the hand-over line needs an authored Menina (a debug enemy does not outlive its spawner leaving) |
+| `nun` | `Nun` / `EN12` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `NunEnemySyncHandler` (no execution online) | ✅ Validated (user) |
+| `rangedboomerang` | `RangedBoomerang` / `EN17` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `RangedBoomerangEnemySyncHandler` | ✅ Validated (user), boomerang parry included |
+| `rangedboomerangb` | `RangedBoomerang_Var` / `EV22` | Above floor | X | ✅ Spawns and behaves (user) | ✅ `RangedBoomerangEnemySyncHandler` (no execution online) | ✅ Validated (user) |
 | `reek` | `Reek` / `EN08` | Above floor | — | ✅ Spawns and behaves (user) | ✅ `ReekEnemySyncHandler` | ✅ Validated (user), including the guest's death fix |
 | `roller` | `Roller` / `EN20` | Above floor | X | ✅ Spawns and behaves (user); no collision or contact damage, apparently by design | 🟡 `RollerEnemySyncHandler` (no execution online) | 🟡 Implemented, untested |
-| `runner` | `Runner` / `EN33` | Above floor | X | ✅ Spawns and behaves (user). One `NullReferenceException` per spawn in `RunnerBehaviour.OnUpdate`: its first frame read `Target` before the player-spawn signal set it. Debug spawns now get the Penitent as target at creation; retest clean (user) | ✅ `RunnerEnemySyncHandler` | ✅ Validated (user) |
-| `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | ✅ `ShieldMaidenEnemySyncHandler` | ✅ Validated (user) |
-| `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | R X | ✅ Spawns and behaves (user) | 🟡 `ViciousDasherEnemySyncHandler` | 🟡 Implemented, untested |
-| `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | G X | ✅ Spawns and behaves (user): patrols rather than chasing, attacks a player in front and in range, immune from behind | ✅ `WalkingTombEnemySyncHandler` | ✅ Validated (user), guard included after the `IsGuarding` fix |
+| `runner` | `Runner` / `EN33` | Above floor | X | ✅ Spawns and behaves (user). One `NullReferenceException` per spawn in `RunnerBehaviour.OnUpdate`: its first frame read `Target` before the player-spawn signal set it. Debug spawns now get the Penitent as target at creation; retest clean (user) | ✅ `RunnerEnemySyncHandler` (no execution online) | ✅ Validated (user) |
+| `shieldmaiden` | `ShieldMaiden` / `EN24` | Above floor | R G X | ✅ Spawns and behaves (user) | ✅ `ShieldMaidenEnemySyncHandler` (no execution online) | ✅ Validated (user) |
+| `viciousdasher` | `ViciousDasher` / `EN26` | Above floor | R X | ✅ Spawns and behaves (user) | ✅ `ViciousDasherEnemySyncHandler` (no execution online) | ✅ Validated (user), two-way parry included |
+| `walkingtomb` | `WalkingTomb_King` / `EV21` | Above floor | G X | ✅ Spawns and behaves (user): patrols rather than chasing, attacks a player in front and in range, immune from behind | ✅ `WalkingTombEnemySyncHandler` (no execution online) | ✅ Validated (user), guard included after the `IsGuarding` fix |
 
 **Combat** (from the prefabs' `IsExecutable` and the decompiled classes; not all observed in game):
 
@@ -54,7 +54,7 @@ Debug spawns face the player who asked for them, as an authored spawn point's `E
 - **G** — guards ordinary hits on one side (prefab `Guard`): the front for the Legionary and the Shield maiden, the back for the Walking tomb. The Legionary takes damage only from ripostes (probe log).
 - **X** — executable. The executable prefab calls `Enemy.Execution`, so a lethal heavy hit, a charged attack or lunge that lands while it attacks, a stun hit, or a triggered riposte stuns it for the finisher. R+X enemies are executed through the riposte; X alone or H+X needs one of the other routes.
 - **—** — none of the above. `rangedboomerang` and `bellcarrier` prefabs are not executable; `rangedboomerangb` is.
-- **Online:** a synced X enemy has execution disabled while connected (the killing hit kills), until the execution chain is synced: CrossCrawler and Acolyte today. WheelCarrier's riposte finisher is the exception, already handled by its adapter.
+- **Online:** every synced X enemy has execution disabled while connected (the killing hit kills), until the execution chain is synced (`DisableExecutionOnline` in its handler). WheelCarrier's riposte finisher is the exception, already handled by its adapter.
 
 Placement applies to `-relative center` (`-scene x y` is always exact); it follows each class's own `SetPositionAtStart`:
 
@@ -66,7 +66,7 @@ The HP label subscribes to `Stats.Life.OnChanged` when the enemy starts. Enemies
 
 The HP label shows the game's display name (`Entity.EntityName`, e.g. Fool → Prosylte, WheelCarrier → Zealot, Legionary → SOLDIEROFTHEANNOINTEDLEGION), not the spawn target name.
 
-Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in multiplayer; `stoners` validated in multiplayer; `crosscrawler` validated in multiplayer; `acolyte`, `acolyteb` validated in multiplayer; `jumper`, `jumperb` validated in multiplayer; `walkingtomb` synced, guard fix awaiting retest; `runner`, `reek`, `nun`, `shieldmaiden`, `bishop`, `firethrower`, `rangedboomerang`, `rangedboomerangb`, `headthrower`, `headthrowerexploding`, `viciousdasher`, `flagellant`, `newflagellant`, `menina` synced, untested.
+Totals: 34 targets (ChimeRinger removed, see tier 3): 31 synced and validated in multiplayer; `roller` and `axeroller` synced, untested; `legionary` has no handler yet (refused while connected; planned with the parry work).
 
 **Player-spawn signal.** Many enemies finish setup on `SpawnManager.OnPlayerSpawn` (JarThrower and WalkingTomb enable their AI, CowardTrapper activates, BellCarrier/Runner/RangedBoomerang/Roller/ShieldMaiden pick the Penitent as target, `EnemyDamageArea` caches it). It fires only on level load, so mid-level spawns stayed inert and their leftover subscriptions threw on the next level load (JarThrower). `DebugSpawnPlayerSignal` delivers it to the spawned enemy's own handlers on its first frame and unsubscribes them. If a synced enemy ever gets a handler that enables its AI, check it against follower authority.
 
@@ -76,9 +76,9 @@ Totals: 34 targets (ChimeRinger removed, see tier 3); 5 synced and validated in 
 | --- | --- |
 | `spawn catalog` | User-validated: 82 loaded prefabs, targets and sync flags correct |
 | `spawn clear` | User/log-validated offline (live, mixed live/dead, authored enemies untouched, HP labels removed); room-wide in multiplayer, user-validated |
-| `spawn <target>` | Shorthand for `spawn <target> -relative center`. Untested. |
-| `dbg immortal [on\|off]` | Toggle: the Penitent loses no health from damage (`Entity.Damage` amount forced to 0; max health untouched, nothing saved). Instant kills (pits, some traps) are not blocked. Untested. |
-| `dbg attack <1-5>` | Multiplies your hits on enemies, 0.5 steps (`EnemyDamageArea.TakeDamage`, runs before the sync capture so reports carry the scaled damage). Memory-only. Untested. |
+| `spawn <target>` | Shorthand for `spawn <target> -relative center`. User-validated (the everyday spawn in every enemy test). |
+| `dbg immortal [on\|off]` | Toggle: the Penitent loses no health from damage (`Entity.Damage` amount forced to 0; max health untouched, nothing saved). Instant kills (pits, some traps) are not blocked. User-validated (used while watching the exploding heads). |
+| `dbg attack <1-5>` | Multiplies your hits on enemies, 0.5 steps (`EnemyDamageArea.TakeDamage`, runs before the sync capture so reports carry the scaled damage). Memory-only. User-validated (`dbg attack 5` in the Legionary probe: 150 per riposte instead of 30). |
 | `dbg execution <heavy\|any\|off>` | `heavy`: every killing heavy hit (combo finisher, lunge, plunge, charged attack, riposte) on an executable enemy opens its execution; the game's kill counter (`ExecutionController.CurrentEnemyCanBeExecuted`) reads as ready. `any`: every hit on an executable enemy opens it at once (`Enemy.DebugExecutionActive`, the flag behind the game's `execution` console command). One prefix/postfix on `Enemy.Execution(Hit)`, which no class overrides; inputs restored after each call. Executable enemies only; online, synced enemies with execution disabled still refuse. Memory-only. Untested. |
 | `dbg status` | Shows cheat state. Cheats reset on game restart. |
 

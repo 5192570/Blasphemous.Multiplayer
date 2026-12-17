@@ -23,7 +23,6 @@ Keep this file short: replace it each session rather than appending. Detail belo
 2. The rest of the checklist: B11 Menina, B5 Bishop, B7 boomerang thrower, B8 head thrower, hand-over lines included.
 3. Answer the questions in the death plan (section 7) and the co-op notes (item 2). Then the two log-only probes, D0 and R0, which can share one opt-in probe build.
 4. Remaining families: the deferred ones (BellCarrier, JarThrower, rollers, CowardTrapper, DrownedCorpse, Legionary).
-5. Parry and execution sync, steps 2+ per its plan.
 
 ## Suggested opening for the next session
 

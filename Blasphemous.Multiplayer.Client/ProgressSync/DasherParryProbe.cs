@@ -126,6 +126,9 @@ internal static class DasherParryProbeAlivePatch
     private static void Prefix(ViciousDasherBehaviour __instance)
     {
         if (!EnemySyncManager.IsConnected) return;
+        // A host mirroring a guest's parry skips Alive every frame of the stagger: not a recovery.
+        ViciousDasherEnemySyncHandler handler = ViciousDasherEnemySyncHandler.FindHandler(__instance);
+        if (handler != null && handler.SuppressNativeParryRecovery) return;
         DasherParryProbe.Log($"Alive() (recovery) by {DasherParryProbe.Callers()}: {DasherParryProbe.Describe(__instance.GetComponentInParent<ViciousDasherEnemy>())}");
     }
 }

@@ -107,7 +107,7 @@ Design choice to confirm: **each player gets their own heads**. Heads are separa
 - [ ] Its attack loop plays on the guest's screen and hurts the guest there.
 - [ ] During the lunge neither player can hit it (vanilla invulnerability); after it lands, both can.
 - [ ] Host parries it: the guest sees the stagger. Vanilla quirk: if nobody ripostes, the recovery sets its life to half of base (50), so after a host parry the HP label may jump on both screens; that is expected.
-- [ ] Guest parries their copy: the stagger shows on the guest's screen only (expected), it recovers by itself after about a second, and its HP label does **not** jump (on the guest's copy the recovery's life change is undone; the host's life stays the truth).
+- [ ] Guest parries their copy: the stagger shows on the guest's screen (before parry step 1 on the guest's screen only; see "Two-way parry" below), it recovers by itself after about a second, and its HP label does **not** jump (on the guest's copy the recovery's life change is undone; the host's life stays the truth).
 - [ ] Flash on hits from either player; death plays once; killing hit just kills (no execution online).
 - Known gap: a guest hit that lands during the host's lunge (lag) still counts.
 
@@ -145,6 +145,14 @@ For each test, note: **who entered the room first** (that player is the room's a
 - User's report: the host's screen showed **no stagger** for these guest parries. This is the current design (line "Guest parries their copy" above), not the B9 bug: a guest's parry is never reported to the host. The log agrees: the authority's copy stayed in state 3 (the attack loop) throughout, and the host saw only the riposte damage (`Host applied hit`). The fix is the two-way parry, PARRY_EXECUTION_SYNC_PLAN.md step 2.
 - Still to confirm by eye: that the guest's screen showed the stagger and the 1 s pause each time.
 - Minor, to fix when the probe is removed: a pause that is still running when the dasher dies ends 1 s later and tries to re-apply state 3. This is harmless, since a dead dasher ignores it, but `ApplyDeath` should cancel the pause.
+
+**Two-way parry (parry plan step 1).** Host enters first, so the host's copy is the authority. Guest parries:
+- [ ] **Riposte:** the guest lets the automatic riposte play. The **host's screen** now shows the dasher staggered (not attacking the guest's figure), then the riposte hit, then about a 1 s pause before it attacks again. The guest's screen is as before.
+- [ ] **No riposte:** the guest parries, then steps back without attacking. Both screens show the stagger, and it recovers on both at about the same moment (about 1 s). Its HP label does **not** jump to 50 on either screen.
+- [ ] **Host interrupts:** the guest parries and the **host** hits it during the stagger. The stagger ends on both screens and the HP drops once.
+- [ ] **Owner leaves:** the guest parries, then quits to the menu during the stagger. On the host's screen it recovers within about half a second.
+- [ ] The host's own parries still look as before on both screens.
+- Logs: guest `[CombatStateSync] Reported local state enemy=ViciousDasher ... state=1`, then `state=0`; host `[CombatStateSync] ViciousDasher host mirrors parry by Cracky`, then `... ended: stagger ended by a hit` (riposte) or `owner recovered` (no riposte).
 
 ### B10. Flagellant (`flagellant`, `newflagellant`) — `fd4e384` ✅
 

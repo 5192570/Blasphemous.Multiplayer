@@ -45,6 +45,15 @@ public abstract class EnemySyncHandler : MonoBehaviour
     // Parry, Execution or Alive here (hard rules in ENEMY_SYNC.md).
     internal virtual void ApplyRemoteCombatState(byte state, byte orientation, string ownerName) { }
 
+    // A host mirror's owner can leave without any report: mirrors poll this (throttled) and end.
+    internal static bool IsPlayerConnected(string playerName)
+    {
+        if (string.IsNullOrEmpty(playerName) || Main.Multiplayer == null || Main.Multiplayer.OtherPlayerManager == null) return false;
+        foreach (Players.PlayerStatus player in Main.Multiplayer.OtherPlayerManager.AllConnectedPlayers)
+            if (player != null && string.Equals(player.Name, playerName, System.StringComparison.Ordinal)) return true;
+        return false;
+    }
+
     // True when a death raised outside a captured hit belongs to this handler's
     // gameplay flow (the WheelCarrier riposte finisher). Everything else keeps the
     // existing hit-report path untouched.

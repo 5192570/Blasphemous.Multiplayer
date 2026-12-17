@@ -1,6 +1,6 @@
 # Parry and execution sync: plan for all enemies
 
-Status: **step 0 written (generic report path), awaiting the WheelCarrier regression test (checklist A4). Steps 1+ not started.** Pick this up when the next enemy that can be
+Status: **step 0 written (generic report path), awaiting the WheelCarrier regression test (checklist A4). Step 1 written for the vicious dasher (user's choice over the flagellant), awaiting test (checklist B9, two-way parry). Steps 2+ not started.** Pick this up when the next enemy that can be
 parried like the WheelCarrier needs a two-way parry, or when execution work starts.
 
 Today only the WheelCarrier syncs parries and executions both ways. Every other synced enemy
@@ -166,7 +166,7 @@ Each step ships and is tested on its own before the next.
      `EnemyDiagnostics.EnableCombatStateDiagnostics`.
    - Still WheelCarrier-only, on purpose: the execution message (`EnemyExecutionStarted`, step 3)
      and the mirror logic inside its handler (step 5).
-1. **Two-way parry on one enemy: the flagellant (`NewFlagellant`).** It already has a local
+1. **Two-way parry on one enemy.** Done first on the **vicious dasher** (user's choice): see its ENEMY_SYNC.md entry. Its AI freezes on `GotParry` by itself, and its recovery timer is the Parry state's `ParryBehaviour`, skipped on the mirror. The original suggestion was the flagellant (`NewFlagellant`). It already has a local
    parry hook (`NewFlagellantFollowerParryPatch`) and a parried `SpecialState` (6). Test: a guest
    parry staggers the enemy for the host too and recovers when the guest's copy recovers; the
    host's AI does not attack during it; disconnect during a stagger clears it.

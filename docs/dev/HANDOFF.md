@@ -19,7 +19,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 ## Next steps, in order
 
-1. **Parry step 0 regression test:** checklist A4 (WheelCarrier parry and riposte execution through the now-generic combat-state report). If it passes, step 1 of [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md): two-way parry on the first enemy (the plan says the flagellant; the user's interest is the dasher).
+1. **Parry step 0 regression test:** checklist A4 (WheelCarrier parry and riposte execution through the now-generic combat-state report). Then step 1, two-way parry on the **vicious dasher** (written, untested): the B9 "Two-way parry" lines in the checklist. Next enemy after that, per the plan's step 2.
 2. **Dasher parry:** finish the B9 tests on `0a9d06f`. If they pass, remove the probe.
 3. The rest of the checklist: B11 Menina, B5 Bishop, B7 boomerang thrower, B8 head thrower, hand-over lines included.
 4. Answer the questions in the death plan (section 7) and the co-op notes (item 2). Then the two log-only probes, D0 and R0, which can share one opt-in probe build.

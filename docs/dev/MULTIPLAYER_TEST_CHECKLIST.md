@@ -106,9 +106,9 @@ The host's copy now follows a guest's parry too (it was one-way). Same build as 
 - Moveset: one attack state (`Attack`, one clip, looping while ATTACK holds: repeated whips are separate loops, each relayed since `f2dcc04`). No second attack in its animator or code. The fast double attack belongs to the new flagellant (EN01): each attack is `FastAttack` with a 33% chance, else `Attack`.
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
 
-### New flagellant overlap stall (user, open)
+### New flagellant overlap stall (user): vanilla ledge guard, not fixing
 
-With the guest standing inside it (d=0.37), the new flagellant stood still on the host's screen. Cause unknown. Not reproduced on `f097b08` (user), with no targeted change: watch for it. `dbg enemies` now describes it (`32b5b2c`): state, target, attack cooldown, memory, sight, reach, clip. If it happens again, send the host's line.
+With the guest standing inside it (d=0.37), the new flagellant stood still on the host's screen. Dump (host, user): `state=NewFlagellantIdleState, target=local, d=0.28, canSee=True, canReach=False`, standing at a step edge. Vanilla: Idle and Patrol only start a chase when `CanSeeTarget() && CanReachPlayer()`; `CanReachPosition` samples the floor 1 unit below each point on the way to the target, and fails at a ledge. So it is the vanilla ledge guard, with the local Penitent as target: no multiplayer code involved, and normal play rarely gets there (contact damage pushes the player off; `dbg immortal` lets you stand in it). Not fixing (user triage: rare, cosmetic, ends when anyone moves). `dbg enemies` now describes it (`32b5b2c`): state, target, attack cooldown, memory, sight, reach, clip. If it happens again, send the host's line.
 
 - [ ] Watch for FastAttack (quick whip) on both screens.
 

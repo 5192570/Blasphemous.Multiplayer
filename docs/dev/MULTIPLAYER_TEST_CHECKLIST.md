@@ -96,6 +96,7 @@ The parry was one-way (the parrier's screen only); now the host's copy follows a
 The host's copy now follows a guest's parry too (it was one-way). Same build as B20 and B21.
 
 - [ ] Wander, chase, attacks, falls and hurt still match on both screens (regression).
+- [ ] **Both players near it, one on each side, about half a screen apart** (`5bc26a4`): it picks one player and chases and attacks them, instead of standing still between you (seen on the host before). If it stalls again, send the host's log: `[EnemyTargetDiag] Flagellant sensor target ... -> ...` lines show its target switching. The same rule applies to the acolyte and the bell carrier, which use the same sensors.
 - [ ] **Roll through it and stay close** (`f2dcc04`): it keeps swinging at you on its other side, and the guest's screen shows every swing (the host's log has one `[EnemyAttackSync] Sending Flagellant attack` per swing). Before: the guest's copy stopped attacking for 3–6 s, then ran in place.
 - [ ] **Guest parries**: it staggers on **both** screens and stops moving and attacking on the host's (new). The guest's own stagger is no longer cut short by the host's copy moving. The riposte damages it (HP labels agree) and it plays hurt on both screens, then resumes. Its HP never jumps to half on either screen.
 - [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.

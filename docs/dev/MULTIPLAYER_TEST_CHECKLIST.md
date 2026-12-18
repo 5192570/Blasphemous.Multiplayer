@@ -113,7 +113,7 @@ The host's copy now follows a guest's parry too (it was one-way). Same build as 
 - [ ] Logs: the host's log shows `[CombatStateSync] ShieldMaiden host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended: Cracky recovered` line per guest parry (never `riposte` for this enemy).
 - Two-person items (later): host hits it while the guest's parry holds it (it stays staggered on both screens); guest parries and leaves the room.
 
-Note for B20–B23: the riposte follows a parry automatically; only rarely does a parry end without one. When that happens, check that the enemy recovers on both screens at about the same time (dasher ~10 s, new flagellant ~2 s, old flagellant ~1 s, shield maiden ~0.6 s), and that the host's log shows `parry mirror ended: Cracky recovered`.
+Note for B20–B23: the riposte follows a parry automatically; only rarely does a parry end without one. When that happens, check that the enemy recovers on both screens at about the same time (dasher ~10 s, new flagellant ~2 s, old flagellant ~1 s, shield maiden ~0.6 s), and that the host's log shows `parry mirror ended: Cracky recovered`. Seen once on the new flagellant (B21; the parrying player was hit in the same moment, which cancels the riposte in vanilla too): both screens recovered together (user).
 
 ## What to send back
 

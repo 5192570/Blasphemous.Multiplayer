@@ -228,6 +228,7 @@ internal static class EnemyParryReportPatch
         yield return AccessTools.Method(typeof(LegionaryEnemy), nameof(LegionaryEnemy.Parry));
         yield return AccessTools.Method(typeof(ViciousDasherEnemy), nameof(ViciousDasherEnemy.Parry));
         yield return AccessTools.Method(typeof(NewFlagellantEnemy), nameof(NewFlagellantEnemy.Parry));
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Enemies.Flagellant.Flagellant), nameof(Gameplay.GameControllers.Enemies.Flagellant.Flagellant.Parry));
     }
 
     [HarmonyPostfix]

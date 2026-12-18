@@ -34,13 +34,19 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// Hits play HURT (vanilla DamageImpact, any state). Death: vanilla goes Hurt → Overthrow → Death,
 /// each state forwarding straight on once the flagellant is dead, and the Death clip destroys the
 /// object; a remote death plays Death directly after clearing pending triggers (the Reek lesson).
-/// Parry: the player who parries the copy they see staggers that copy (vanilla ParryReaction has no
-/// exit; a hit or the next attack/movement leaves it). A parry on the authority's copy is mirrored.
-/// Execution disabled online.
+/// Parry: on the shared two-way parry core (<see cref="EnemyParrySync"/>; this class is its
+/// <see cref="IEnemyParryPresentation"/>). Vanilla: GotParry on and the ParryReaction clip; the AI
+/// tree keeps running; ParryReaction is left only by HURT/OVERTHROW (Any State) or by its
+/// ParryBehaviour (1 s) → Behaviour.Alive (Idle, life to half base, StartBehaviour). Alive leaves
+/// GotParry on (only Damage clears it), so <see cref="FlagellantAlivePatch"/> clears it online: the
+/// core reads GotParry as the stagger. The host's mirror of a guest's parry stops the tree (the
+/// stagger can outlast vanilla's 1 s) and restarts it when the mirror ends. Execution disabled online.
 /// </summary>
-public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
+public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPresentation
 {
     private const float AttackReplayLocomotionHold = 0.3f;
+    // After this player's own stagger ends, the host still shows it parried until the report lands.
+    private const float OwnParryEchoHold = 0.5f;
     private const byte PresentationNormal = 0;
     private const byte PresentationChasing = 1;
     private const byte PresentationAirborne = 2;
@@ -73,13 +79,19 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
     private bool _deathPlayed;
     private bool _lastWalking;
     private float _holdLocomotionUntil;
+    private float _ownParryEndedAt = -10f;
+    private bool _mirrorStoppedTree;
+    private EnemyParrySync _parry;
 
     protected override void OnAttach()
     {
         _flagellant = Enemy as FlagellantEnemy;
         _behaviour = _flagellant == null ? null : _flagellant.GetComponent<FlagellantBehaviour>();
         _animator = _flagellant == null ? null : _flagellant.Animator;
+        if (_flagellant != null) _parry ??= new EnemyParrySync(_flagellant, this);
     }
+
+    internal override EnemyParrySync ParrySync => _parry;
 
     internal static FlagellantEnemySyncHandler FindFollower(Animator animator)
     {
@@ -116,6 +128,7 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
 
     internal override void OnSyncUpdate()
     {
+        _parry?.Tick();
         if (!_registeredSensors && _behaviour != null) RegisterSensors();
     }
 
@@ -141,6 +154,8 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
     internal override void SetAuthority(bool authority)
     {
         if (_flagellant == null || _behaviour == null) return;
+        _parry.SetAuthority(authority);
+        _mirrorStoppedTree = false;
         _isAuthority = authority;
         if (_animator != null)
         {
@@ -190,22 +205,25 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
         if (_animator.GetBool(GroundedHash) == airborne) _animator.SetBool(GroundedHash, !airborne);
 
         bool inParry = _animator.GetCurrentAnimatorStateInfo(0).shortNameHash == ParryReactionStateHash;
+        // This player's own stagger runs its vanilla course; the authority's state applies after it.
+        bool ownsParry = _parry.OwnsLocalParry;
         if (state == PresentationParried)
         {
-            if (!inParry && _flagellant.AnimatorInyector != null) _flagellant.AnimatorInyector.ParryReaction();
+            // Just after the own stagger ended, the authority still mirrors it until the report lands.
+            bool echo = Time.time - _ownParryEndedAt < OwnParryEchoHold;
+            if (!inParry && !ownsParry && !echo && _flagellant.AnimatorInyector != null) _flagellant.AnimatorInyector.ParryReaction();
             _mirroredParry = true;
             return;
         }
         if (_mirroredParry)
         {
             _mirroredParry = false;
-            if (inParry) LeaveParryReaction();
+            if (inParry && !ownsParry) LeaveParryReaction();
         }
 
-        if (Time.time < _holdLocomotionUntil) return;
+        if (Time.time < _holdLocomotionUntil || ownsParry) return;
 
         bool chasing = state == PresentationChasing;
-        // A local parry (this player's own) holds until the authority acts again.
         if ((chasing || _lastWalking) && inParry) LeaveParryReaction();
         SetBool(AttackHash, false);
         SetBool(WalkHash, _lastWalking && !chasing);
@@ -217,7 +235,7 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
         if (_animator.GetBool(hash) != value) _animator.SetBool(hash, value);
     }
 
-    // ParryReaction has no exit of its own (vanilla leaves it on the riposte's HURT).
+    // A replayed ParryReaction (not this player's) is held: its ParryBehaviour is suppressed here.
     private void LeaveParryReaction()
     {
         if (_animator.GetCurrentAnimatorStateInfo(0).shortNameHash != ParryReactionStateHash) return;
@@ -230,6 +248,8 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
     {
         if (_flagellant == null || _flagellant.AnimatorInyector == null || IsDead) return false;
 
+        // The authority attacked before this player's parry reached it; the mirror will cut it short.
+        if (_parry.OwnsLocalParry) return true;
         _flagellant.SetOrientation((EntityOrientation)orientation);
         if (_animator != null) LeaveParryReaction();
         // A snapshot in the same frame would clear ATTACK before the animator leaves Idle/Walk.
@@ -249,6 +269,7 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
     internal override void ApplyRemoteHit(byte orientation)
     {
         if (_flagellant == null || IsDead) return;
+        _parry.OnRemoteHit();
         PlayHurt();
     }
 
@@ -260,6 +281,8 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
             ApplyDeath();
             return;
         }
+        // A riposte on a staggered copy ends the stagger (and a mirror) as vanilla Damage does.
+        _parry.OnAuthoritativeHit();
         PlayHurt();
         _flagellant.EnemyBehaviour.GotParry = false;
     }
@@ -275,6 +298,7 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
         // Vanilla FlagellantOnEntityDie: stop movement and the tree. The death clip is reached through
         // Hurt → Overthrow → Death on a local killing hit; a remote death plays it directly.
         if (_flagellant == null) return;
+        _parry.OnDeath();
         _flagellant.DisableDamageArea();
         if (_behaviour != null)
         {
@@ -290,6 +314,86 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler
         _animator.ResetTrigger(OverthrowTriggerHash);
         _animator.speed = 1f;
         _animator.Play(DeathStateHash, 0, 0f);
+    }
+
+    // ---- Parry presentation (EnemyParrySync) ---------------------------------------------------
+
+    bool IEnemyParryPresentation.IsParried => _flagellant != null && _flagellant.EnemyBehaviour != null && _flagellant.EnemyBehaviour.GotParry;
+
+    // Vanilla FlagellantBehaviour.Parry without its call (GotParry, ParryReaction); the tree is held
+    // too, since the stagger lasts until every parrier recovers.
+    void IEnemyParryPresentation.BeginParryMirror()
+    {
+        if (_behaviour == null || _flagellant.AnimatorInyector == null) return;
+        _flagellant.IsAttacking = false;
+        _behaviour.GotParry = true;
+        _behaviour.StopMovement();
+        _behaviour.StopBehaviour();
+        _mirrorStoppedTree = true;
+        _flagellant.AnimatorInyector.ParryReaction();
+    }
+
+    // Restore: vanilla Alive's recovery (Idle) without its life rewrite. Either way the held tree
+    // restarts, unless the flagellant died.
+    void IEnemyParryPresentation.EndParryMirror(bool restore)
+    {
+        if (_behaviour == null) return;
+        if (restore && !IsDead)
+        {
+            _behaviour.GotParry = false;
+            if (_flagellant.AnimatorInyector != null) _flagellant.AnimatorInyector.Idle();
+            if (_animator != null) _animator.Play("Idle");
+        }
+        if (!_mirrorStoppedTree) return;
+        _mirrorStoppedTree = false;
+        if (!IsDead && _isAuthority) _behaviour.StartBehaviour();
+    }
+
+    // Vanilla Flagellant.Damage on a parried copy clears GotParry; the hurt clip comes from the caller.
+    void IEnemyParryPresentation.ApplyParriedHit()
+    {
+        if (_behaviour != null) _behaviour.GotParry = false;
+    }
+
+    // Own riposte or recovery: vanilla already moved the copy on. The authority's hit: its hurt cue
+    // leaves ParryReaction and the next snapshot applies the authority's state.
+    void IEnemyParryPresentation.OnOwnedParryEnded(bool byAuthority)
+    {
+        _ownParryEndedAt = byAuthority ? -10f : Time.time;
+    }
+
+    internal bool IsAuthorityCopy => _isAuthority;
+
+    internal static FlagellantEnemySyncHandler FindHandler(Component component)
+    {
+        if (component == null || !EnemySyncManager.IsConnected) return null;
+        return component.GetComponentInParent<FlagellantEnemySyncHandler>();
+    }
+}
+
+/// <summary>
+/// Online: vanilla Alive (the parry recovery) leaves GotParry on, which the parry core reads as the
+/// stagger; clear it. A follower's recovery must not rewrite the authority's health (Alive sets life
+/// to half the base).
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(FlagellantBehaviour), nameof(FlagellantBehaviour.Alive))]
+internal static class FlagellantAlivePatch
+{
+    [HarmonyLib.HarmonyPrefix]
+    private static void Prefix(FlagellantBehaviour __instance, out float __state)
+    {
+        __state = -1f;
+        FlagellantEnemySyncHandler handler = FlagellantEnemySyncHandler.FindHandler(__instance);
+        if (handler != null && !handler.IsAuthorityCopy && handler.Enemy != null) __state = handler.Enemy.CurrentLife;
+    }
+
+    [HarmonyLib.HarmonyPostfix]
+    private static void Postfix(FlagellantBehaviour __instance, float __state)
+    {
+        FlagellantEnemySyncHandler handler = FlagellantEnemySyncHandler.FindHandler(__instance);
+        if (handler == null) return;
+        __instance.GotParry = false;
+        if (__state >= 0f && handler.Enemy != null) handler.Enemy.CurrentLife = __state;
     }
 }
 

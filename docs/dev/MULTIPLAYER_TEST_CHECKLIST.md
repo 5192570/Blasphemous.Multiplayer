@@ -140,7 +140,9 @@ The host's copy now follows a guest's parry (it was one-way), and a host parry n
 - [ ] `acolyteb`: one guest parry (same code, its own animator).
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
 
-### B25. Co-op reach rule (`flagellantb`, `acolyte`, `newflagellant`) — `e12efd3`
+### B25. Co-op reach rule (`flagellantb`, `acolyte`, `newflagellant`) — `e12efd3`, `10226cf`
+
+First test (`e12efd3`, user): still stalled, `dbg enemies` showed `reach=False` for both players, the host on its own step included. Cause: the acolyte's pivot sits about 1.7 above its feet, so the floor samples started too high. `10226cf` measures from the floor under the enemy.
 
 New co-op rule (not vanilla): a ground enemy that sees a player it cannot walk to (across a ledge, a gap, or more than 4 units above or below) goes for a player it can reach within 10 units instead of idling at the edge. With nobody reachable, it keeps the nearest (vanilla). Setup: the enemy on a step, one player below the ledge in front of it, the other on its own step (behind it is the best test).
 

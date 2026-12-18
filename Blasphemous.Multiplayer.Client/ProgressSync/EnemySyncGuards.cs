@@ -79,9 +79,67 @@ internal static class VisionConeRemotePlayerPatch
         int penitentLayer = LayerMask.NameToLayer("Penitent");
         int mask = __instance.sightCollisionMask.value;
         if (penitentLayer >= 0) mask &= ~(1 << penitentLayer);
-        if (Physics2D.Linecast(eye, aim, mask).collider != null) return;
+        if (!RemotePlayerLineOfSight.IsClear(eye, aim, mask, t, null)) return;
 
         __result = true;
+    }
+}
+
+/// <summary>
+/// A puppet's PvP hurtbox (its "Sword" child, <see cref="OtherPlayerAttackScript"/>) sits on the
+/// Enemy layer, since the local Penitent's attacks hit that layer. Line-of-sight tests that include
+/// the Enemy layer then hit the puppet's own box at the end of the line, so a puppet target was never
+/// "in sight" there. Vanilla ignores the target's own collider; this ignores every collider of the
+/// puppet, so it is treated like the local Penitent (whose colliders are not on the Enemy layer).
+/// </summary>
+internal static class RemotePlayerLineOfSight
+{
+    private static readonly RaycastHit2D[] Hits = new RaycastHit2D[16];
+
+    internal static bool IsClear(Vector2 from, Vector2 to, int mask, Transform puppet, Collider2D ignore)
+    {
+        int count = Physics2D.LinecastNonAlloc(from, to, Hits, mask);
+        for (int i = 0; i < count; i++)
+        {
+            Collider2D collider = Hits[i].collider;
+            if (collider == null || collider == ignore) continue;
+            if (puppet != null && collider.transform.IsChildOf(puppet)) continue;
+            return false;
+        }
+        return true;
+    }
+}
+
+/// <summary>
+/// NodeCanvas CheckLOS2D fails on any collider in its mask other than the agent's and the target's
+/// own root collider. The old flagellant gates its chase with it on the Enemy layer (tree node
+/// "LOS + IsGrounded → Chase, else Idle"), so with a puppet saved as its target it stood idle mid-
+/// range (B22, two players near it: saved=Cracky, Idle for seconds, no chase). For a puppet target
+/// the test is repeated ignoring the puppet's own colliders. Runs only when vanilla said no.
+/// </summary>
+[HarmonyPatch(typeof(CheckLOS2D), "OnCheck")]
+internal static class CheckLOS2DRemotePlayerPatch
+{
+    private static readonly Dictionary<int, float> NextLog = new();
+
+    [HarmonyPostfix]
+    private static void Postfix(CheckLOS2D __instance, ref bool __result)
+    {
+        if (__result || __instance == null || !EnemySyncManager.IsConnected) return;
+        Transform agent = __instance.agent;
+        if (agent == null) return;
+        GameObject target;
+        try { target = __instance.LOSTarget.value; }
+        catch (System.NullReferenceException) { return; }
+        if (target == null || target.GetComponent<OtherPlayerScript>() == null) return;
+
+        if (!RemotePlayerLineOfSight.IsClear(agent.position, target.transform.position, __instance.layerMask.value, target.transform, __instance.agentCollider)) return;
+        __result = true;
+
+        int id = agent.GetInstanceID();
+        if (NextLog.TryGetValue(id, out float next) && Time.time < next) return;
+        NextLog[id] = Time.time + 5f;
+        SharedDiagnosticLogger.Info($"[EnemyTargetDiag] {agent.name} line of sight to {target.name}: only the puppet's own hurtbox was in the way, allowed");
     }
 }
 

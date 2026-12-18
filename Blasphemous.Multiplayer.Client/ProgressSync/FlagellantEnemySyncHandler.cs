@@ -20,8 +20,9 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// <see cref="RemoteTriggerSensorBridge"/> so a puppet inside them counts too. The tree then gates the
 /// chase with CheckLOS2D (layer mask 256, level geometry). Its fields (agentCollider, hits and a
 /// cached collider lambda) match the NodeCanvas form that fails only on a collider other than the
-/// agent's or the target's, so a collider-less puppet passes when no wall is in between, like the
-/// local Penitent. That is the open question this handler's first test answers.
+/// agent's or the target's root collider. A second CheckLOS2D on the Enemy layer gates the mid-range
+/// chase; the puppet's hurtbox is on that layer, so <see cref="CheckLOS2DRemotePlayerPatch"/> ignores
+/// the puppet's own colliders (B22: it stood idle with a puppet saved as its target).
 ///
 /// Followers keep the tree stopped and the behaviour disabled. Animator bools come from snapshots:
 /// WALK is the walking flag; SpecialState carries 1 chasing (CHASING), 2 airborne (GROUNDED false,
@@ -412,8 +413,6 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPr
         text.Append(", facing=").Append(_flagellant.Status.Orientation);
         text.Append(", attacking=").Append(_flagellant.IsAttacking);
         text.Append(", gotParry=").Append(_behaviour != null && _behaviour.GotParry);
-        try { text.Append(", canSee=").Append(_behaviour != null && target != null && _behaviour.CanSeeTarget); }
-        catch (System.Exception e) { text.Append(", canSee=error:").Append(e.GetType().Name); }
         if (_animator != null)
         {
             AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(0);

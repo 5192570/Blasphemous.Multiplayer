@@ -187,13 +187,51 @@ internal static class RemoteTriggerSensorBridge
 [HarmonyPatch(typeof(CheckTrigger2D), "OnCheck")]
 internal static class CheckTrigger2DRemotePlayerPatch
 {
-    // The saved target before vanilla's check (it overwrites it on a trigger enter).
+    // The saved target before vanilla's check (it overwrites it on a trigger enter). A saved puppet
+    // is destroyed when its player leaves; the blackboard's Transform-to-GameObject converter then
+    // throws on every read, which broke the whole tree (B22: NullReferenceException, then "Infinite
+    // Loop" every frame). The stale target is replaced by the local Penitent before the tree reads it.
     [HarmonyPrefix]
     private static void Prefix(CheckTrigger2D __instance, out GameObject __state)
     {
         __state = null;
         if (!RemoteTriggerSensorBridge.HasSensors || __instance == null || __instance.saveGameObjectAs == null) return;
-        __state = __instance.saveGameObjectAs.value;
+        if (!RemoteTriggerSensorBridge.TryGetAuthorityOwner(__instance.agent, out EnemySync owner)) return;
+        __state = ReadSaved(__instance, out bool stale);
+        if (!stale) return;
+        if (Core.Logic.Penitent == null || !TryWriteSaved(__instance, Core.Logic.Penitent.gameObject)) return;
+        __state = Core.Logic.Penitent.gameObject;
+        SharedDiagnosticLogger.Info($"[EnemyTargetDiag] {owner.Enemy.GetType().Name} sensor {__instance.agent.name}: saved target was destroyed (player left), reset to local");
+    }
+
+    private static GameObject ReadSaved(CheckTrigger2D check, out bool stale)
+    {
+        stale = false;
+        try
+        {
+            GameObject value = check.saveGameObjectAs.value;
+            // Unity's == reports a destroyed object as null while the reference is still set.
+            if (!ReferenceEquals(value, null) && value == null) { stale = true; return null; }
+            return value;
+        }
+        catch (System.NullReferenceException)
+        {
+            stale = true;
+            return null;
+        }
+    }
+
+    private static bool TryWriteSaved(CheckTrigger2D check, GameObject value)
+    {
+        try
+        {
+            check.saveGameObjectAs.value = value;
+            return true;
+        }
+        catch (System.NullReferenceException)
+        {
+            return false;
+        }
     }
 
     [HarmonyPostfix]
@@ -205,7 +243,7 @@ internal static class CheckTrigger2DRemotePlayerPatch
         Collider2D sensor = __instance.agent;
         if (!RemoteTriggerSensorBridge.TryGetAuthorityOwner(sensor, out EnemySync owner)) return;
         Apply(__instance, ref __result, sensor, owner);
-        RemoteTriggerSensorBridge.LogTargetSwitch(owner, __state, __instance.saveGameObjectAs.value, "sensor " + sensor.name);
+        RemoteTriggerSensorBridge.LogTargetSwitch(owner, __state, ReadSaved(__instance, out _), "sensor " + sensor.name);
     }
 
     private static void Apply(CheckTrigger2D __instance, ref bool __result, Collider2D sensor, EnemySync owner)
@@ -223,9 +261,9 @@ internal static class CheckTrigger2DRemotePlayerPatch
         {
             // The local Penitent is in the sensor. Undo a puppet saved earlier by this bridge, which
             // vanilla only overwrites on the next trigger enter.
-            GameObject saved = __instance.saveGameObjectAs.value;
+            GameObject saved = ReadSaved(__instance, out _);
             if (saved != null && saved.GetComponent<OtherPlayerScript>() != null && Core.Logic.Penitent != null)
-                __instance.saveGameObjectAs.value = Core.Logic.Penitent.gameObject;
+                TryWriteSaved(__instance, Core.Logic.Penitent.gameObject);
             return;
         }
         else
@@ -234,7 +272,7 @@ internal static class CheckTrigger2DRemotePlayerPatch
         }
 
         if (chosen == null) return;
-        if (__instance.saveGameObjectAs.value != chosen) __instance.saveGameObjectAs.value = chosen;
+        if (ReadSaved(__instance, out _) != chosen && !TryWriteSaved(__instance, chosen)) return;
         __result = true;
     }
 }

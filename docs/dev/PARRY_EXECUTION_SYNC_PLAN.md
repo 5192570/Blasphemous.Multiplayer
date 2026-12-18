@@ -295,7 +295,7 @@ off (`DisableExecutionOnline`) per enemy until the execution stage, which reuses
    the host's `ApplyParriedHit` repeats for a reported hit. The owner set's multi-guest path needs
    a third player to test.
 2. **Port the dasher.** Written (`fb505d5`): the dasher is an `IEnemyParryPresentation`; its mirror, owner and report code are gone; kept: the local 1 s pause after its own riposte (the `Damage` hook, which no longer reports) and the follower life guard on `Alive`. Awaiting test: B9 regression.
-3. **New two-way parry:** NewFlagellant, then Flagellant (old), then ShieldMaiden, then Acolyte
+3. **New two-way parry:** NewFlagellant (written, `a1ff0e4`; awaiting test B21), then Flagellant (old), then ShieldMaiden, then Acolyte
    (the tree restart and the life rewrite in `Alive` make it the riskiest). Each replaces that
    handler's one-way parry code.
 4. **Execution window (state 2)** on one executable enemy, with the execution stage.

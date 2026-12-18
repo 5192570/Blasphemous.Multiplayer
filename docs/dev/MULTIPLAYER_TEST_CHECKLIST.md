@@ -108,7 +108,7 @@ The host's copy now follows a guest's parry too (it was one-way). Same build as 
 
 ### New flagellant overlap stall (user, open)
 
-With the guest standing inside it (d=0.37), the new flagellant stood still on the host's screen. Cause unknown. `dbg enemies` now describes it (`32b5b2c`): state, target, attack cooldown, memory, sight, reach, clip. If it happens again, send the host's line.
+With the guest standing inside it (d=0.37), the new flagellant stood still on the host's screen. Cause unknown. Not reproduced on `f097b08` (user), with no targeted change: watch for it. `dbg enemies` now describes it (`32b5b2c`): state, target, attack cooldown, memory, sight, reach, clip. If it happens again, send the host's line.
 
 - [ ] Watch for FastAttack (quick whip) on both screens.
 

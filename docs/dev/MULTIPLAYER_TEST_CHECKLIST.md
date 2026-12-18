@@ -84,7 +84,7 @@ Regression of B9 after the port to the shared parry core. Expected: nothing look
 
 The parry was one-way (the parrier's screen only); now the host's copy follows a guest's parry too.
 
-- [x] Patrol, chase and both attacks still match on both screens (regression). **Open (user):** the last frame of an attack sometimes shows flipped when a player dodges past it, on the guest's screen only (the host's is fine). Likely cause, unconfirmed: the guest's replayed attack runs about a snapshot behind, so the host's turn toward the dodging player arrives while the guest's clip is still on its last frame.
+- [x] Patrol, chase and both attacks still match on both screens (regression). **Open (user):** the last frame of an attack sometimes shows flipped when a player dodges past it, on the guest's screen only (the host's is fine). The Legionary does not show it (user). Likely cause, unconfirmed: the guest's replayed attack runs about a snapshot behind, so the host's turn toward the dodging player arrives while the guest's clip is still on its last frame.
 - [ ] **Guest parries** (partly seen: the host mirrored Cracky's parry and a lethal riposte ended it with `enemy died`; the 2 s pause after a non-lethal riposte is still to watch): it staggers on **both** screens and stops attacking on the host's (new). The riposte damages it (HP labels agree) and it plays hurt; it then stays passive until about 2 s after the parry, on both screens, before attacking again.
 - [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
 - [x] Death plays once on both screens, either player killing it.
@@ -114,6 +114,8 @@ The host's copy now follows a guest's parry too (it was one-way). Same build as 
 - Two-person items (later): host hits it while the guest's parry holds it (it stays staggered on both screens); guest parries and leaves the room.
 
 Note for B20–B23: the riposte follows a parry automatically; only rarely does a parry end without one. When that happens, check that the enemy recovers on both screens at about the same time (dasher ~10 s, new flagellant ~2 s, old flagellant ~1 s, shield maiden ~0.6 s), and that the host's log shows `parry mirror ended: Cracky recovered`. Seen once on the new flagellant (B21; the parrying player was hit in the same moment, which cancels the riposte in vanilla too): both screens recovered together (user).
+
+Also in this build: the game's `[TRACE][INPUT] The input blocker PLAYER_LOGIC ...` lines no longer appear in the log (`VanillaInputTraceFilterPatch`); other traces stay.
 
 ## What to send back
 

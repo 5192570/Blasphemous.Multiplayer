@@ -78,6 +78,48 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParr
     private byte _latestState = PresentationUnknown;
     private EnemyParrySync _parry;
 
+    // Loaded on first use inside the dump's try, so a lookup failure cannot break the handler.
+    private static class DebugRefs
+    {
+        internal static readonly AccessTools.FieldRef<NewFlagellantBehaviour, float> AttackCooldown = AccessTools.FieldRefAccess<NewFlagellantBehaviour, float>("_attackCD");
+        internal static readonly AccessTools.FieldRef<NewFlagellantBehaviour, float> RememberTime = AccessTools.FieldRefAccess<NewFlagellantBehaviour, float>("rememberTime");
+    }
+
+    // dbg enemies: the state machine's state and what it gates on, to find why it stands still.
+    internal override string DescribeAiForDebug()
+    {
+        if (_flagellant == null) return "no flagellant";
+        var text = new System.Text.StringBuilder();
+        try
+        {
+            var state = _flagellant.StateMachine != null ? _flagellant.StateMachine.GetCurrentState : null;
+            text.Append("state=").Append(state == null ? "none" : state.GetType().Name);
+            GameObject target = _flagellant.Target;
+            text.Append(", target=").Append(target == null ? "null" : target.name);
+            text.Append(", distToTarget=").Append(_flagellant.DistanceToTarget.ToString("0.00"));
+            text.Append(", facing=").Append(_flagellant.Status.Orientation);
+            if (_behaviour != null)
+            {
+                text.Append(", behaviourEnabled=").Append(_behaviour.enabled);
+                text.Append(", attackCD=").Append(DebugRefs.AttackCooldown(_behaviour).ToString("0.00"));
+                text.Append(", remember=").Append(DebugRefs.RememberTime(_behaviour).ToString("0.00"));
+                text.Append(", canSee=").Append(target != null && _behaviour.CanSeeTarget());
+                text.Append(", canReach=").Append(_behaviour.CanReachPlayer());
+            }
+            Animator animator = _flagellant.Animator;
+            if (animator != null)
+            {
+                AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
+                AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
+                text.Append(", clip=").Append(clips.Length > 0 && clips[0].clip != null ? clips[0].clip.name : "none")
+                    .Append('@').Append(info.normalizedTime.ToString("0.00"));
+            }
+            text.Append(", lerping=").Append(_flagellant.MotionLerper != null && _flagellant.MotionLerper.IsLerping);
+        }
+        catch (System.Exception e) { text.Append(" error:").Append(e.GetType().Name); }
+        return text.ToString();
+    }
+
     // NewFlagellantBehaviour._parryRecoverTime: the vanilla pause after a parry (private).
     private static readonly AccessTools.FieldRef<NewFlagellantBehaviour, float> ParryRecoverTimeRef =
         AccessTools.FieldRefAccess<NewFlagellantBehaviour, float>("_parryRecoverTime");

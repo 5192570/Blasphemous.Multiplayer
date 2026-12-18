@@ -15,7 +15,8 @@ Keep this file short: replace it each session rather than appending. Detail belo
 - **B20 vicious dasher on the parry core** (`fb505d5`): passed except the two-person items.
 - **B21 new flagellant on the parry core** (`a1ff0e4`): partly tested (regression, death, mirror with a lethal riposte). Still to watch: the 2 s pause after a non-lethal riposte, the host parry. The guest-side flipped last attack frame was not seen again on later builds (user), with no targeted change: watch for it. Note: the riposte follows a parry automatically; only rarely does a parry end without one (user, seen on the new flagellant). The no-riposte recovery is watched only when it happens.
 - **B22 old flagellant (`flagellantb`) on the parry core passed** (user), except the guest-leave item and the two-person items. Fixes found on the way: swing relay `f2dcc04`, destroyed-puppet guard `9ec2855`, sensor commitment `ed0a240`, puppet line of sight `511b74b`/`1195457`.
-- **B23 shield maiden on the parry core passed** (user; `3f85819`). Next port: the acolyte.
+- **B23 shield maiden on the parry core passed** (user; `3f85819`).
+- **Awaiting test: B24 acolyte on the parry core** (`8413bd0`). Last regular parry port; the WheelCarrier moves onto the core last, after the execution stage.
 - **Mud crawler facing fixed** (`c2334d6`, user): crawlers wake on hearing or sight and turn to the guest first.
 - **Old flagellant two-player stall: fixed (user, `511b74b`).** Cause found from the `dbg enemies` dump: its chase step tests line of sight on the Enemy layer, where the puppet's PvP hurtbox sits, so a puppet target was never in sight and it idled. Fix `49ceabe` broke the tree on spawn (FieldAccessException reading the private `agentCollider`; the access check covers methods only); `511b74b` reads fields via Harmony refs and disables the patch on any error (untested). `CheckLOS2DRemotePlayerPatch` ignores the puppet's own colliders (the VisionCone puppet patch uses the same filter). Any other tree using CheckLOS2D with the Enemy layer benefits too.
 - **Retest later:** the bell carrier's wall crash with walls on both sides (B16).
@@ -33,8 +34,7 @@ Detail in [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md), sections
 
 ## Next steps, in order
 
-1. B20–B23 results (one build). Fix anything they show.
-2. Port the acolyte (last, riskiest: it stops its tree and lerps toward the local Penitent on parry).
+1. B24 acolyte results. Fix anything they show.
 4. The execution stage (owner-only window), then the WheelCarrier onto the core last.
 5. [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md) D0, the co-op rules R0–R3 in [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md), and S1/S2 in [SKILL_HIT_SYNC_PLAN.md](SKILL_HIT_SYNC_PLAN.md).
 

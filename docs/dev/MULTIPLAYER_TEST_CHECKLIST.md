@@ -128,6 +128,16 @@ Note for B20–B23: the riposte follows a parry automatically; only rarely does 
 
 Also in this build: the game's `[TRACE][INPUT] The input blocker PLAYER_LOGIC ...` lines no longer appear in the log (`VanillaInputTraceFilterPatch`); other traces stay.
 
+### B24. Acolyte on the parry core (`acolyte`, `acolyteb`) — `8413bd0`
+
+The host's copy now follows a guest's parry (it was one-way), and a host parry now shows on the guest's screen. Vanilla: the acolyte staggers about 1 s (sped-up ParryReaction), then recovers to idle; a riposte ends the stagger.
+
+- [ ] Wander, chase, attacks, hurt and death still match on both screens (regression).
+- [ ] **Guest parries**: it staggers on **both** screens and stops moving and attacking on the host's. The riposte damages it (HP labels agree). Without a riposte it recovers after about 1 s on both screens, and its HP does not jump to half.
+- [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
+- [ ] Logs: the host's log shows `[CombatStateSync] Acolyte host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry.
+- Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
+
 ### Mud crawler pool (`c2334d6`)
 
 - [x] Guest reaches a two-crawler pool first, host stays away: in the middle, both crawlers turn toward the guest, rise and crawl to them, on both screens. **Passed (user).**

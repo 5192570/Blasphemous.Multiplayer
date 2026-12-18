@@ -31,8 +31,11 @@ internal interface IEnemyParryPresentation
     /// </summary>
     void EndParryMirror(bool restore);
 
-    /// <summary>Authority: a reported hit landed on the staggered copy (the riposte): what the enemy's own Damage does to a parried copy.</summary>
-    void ApplyParriedHit();
+    /// <summary>
+    /// A hit landed on the staggered copy (the riposte): what the enemy's own Damage does to a parried
+    /// copy. Returns whether that ends the stagger (false for enemies whose stagger only a timer ends).
+    /// </summary>
+    bool ApplyParriedHit();
 
     /// <summary>Follower: this client's own parry on its copy ended (riposte or recovery).</summary>
     // byAuthority: the authority's hit ended it, so the copy takes the authority's latest state.
@@ -173,8 +176,7 @@ internal sealed class EnemyParrySync
     internal void OnAuthoritativeHit()
     {
         if (!_isAuthority || IsDead || !_presentation.IsParried) return;
-        if (_mirroring) EndMirror("riposte", restore: false);
-        _presentation.ApplyParriedHit();
+        if (_presentation.ApplyParriedHit() && _mirroring) EndMirror("riposte", restore: false);
     }
 
     // Follower: the authority's hit cue arrived while this client's player owns the stagger.
@@ -183,7 +185,7 @@ internal sealed class EnemyParrySync
     internal void OnRemoteHit()
     {
         if (_isAuthority || IsDead || !_ownsLocalParry || !_presentation.IsParried) return;
-        _presentation.ApplyParriedHit();
+        if (!_presentation.ApplyParriedHit()) return;
         EndOwnedParry(byAuthority: true);
         SharedDiagnosticLogger.Info($"[CombatStateSync] {Label} own parry ended by the authority's hit");
     }
@@ -229,6 +231,7 @@ internal static class EnemyParryReportPatch
         yield return AccessTools.Method(typeof(ViciousDasherEnemy), nameof(ViciousDasherEnemy.Parry));
         yield return AccessTools.Method(typeof(NewFlagellantEnemy), nameof(NewFlagellantEnemy.Parry));
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Enemies.Flagellant.Flagellant), nameof(Gameplay.GameControllers.Enemies.Flagellant.Flagellant.Parry));
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Enemies.ShieldMaiden.ShieldMaiden), nameof(Gameplay.GameControllers.Enemies.ShieldMaiden.ShieldMaiden.Parry));
     }
 
     [HarmonyPostfix]

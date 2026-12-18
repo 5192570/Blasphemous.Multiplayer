@@ -398,10 +398,11 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
     }
 
     // What Legionary.Damage does to a parried legionary: the riposte closes it again.
-    void IEnemyParryPresentation.ApplyParriedHit()
+    bool IEnemyParryPresentation.ApplyParriedHit()
     {
         if (_behaviour != null) _behaviour.GotParry = false;
         _legionary.CanTakeDamage = false;
+        return true;
     }
 
     // Own riposte or recovery: take the authority's state from its next change on, not the one

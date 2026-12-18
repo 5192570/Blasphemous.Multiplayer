@@ -350,9 +350,10 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPr
     }
 
     // Vanilla Flagellant.Damage on a parried copy clears GotParry; the hurt clip comes from the caller.
-    void IEnemyParryPresentation.ApplyParriedHit()
+    bool IEnemyParryPresentation.ApplyParriedHit()
     {
         if (_behaviour != null) _behaviour.GotParry = false;
+        return true;
     }
 
     // Own riposte or recovery: vanilla already moved the copy on. The authority's hit: its hurt cue

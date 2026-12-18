@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HarmonyLib;
 using Framework.FrameworkCore;
 using Framework.Managers;
 using Gameplay.GameControllers.Enemies.ShieldMaiden;
@@ -22,9 +23,13 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// state lowers it), so a follower playing the same clips guards like the authority's copy; a hit
 /// resolves on the attacker's copy, as for the walking tomb.
 ///
-/// Parry: a player who parries the copy they see staggers that copy (PARRY bool, maxParryTime).
-/// On a follower the behaviour is off, so the handler runs that recovery timer itself. A parry on
-/// the authority's copy is mirrored to followers as SpecialState 1 (PARRY held).
+/// Parry: on the shared two-way parry core (<see cref="EnemyParrySync"/>; this class is its
+/// <see cref="IEnemyParryPresentation"/>). Vanilla OnParry sets PARRY and a private timer
+/// (_parryTime = maxParryTime, 0.6 s in the prefab) that blocks attacks; only the timer ends the
+/// stagger (CheckParryCounter → ParryRecover), a hit does not. On a follower the behaviour is off,
+/// so the handler runs that timer for its own player's parry. The host mirrors a guest's parry with
+/// PARRY and the timer, and <see cref="ShieldMaidenParryCounterPatch"/> holds the timer's end while
+/// mirroring. A parry on the authority's copy reaches followers as SpecialState 1 (PARRY held).
 ///
 /// The tree caches GetTarget once for Chase(Vector3); <see cref="EnemyLiveChaseTargetPatch"/> makes
 /// it follow the committed player. CanSeePenitent uses the vision cone, which sees puppets.
@@ -32,7 +37,7 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// position; the authority's copy already separates). Online, execution is disabled until the
 /// execution chain is synced.
 /// </summary>
-public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
+public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler, IEnemyParryPresentation
 {
     private const byte PresentationNormal = 0;
     private const byte PresentationParried = 1;
@@ -50,11 +55,19 @@ public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
     private bool _deathPlayed;
     private byte _appliedState = PresentationNormal;
     private float _localParryRemaining;
+    private EnemyParrySync _parry;
+
+    // ShieldMaidenBehaviour private state: the parry timer and the attack cooldown.
+    private static readonly AccessTools.FieldRef<ShieldMaidenBehaviour, float> ParryTimeRef =
+        AccessTools.FieldRefAccess<ShieldMaidenBehaviour, float>("_parryTime");
+    private static readonly AccessTools.FieldRef<ShieldMaidenBehaviour, float> AttackLapseRef =
+        AccessTools.FieldRefAccess<ShieldMaidenBehaviour, float>("_currentAttackLapse");
 
     protected override void OnAttach()
     {
         _maiden = Enemy as ShieldMaiden;
         if (_maiden == null) return;
+        _parry ??= new EnemyParrySync(_maiden, this);
         _maidenId = _maiden.GetInstanceID();
         _behaviour = _maiden.Behaviour != null ? _maiden.Behaviour : _maiden.GetComponent<ShieldMaidenBehaviour>();
     }
@@ -70,6 +83,8 @@ public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
 
     private bool IsDead => _maiden == null || _maiden.Status.Dead;
 
+    internal override EnemyParrySync ParrySync => _parry;
+
     internal override byte SpecialState
     {
         get
@@ -82,6 +97,7 @@ public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
     internal override void SetAuthority(bool authority)
     {
         if (_maiden == null || _behaviour == null) return;
+        _parry.SetAuthority(authority);
         _isAuthority = authority;
         _localParryRemaining = 0f;
 
@@ -112,13 +128,15 @@ public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
 
     internal override void OnSyncUpdate()
     {
-        // Follower parry recovery (vanilla ShieldMaidenBehaviour.CheckParryCounter). Idle otherwise.
+        _parry?.Tick();
+        // Follower parry recovery (vanilla ShieldMaidenBehaviour.CheckParryCounter). Its end is this
+        // player's recovery even while the host mirrors it as SpecialState 1: the core reports it.
         if (_localParryRemaining <= 0f) return;
         _localParryRemaining -= Time.deltaTime;
         if (_localParryRemaining > 0f) return;
         _localParryRemaining = 0f;
         if (_isAuthority || IsDead || _maiden.AnimatorInyector == null) return;
-        if (_appliedState != PresentationParried) _maiden.AnimatorInyector.ParryRecover();
+        _maiden.AnimatorInyector.ParryRecover();
     }
 
     /// <summary>A local player parried this follower copy; vanilla OnParry already set PARRY.</summary>
@@ -175,8 +193,9 @@ public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
 
     internal override void ApplyRemoteHit(byte orientation)
     {
-        if (_maiden == null || IsDead || _maiden.ColorFlash == null) return;
-        _maiden.ColorFlash.TriggerColorFlash();
+        if (_maiden == null || IsDead) return;
+        _parry.OnRemoteHit();
+        if (_maiden.ColorFlash != null) _maiden.ColorFlash.TriggerColorFlash();
     }
 
     internal override void ApplyAuthoritativeDamageReaction(bool dead, byte orientation)
@@ -187,6 +206,7 @@ public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
             ApplyDeath();
             return;
         }
+        _parry.OnAuthoritativeHit();
         if (_maiden.ColorFlash != null) _maiden.ColorFlash.TriggerColorFlash();
     }
 
@@ -198,6 +218,7 @@ public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
         if (_maiden == null || _behaviour == null || _deathPlayed) return;
         _deathPlayed = true;
         _localParryRemaining = 0f;
+        _parry.OnDeath();
         if (_maiden.DamageArea != null && _maiden.DamageArea.DamageAreaCollider != null)
             _maiden.DamageArea.DamageAreaCollider.enabled = false;
         _behaviour.Death();
@@ -206,6 +227,70 @@ public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
     private void OnDestroy()
     {
         FollowerIds.Remove(_maidenId);
+    }
+
+    // ---- Parry presentation (EnemyParrySync) ---------------------------------------------------
+
+    bool IEnemyParryPresentation.IsParried
+    {
+        get
+        {
+            Animator animator = _maiden == null ? null : _maiden.Animator;
+            return animator != null && animator.GetBool(ParryHash);
+        }
+    }
+
+    // What vanilla OnParry does, without calling it (no camera shake: that is the parrier's).
+    void IEnemyParryPresentation.BeginParryMirror()
+    {
+        if (_behaviour == null || _maiden.AnimatorInyector == null) return;
+        AttackLapseRef(_behaviour) = Random.Range(-0.3f, 0f);
+        _maiden.AnimatorInyector.Parry();
+        ParryTimeRef(_behaviour) = Mathf.Max(_behaviour.maxParryTime, 0.01f);
+    }
+
+    // Restore: vanilla CheckParryCounter's recovery (PARRY off, cooldown reset), run by the behaviour
+    // on its next update from a just-expired timer. Otherwise the timer simply runs on.
+    void IEnemyParryPresentation.EndParryMirror(bool restore)
+    {
+        if (!restore || _behaviour == null || IsDead) return;
+        ParryTimeRef(_behaviour) = -0.001f;
+    }
+
+    // Vanilla ShieldMaiden.Damage leaves PARRY on: only the timer ends the stagger.
+    bool IEnemyParryPresentation.ApplyParriedHit() => false;
+
+    // Only reached through a hit that ends the stagger, which this enemy has none of; kept safe.
+    void IEnemyParryPresentation.OnOwnedParryEnded(bool byAuthority)
+    {
+        if (!byAuthority) return;
+        _localParryRemaining = 0f;
+        if (_appliedState != PresentationParried && _maiden.AnimatorInyector != null) _maiden.AnimatorInyector.ParryRecover();
+    }
+
+    // Host mirroring a guest's parry: the timer must not finish the recovery.
+    internal bool HoldParryRecovery => _isAuthority && _parry != null && _parry.SuppressNativeRecovery;
+}
+
+/// <summary>
+/// Host mirroring a guest's parry: vanilla CheckParryCounter would end it after maxParryTime. The
+/// timer is kept just above zero (attacks stay blocked) until the mirror ends.
+/// </summary>
+[HarmonyPatch(typeof(ShieldMaidenBehaviour), "CheckParryCounter")]
+internal static class ShieldMaidenParryCounterPatch
+{
+    private static readonly AccessTools.FieldRef<ShieldMaidenBehaviour, float> ParryTimeRef =
+        AccessTools.FieldRefAccess<ShieldMaidenBehaviour, float>("_parryTime");
+
+    [HarmonyPrefix]
+    private static bool Prefix(ShieldMaidenBehaviour __instance)
+    {
+        if (!EnemySyncManager.IsConnected || __instance == null) return true;
+        ShieldMaidenEnemySyncHandler handler = __instance.GetComponent<ShieldMaidenEnemySyncHandler>();
+        if (handler == null || !handler.HoldParryRecovery) return true;
+        ref float timer = ref ParryTimeRef(__instance);
+        timer = Mathf.Max(timer - Time.deltaTime, 0.001f);
+        return false;
     }
 }
 

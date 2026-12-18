@@ -310,7 +310,7 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler, IEnemyParr
     }
 
     // What ViciousDasher.Damage does to a parried dasher: the stagger ends with the one-second pause.
-    void IEnemyParryPresentation.ApplyParriedHit()
+    bool IEnemyParryPresentation.ApplyParriedHit()
     {
         ViciousDasherBehaviour behaviour = _dasher.ViciousDasherBehaviour;
         if (behaviour != null)
@@ -319,6 +319,7 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler, IEnemyParr
             behaviour.ResetParryRecover();
         }
         if (_dasher.AnimatorInjector != null) _dasher.AnimatorInjector.IsParried(isParried: false);
+        return true;
     }
 
     // Own riposte: BeginLocalRecover already started the local pause (from the Damage hook); own

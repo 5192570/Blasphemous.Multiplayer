@@ -387,9 +387,10 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParr
     }
 
     // What NewFlagellant.Damage does to a parried flagellant: the stagger ends; the pause timer runs on.
-    void IEnemyParryPresentation.ApplyParriedHit()
+    bool IEnemyParryPresentation.ApplyParriedHit()
     {
         if (_flagellant.AnimatorInyector != null) _flagellant.AnimatorInyector.IsParried(isParried: false);
+        return true;
     }
 
     // Own riposte or own timer: nothing more (the timer keeps the vanilla pause). The authority's hit:

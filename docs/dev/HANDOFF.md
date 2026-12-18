@@ -12,6 +12,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
   - `PenitentFootprint`: guests are noticed by enemy sensors at the same range as the host (validated).
   - `EnemyParrySync`: the parry core. The Legionary is its first user.
 - **B19 Legionary:** passed except three two-person items (host parry with guest hits, host hit during the guest's parry, guest leaving mid-parry); deferred until a second person can play. The parry core is cleared for the next port.
+- **Awaiting test: B20 vicious dasher on the parry core** (`fb505d5`, step 2). Next port after it passes: the new flagellant.
 - **Retest later:** the bell carrier's wall crash with walls on both sides (B16).
 
 ## Parry and execution decisions (user)

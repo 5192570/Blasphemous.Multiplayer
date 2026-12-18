@@ -27,7 +27,7 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 | B3 Nun | `4f87de2` | |
 | B4 Shield maiden | `6562f3f` | A guest parry is local only (no two-way parry yet). |
 | B6 Firethrower | `1cdb4cc`, `c842a5d` | |
-| B9 Vicious dasher | `4247f47`, `0a9d06f`, `e6f7879` | **Two-way parry** (parry plan step 1). The cause of the old guest-parry bug was not proven: most likely the mirrored attack loop resumed after the riposte (ENEMY_SYNC.md). Known gap: a guest hit during the host's lunge (lag) still counts. |
+| B9 Vicious dasher | `4247f47`, `0a9d06f`, `e6f7879`; ported `fb505d5` (retest B20) | **Two-way parry** (parry plan step 1). The cause of the old guest-parry bug was not proven: most likely the mirrored attack loop resumed after the riposte (ENEMY_SYNC.md). Known gap: a guest hit during the host's lunge (lag) still counts. |
 | B10 Flagellant (`flagellant`, `newflagellant`) | `fd4e384` | A guest parry is local only. Ledge fall not seen. |
 | B12 Flagellant B | `04ea7de` | Ledge fall not seen. |
 | B11 Menina | `0a46d20` | Guest-alone wake and attack, steps, animations and death all sync. Hand-over line not testable with the spawner: a debug enemy does not outlive its spawner leaving. Retest with an authored Menina (or Isabel or LionHead) if one is met. |
@@ -67,6 +67,17 @@ New handler, with a two-way parry built like the vicious dasher's. Vanilla: it w
 - [x] **Guest guards the spin** (`2508098`, fixed in `73704a9`; protocol 21: rebuild the server): the **Legionary** (not only the guest, whose guard slide is vanilla) ends its spin short on both screens, a moment later on the guest's (one round trip). The guest's log shows `[EnemyGuardSync] Legionary: local guard of its spin sent`; the host's shows `[EnemyGuardSync] Legionary spin cut short: Cracky guarded it` (before `73704a9`'s follow-up: `pushed back: Cracky guarded its spin`), or `guard dropped, spin already over here`: report that. Passed: 11 guards sent, 11 applied, none dropped; the user saw the spin stop short instead of travelling 2–3 units further.
 
 Known, separate (death plan D0): vanilla stops its AI when the **local** player dies, so the host dying freezes it for everyone.
+
+### B20. Vicious dasher on the parry core (`viciousdasher`) — `fb505d5`
+
+Regression of B9 after the port to the shared parry core. Expected: nothing looks different.
+
+- [ ] Dash wind-up, lunge and attack loop still match on both screens; its hits hurt the guest on the guest's screen.
+- [ ] **Guest parries**: it staggers on both screens. The riposte damages it (HP labels agree); on the guest's screen it pauses about a second and then follows the host again (no instant attack loop: the old B9 bug). Without a riposte it recovers after about 10 s on both screens.
+- [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
+- [ ] Death plays once on both screens, either player killing it.
+- [ ] Logs: the host's log shows `[CombatStateSync] ViciousDasher host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry (`riposte` or `Cracky recovered`).
+- Two-person items (when someone can play the other screen): host hits it while the guest's parry holds it (on the guest's screen it leaves the stagger at once; the guest's log shows `own parry ended by the authority's hit`); guest parries and leaves the room (the host's copy recovers within half a second).
 
 ## What to send back
 

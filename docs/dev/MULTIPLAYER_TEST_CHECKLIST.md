@@ -101,7 +101,7 @@ The host's copy now follows a guest's parry too (it was one-way). Same build as 
 - [x] **Passed (user, `1195457` build).** **Roll through it and stay close** (`f2dcc04`): it keeps swinging at you on its other side, and the guest's screen shows every swing (the host's log has one `[EnemyAttackSync] Sending Flagellant attack` per swing). Before: the guest's copy stopped attacking for 3–6 s, then ran in place.
 - [x] **Passed (user).** **Guest parries**: it staggers on **both** screens and stops moving and attacking on the host's (new). The guest's own stagger is no longer cut short by the host's copy moving. The riposte damages it (HP labels agree) and it plays hurt on both screens, then resumes. Its HP never jumps to half on either screen.
 - [x] **Passed (user).** **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
-- [ ] Death plays once on both screens, either player killing it.
+- [x] **Passed (user).** Death plays once on both screens, either player killing it.
 - [x] (Seen in the `511b74b` log: two guest parries, one ended by riposte, one by the killing riposte.) Logs: the host's log shows `[CombatStateSync] Flagellant host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry (`riposte` or `Cracky recovered`).
 - Moveset: one attack state (`Attack`, one clip, looping while ATTACK holds: repeated whips are separate loops, each relayed since `f2dcc04`). No second attack in its animator or code. The fast double attack belongs to the new flagellant (EN01): each attack is `FastAttack` with a 33% chance, else `Attack`.
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
@@ -116,16 +116,17 @@ With the guest standing inside it (d=0.37), the new flagellant stood still on th
 
 The host's copy now follows a guest's parry too (it was one-way). Same build as B20–B22. This build also changes the core for every ported enemy: a hit ends a mirrored stagger only if that enemy's own hit does (B19–B22 behave as before).
 
-- [ ] Walk, chase, attacks and the front guard still match on both screens (regression).
-- [ ] **Guest parries**: it staggers on **both** screens and does not attack on the host's (new). A riposte damages it (HP labels agree) and it flashes, but it stays staggered until its timer ends (vanilla). It recovers about 0.6 s after the parry on both screens.
-- [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
-- [ ] Death plays once on both screens, either player killing it.
-- [ ] Logs: the host's log shows `[CombatStateSync] ShieldMaiden host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended: Cracky recovered` line per guest parry (never `riposte` for this enemy).
+- [x] **Passed (user).** Walk, chase, attacks and the front guard still match on both screens (regression).
+- [x] **Passed (user).** **Guest parries**: it staggers on **both** screens and does not attack on the host's (new). A riposte damages it (HP labels agree) and it flashes, but it stays staggered until its timer ends (vanilla). It recovers about 0.6 s after the parry on both screens.
+- [x] **Passed (user).** **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
+- [x] **Passed (user).** Death plays once on both screens, either player killing it.
+- [x] **Passed (user).** Logs: the host's log shows `[CombatStateSync] ShieldMaiden host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended: Cracky recovered` line per guest parry (never `riposte` for this enemy).
 - Two-person items (later): host hits it while the guest's parry holds it (it stays staggered on both screens); guest parries and leaves the room.
 
 Note for B20–B23: the riposte follows a parry automatically; only rarely does a parry end without one. When that happens, check that the enemy recovers on both screens at about the same time (dasher ~10 s, new flagellant ~2 s, old flagellant ~1 s, shield maiden ~0.6 s), and that the host's log shows `parry mirror ended: Cracky recovered`. Seen once on the new flagellant (B21; the parrying player was hit in the same moment, which cancels the riposte in vanilla too): both screens recovered together (user).
 
 Also in this build: the game's `[TRACE][INPUT] The input blocker PLAYER_LOGIC ...` lines no longer appear in the log (`VanillaInputTraceFilterPatch`); other traces stay.
+- Watch (user): it seemed to prefer the guest over the host; possibly chance. Targeting is the shared nearest-player rule (1.25 s commitment); report if it keeps happening.
 
 ### Mud crawler pool (`c2334d6`)
 

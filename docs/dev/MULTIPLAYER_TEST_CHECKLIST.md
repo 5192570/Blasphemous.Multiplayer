@@ -120,6 +120,12 @@ Note for B20–B23: the riposte follows a parry automatically; only rarely does 
 
 Also in this build: the game's `[TRACE][INPUT] The input blocker PLAYER_LOGIC ...` lines no longer appear in the log (`VanillaInputTraceFilterPatch`); other traces stay.
 
+### Mud crawler pool (`c2334d6`)
+
+- [ ] Guest reaches a two-crawler pool first, host stays away: in the middle, both crawlers turn toward the guest, rise and crawl to them, on both screens.
+- [ ] The host's own approach still wakes them as before (regression).
+- If one stays asleep or faces away: `dbg enemies` on the host, and send the crawler's line (it shows facing, targets and each sensor's box with who is inside).
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]`, `[EnemyDamageSync]` and `[CombatStateSync]` lines matter most).

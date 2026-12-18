@@ -104,6 +104,8 @@ internal static class RemotePlayerLineOfSight
             Collider2D collider = Hits[i].collider;
             if (collider == null || collider == ignore) continue;
             if (puppet != null && collider.transform.IsChildOf(puppet)) continue;
+            // No puppet blocks sight: a guest standing on the host's Penitent stalled the chase (user).
+            if (collider.GetComponentInParent<OtherPlayerScript>() != null) continue;
             return false;
         }
         return true;
@@ -153,7 +155,7 @@ internal static class CheckLOS2DRemotePlayerPatch
         GameObject target;
         try { target = Refs.TargetRef(__instance).value; }
         catch (System.NullReferenceException) { return; }
-        if (target == null || target.GetComponent<OtherPlayerScript>() == null) return;
+        if (target == null) return;
 
         if (!RemotePlayerLineOfSight.IsClear(agent.position, target.transform.position, Refs.MaskRef(__instance).value.value, target.transform, Refs.AgentColliderRef(__instance))) return;
         __result = true;
@@ -161,7 +163,7 @@ internal static class CheckLOS2DRemotePlayerPatch
         int id = agent.GetInstanceID();
         if (NextLog.TryGetValue(id, out float next) && Time.time < next) return;
         NextLog[id] = Time.time + 5f;
-        SharedDiagnosticLogger.Info($"[EnemyTargetDiag] {agent.name} line of sight to {target.name}: only the puppet's own hurtbox was in the way, allowed");
+        SharedDiagnosticLogger.Info($"[EnemyTargetDiag] {agent.name} line of sight to {target.name}: only puppet hurtboxes were in the way, allowed");
     }
 }
 

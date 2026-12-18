@@ -101,6 +101,17 @@ The host's copy now follows a guest's parry too (it was one-way). Same build as 
 - [ ] Logs: the host's log shows `[CombatStateSync] Flagellant host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry (`riposte` or `Cracky recovered`).
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
 
+### B23. Shield maiden on the parry core (`shieldmaiden`) — `3f85819`
+
+The host's copy now follows a guest's parry too (it was one-way). Same build as B20–B22. This build also changes the core for every ported enemy: a hit ends a mirrored stagger only if that enemy's own hit does (B19–B22 behave as before).
+
+- [ ] Walk, chase, attacks and the front guard still match on both screens (regression).
+- [ ] **Guest parries**: it staggers on **both** screens and does not attack on the host's (new). A riposte damages it (HP labels agree) and it flashes, but it stays staggered until its timer ends (vanilla). It recovers about 0.6 s after the parry on both screens.
+- [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
+- [ ] Death plays once on both screens, either player killing it.
+- [ ] Logs: the host's log shows `[CombatStateSync] ShieldMaiden host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended: Cracky recovered` line per guest parry (never `riposte` for this enemy).
+- Two-person items (later): host hits it while the guest's parry holds it (it stays staggered on both screens); guest parries and leaves the room.
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]`, `[EnemyDamageSync]` and `[CombatStateSync]` lines matter most).

@@ -295,7 +295,7 @@ off (`DisableExecutionOnline`) per enemy until the execution stage, which reuses
    the host's `ApplyParriedHit` repeats for a reported hit. The owner set's multi-guest path needs
    a third player to test.
 2. **Port the dasher.** Written (`fb505d5`): the dasher is an `IEnemyParryPresentation`; its mirror, owner and report code are gone; kept: the local 1 s pause after its own riposte (the `Damage` hook, which no longer reports) and the follower life guard on `Alive`. Awaiting test: B9 regression.
-3. **New two-way parry:** NewFlagellant (written, `a1ff0e4`; awaiting test B21), then Flagellant (old; written, `b928dbe`; awaiting test B22), then ShieldMaiden, then Acolyte
+3. **New two-way parry:** NewFlagellant (written, `a1ff0e4`; awaiting test B21), then Flagellant (old; written, `b928dbe`; awaiting test B22), then ShieldMaiden (written, `3f85819`; awaiting test B23), then Acolyte
    (the tree restart and the life rewrite in `Alive` make it the riskiest). Each replaces that
    handler's one-way parry code.
 4. **Execution window (state 2)** on one executable enemy, with the execution stage.
@@ -369,8 +369,10 @@ authority's movement and attack replays while it lasts. Riposte: `Damage` takes 
 its update → `ParryRecover` (`PARRY` off) → parryReactionToIdle → Idle. Riposte: `Damage` checks
 `GuardHit` first (check whether a front riposte is guarded), else damage and flash; a hit does not
 end the stagger, the timer does. Presentation: `IsParried` = the `PARRY` bool; the mirror sets
-`_parryTime` by reflection and suppresses that timer while mirroring. Replaces the handler's
-follower timer.
+`_parryTime` by reflection and suppresses that timer while mirroring. **Port (`3f85819`):** as
+planned, except that the handler's follower timer is kept (the behaviour is off on followers) and
+now always clears `PARRY` at its end. `ApplyParriedHit` returns false, so a riposte (guest's or
+host's) leaves both the mirror and the guest's own stagger to the timer, as in vanilla.
 
 **Acolyte (last, riskiest).** Parry: `Acolyte.Parry` sets `GotParry`, stops its lerp;
 `AcolyteBehaviour.Parry` plays ParryReaction, shakes the camera, `Animator.speed = 1.75`,
@@ -388,5 +390,6 @@ the copy whose player owns the stagger (`SuppressNativeRecovery`). Host owners a
 they leave the room. A guest's own stagger ends when the authority's hit cue arrives
 (`OnRemoteHit`, presentation only), and `OnOwnedParryEnded(byAuthority)` then takes the
 authority's latest state. `OwnsLocalParry` is exposed for ports whose stagger is not `GotParry`.
-Left for their stages: `ApplyParriedHit` reporting whether a hit ends the stagger (shield maiden
-port); moving `WheelCarrierVisualProbe.DescribeClip` to a neutral helper (execution stage).
+`ApplyParriedHit` now reports whether a hit ends the stagger (`3f85819`, shield maiden port);
+the core ends a mirror or a guest's own stagger on a hit only when it does. Left for its stage:
+moving `WheelCarrierVisualProbe.DescribeClip` to a neutral helper (execution stage).

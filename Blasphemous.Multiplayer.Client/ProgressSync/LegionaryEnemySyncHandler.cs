@@ -1,4 +1,5 @@
 using System.Reflection;
+using Blasphemous.Multiplayer.Client.Network;
 using Framework.FrameworkCore;
 using Framework.Managers;
 using Gameplay.GameControllers.Enemies.Legionary.AI;
@@ -73,6 +74,7 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
 
     // LegionaryBehaviour.Legionary has a protected setter, set by OnStart, which a behaviour the
     // follower never enabled may not run; its methods need it on followers.
+    private static readonly MethodInfo OnAttackGuardedMethod = AccessTools.Method(typeof(LegionaryEnemy), "OnAttackGuarded");
     private static readonly MethodInfo BehaviourLegionarySetter =
         AccessTools.PropertySetter(typeof(LegionaryBehaviour), "Legionary");
 
@@ -290,6 +292,23 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
         _parry.OnRemoteHit();
     }
 
+    // Follower: this client's player guarded the spin. The copy does not move itself (snapshots
+    // do), so the authority plays vanilla's push-back and its snapshots carry it to every screen.
+    internal void OnGuardedLocally()
+    {
+        if (_isAuthority || _legionary == null || IsDead) return;
+        EnemyPropSync.Send(_legionary, PropGuarded, 1, _legionary.transform.position);
+    }
+
+    internal override void ApplyRemotePropEvent(byte op, int index, Vector2 position, string sourcePlayerName)
+    {
+        if (op != PropGuarded || !_isAuthority || _legionary == null || IsDead || OnAttackGuardedMethod == null) return;
+        // Stale reports (the spin already over here) are dropped.
+        if (CurrentPhase() != PhaseSpinAttack) return;
+        OnAttackGuardedMethod.Invoke(_legionary, null);
+        SharedDiagnosticLogger.Info($"[EnemyGuardSync] Legionary pushed back: {sourcePlayerName} guarded its spin");
+    }
+
     internal override void ApplyAuthoritativeDamageReaction(bool dead, byte orientation)
     {
         if (_legionary == null) return;
@@ -445,12 +464,18 @@ internal static class LegionaryFollowerSpinLungePatch
     private static bool Prefix(LegionaryAnimator __instance) => LegionaryEnemySyncHandler.FindFollower(__instance) == null;
 }
 
-/// <summary>Followers: the guarded-spin push-back (a lerp) stays off the follower copy.</summary>
+/// <summary>Followers: the guarded-spin push-back (a lerp) stays off the follower copy; the authority plays it.</summary>
 [HarmonyPatch(typeof(LegionaryEnemy), "OnAttackGuarded")]
 internal static class LegionaryFollowerGuardedPushPatch
 {
     [HarmonyPrefix]
-    private static bool Prefix(LegionaryEnemy __instance) => LegionaryEnemySyncHandler.FindFollower(__instance) == null;
+    private static bool Prefix(LegionaryEnemy __instance)
+    {
+        LegionaryEnemySyncHandler follower = LegionaryEnemySyncHandler.FindFollower(__instance);
+        if (follower == null) return true;
+        follower.OnGuardedLocally();
+        return false;
+    }
 }
 
 /// <summary>Followers: facing comes from snapshots (the attack clips' exit turns to the local Penitent).</summary>

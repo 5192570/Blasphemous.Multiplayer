@@ -81,6 +81,8 @@ public abstract class EnemySyncHandler : MonoBehaviour
     // position, op 1 = some player broke prop #index. Handlers without props ignore them.
     internal const byte PropSpawned = 0;
     internal const byte PropBroken = 1;
+    // Not a prop: a follower's player guarded this enemy's attack. Only the authority acts on it.
+    internal const byte PropGuarded = 2;
     internal virtual void ApplyRemotePropEvent(byte op, int index, Vector2 position, string sourcePlayerName) { }
 
     // Native attack replay on a follower, driven by the authority's EnemyAttack packet.

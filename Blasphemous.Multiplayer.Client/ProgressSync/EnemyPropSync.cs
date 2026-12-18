@@ -7,9 +7,11 @@ using UnityEngine;
 namespace Blasphemous.Multiplayer.Client.ProgressSync;
 
 /// <summary>
-/// Objects an enemy drops (EnemyPropEvent): the coward trapper's traps for now. A prop is named by its
-/// owner's sync identity and an index the scene host assigns in drop order. The host announces each
-/// spawn with its position; any player announces a break, and every other copy breaks the same prop.
+/// Objects an enemy drops (EnemyPropEvent): traps and projectiles. A prop is named by its owner's
+/// sync identity and an index the scene host assigns in drop order. The host announces each spawn
+/// with its position; any player announces a break, and every other copy breaks the same prop.
+/// Op 2 (<see cref="EnemySyncHandler.PropGuarded"/>) is not a prop: a follower's player guarded the
+/// enemy's attack, and the authority plays the enemy's reaction (index unused, sent as 1).
 /// The owner's handler does the game side (<see cref="EnemySyncHandler.ApplyRemotePropEvent"/>).
 /// </summary>
 internal static class EnemyPropSync

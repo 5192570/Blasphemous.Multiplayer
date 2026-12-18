@@ -1427,7 +1427,7 @@ public class Server
                 int index = reader.ReadInt32();
                 float x = reader.ReadSingle(); float y = reader.ReadSingle();
                 if (stream.Position != stream.Length || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(ownerId) ||
-                    generation < 0 || epoch < 0 || op > 1 || index <= 0) return;
+                    generation < 0 || epoch < 0 || op > 2 || index <= 0) return;
             }
 
             PlayerInfo sender = getCurrentPlayer(playerIp);

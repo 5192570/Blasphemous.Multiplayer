@@ -13,7 +13,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
   - `EnemyParrySync`: the parry core. The Legionary is its first user.
 - **B19 Legionary:** passed except three two-person items (host parry with guest hits, host hit during the guest's parry, guest leaving mid-parry); deferred until a second person can play. The parry core is cleared for the next port.
 - **B20 vicious dasher on the parry core** (`fb505d5`): passed except the two-person items.
-- **B21 new flagellant on the parry core** (`a1ff0e4`): partly tested (regression, death, mirror with a lethal riposte). Still to watch: the 2 s pause after a non-lethal riposte, the host parry. Open: the last attack frame sometimes shows flipped on the guest's screen when a player dodges past (host fine). Note: the riposte follows every parry automatically, so a no-riposte recovery is not a test item.
+- **B21 new flagellant on the parry core** (`a1ff0e4`): partly tested (regression, death, mirror with a lethal riposte). Still to watch: the 2 s pause after a non-lethal riposte, the host parry. Open: the last attack frame sometimes shows flipped on the guest's screen when a player dodges past (host fine). Note: the riposte follows a parry automatically; only rarely does a parry end without one (user, seen on the new flagellant). The no-riposte recovery is watched only when it happens.
 - **Awaiting test: B22 old flagellant (`flagellantb`) on the parry core** (`b928dbe`).
 - **Awaiting test: B23 shield maiden on the parry core** (`3f85819`; also `ApplyParriedHit` now returns whether a hit ends the stagger). The same build covers B21–B23. Next port: the acolyte.
 - **Retest later:** the bell carrier's wall crash with walls on both sides (B16).

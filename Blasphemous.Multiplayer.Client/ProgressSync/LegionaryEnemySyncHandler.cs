@@ -110,7 +110,7 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
     {
         _legionary = Enemy as LegionaryEnemy;
         if (_legionary == null) return;
-        _parry = new EnemyParrySync(_legionary, this);
+        _parry ??= new EnemyParrySync(_legionary, this);
         _behaviour = _legionary.Behaviour != null ? _legionary.Behaviour : _legionary.GetComponentInChildren<LegionaryBehaviour>();
         EnsureBehaviourLegionary();
     }
@@ -187,6 +187,8 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
         _isAuthority = authority;
         _appliedKey = UnappliedKey;
         _appliedPhase = PhaseUnknown;
+        // A window opened for a remote parry must not stay open on a new authority.
+        if (_openedByRemoteParry) _legionary.CanTakeDamage = false;
         _openedByRemoteParry = false;
         _lastStateHash = 0;
 
@@ -283,8 +285,9 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
 
     internal override void ApplyRemoteHit(byte orientation)
     {
-        if (_legionary == null || IsDead || _legionary.ColorFlash == null) return;
-        _legionary.ColorFlash.TriggerColorFlash();
+        if (_legionary == null || IsDead) return;
+        if (_legionary.ColorFlash != null) _legionary.ColorFlash.TriggerColorFlash();
+        _parry.OnRemoteHit();
     }
 
     internal override void ApplyAuthoritativeDamageReaction(bool dead, byte orientation)
@@ -376,8 +379,11 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
         _legionary.CanTakeDamage = false;
     }
 
-    // Take the authority's state from its next change on, not the one held during the parry.
-    void IEnemyParryPresentation.OnOwnedParryEnded() => _appliedKey = _latestKey;
+    // Own riposte or recovery: take the authority's state from its next change on, not the one
+    // held during the parry. The authority's hit: replay its latest state now, unless that is
+    // still the parry pose (its next snapshot brings the reaction).
+    void IEnemyParryPresentation.OnOwnedParryEnded(bool byAuthority) =>
+        _appliedKey = byAuthority && (_latestKey & 0x0F) != PhaseParry ? UnappliedKey : _latestKey;
 
     // ---- Lookup --------------------------------------------------------------------------------
 

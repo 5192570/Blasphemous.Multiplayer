@@ -33,7 +33,8 @@ internal interface IEnemyParryPresentation
     void ApplyParriedHit();
 
     /// <summary>Follower: this client's own parry on its copy ended (riposte or recovery).</summary>
-    void OnOwnedParryEnded();
+    // byAuthority: the authority's hit ended it, so the copy takes the authority's latest state.
+    void OnOwnedParryEnded(bool byAuthority);
 }
 
 /// <summary>
@@ -73,9 +74,12 @@ internal sealed class EnemyParrySync
     private string Label => _enemy == null ? "Enemy" : _enemy.GetType().Name;
 
     internal bool IsMirroring => _mirroring;
-    internal bool SuppressNativeRecovery => _isAuthority && _mirroring;
+    // Native recovery runs only on the copy whose player owns the stagger: the host's own parry
+    // or a guest's own parry. A host mirror and a guest replaying someone else's parry skip it.
+    internal bool SuppressNativeRecovery => _isAuthority ? _mirroring : !_ownsLocalParry;
+    internal bool OwnsLocalParry => _ownsLocalParry;
     internal byte CombatState =>
-        _mirroring || _presentation.IsParried ? EnemySyncHandler.CombatStateParried : EnemySyncHandler.CombatStateNormal;
+        !IsDead && (_mirroring || _presentation.IsParried) ? EnemySyncHandler.CombatStateParried : EnemySyncHandler.CombatStateNormal;
 
     internal void SetAuthority(bool authority)
     {
@@ -89,10 +93,15 @@ internal sealed class EnemyParrySync
     /// <summary>Every frame, from the handler's OnSyncUpdate.</summary>
     internal void Tick()
     {
-        if (IsDead) return;
+        if (IsDead)
+        {
+            // Covers deaths that skip ApplyDeath, such as this client's own killing blow.
+            if (_mirroring || _ownsLocalParry) OnDeath();
+            return;
+        }
         if (!_isAuthority)
         {
-            if (_ownsLocalParry && !_presentation.IsParried) EndOwnedParry();
+            if (_ownsLocalParry && !_presentation.IsParried) EndOwnedParry(byAuthority: false);
             return;
         }
         if (!_mirroring) return;
@@ -104,8 +113,9 @@ internal sealed class EnemyParrySync
         }
         if (Time.unscaledTime < _nextOwnerCheck) return;
         _nextOwnerCheck = Time.unscaledTime + OwnerCheckInterval;
-        if (_mirrorOwners.RemoveWhere(owner => !EnemySyncHandler.IsPlayerConnected(owner)) > 0 && _mirrorOwners.Count == 0)
-            EndMirror("the parriers left the session", restore: true);
+        // A parrier who leaves the room never reports the end: their copy is unloaded with the scene.
+        if (_mirrorOwners.RemoveWhere(owner => !EnemySyncHandler.IsPlayerInCurrentScene(owner)) > 0 && _mirrorOwners.Count == 0)
+            EndMirror("the parriers left the room", restore: true);
     }
 
     /// <summary>The enemy's native Parry ran on this copy: this client's player parried it.</summary>
@@ -165,16 +175,27 @@ internal sealed class EnemyParrySync
         _presentation.ApplyParriedHit();
     }
 
+    // Follower: the authority's hit cue arrived while this client's player owns the stagger.
+    // The authority hit the enemy, so the stagger is over there; follow it instead of waiting
+    // for the local recovery. Presentation only: native Alive is never called.
+    internal void OnRemoteHit()
+    {
+        if (_isAuthority || IsDead || !_ownsLocalParry || !_presentation.IsParried) return;
+        _presentation.ApplyParriedHit();
+        EndOwnedParry(byAuthority: true);
+        SharedDiagnosticLogger.Info($"[CombatStateSync] {Label} own parry ended by the authority's hit");
+    }
+
     internal void OnDeath()
     {
         EndMirror("enemy died", restore: false);
         _ownsLocalParry = false;
     }
 
-    private void EndOwnedParry()
+    private void EndOwnedParry(bool byAuthority)
     {
         _ownsLocalParry = false;
-        _presentation.OnOwnedParryEnded();
+        _presentation.OnOwnedParryEnded(byAuthority);
         if (!IsDead) EnemyDeathSyncManager.ReportCombatStateChange(_enemy, EnemySyncHandler.CombatStateNormal, "parry ended");
     }
 

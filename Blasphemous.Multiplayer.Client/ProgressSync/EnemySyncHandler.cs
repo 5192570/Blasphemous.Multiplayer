@@ -13,7 +13,8 @@ public abstract class EnemySyncHandler : MonoBehaviour
 
     internal void Attach(Enemy enemy)
     {
-        if (enemy == null) return;
+        // EnemySyncManager.Attach runs again on late reports; handlers keep their state across it.
+        if (enemy == null || ReferenceEquals(Enemy, enemy)) return;
         Enemy = enemy;
         OnAttach();
     }
@@ -50,6 +51,17 @@ public abstract class EnemySyncHandler : MonoBehaviour
         ParrySync?.ApplyRemote(state, ownerName);
 
     // A host mirror's owner can leave without any report: mirrors poll this (throttled) and end.
+    // True while the named player is connected and in the scene this client is in.
+    internal static bool IsPlayerInCurrentScene(string playerName)
+    {
+        string scene = Framework.Managers.Core.LevelManager.currentLevel?.LevelName;
+        if (string.IsNullOrEmpty(playerName) || string.IsNullOrEmpty(scene) || Main.Multiplayer == null || Main.Multiplayer.OtherPlayerManager == null) return false;
+        foreach (Players.PlayerStatus player in Main.Multiplayer.OtherPlayerManager.AllConnectedPlayers)
+            if (player != null && string.Equals(player.Name, playerName, System.StringComparison.Ordinal))
+                return string.Equals(player.CurrentScene, scene, System.StringComparison.Ordinal);
+        return false;
+    }
+
     internal static bool IsPlayerConnected(string playerName)
     {
         if (string.IsNullOrEmpty(playerName) || Main.Multiplayer == null || Main.Multiplayer.OtherPlayerManager == null) return false;

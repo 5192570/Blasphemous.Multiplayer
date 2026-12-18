@@ -606,6 +606,12 @@ public static class EnemyDeathSyncManager
 
         if (EnemyDiagnostics.EnableCombatStateDiagnostics) SharedDiagnosticLogger.Info($"[CombatStateDiag] Host applying report enemy={enemyType}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, beforeState={currentState}, requestedState={state}, epoch={epoch}, observedRevision={observedRevision}, hostRevision={GetRevision(sceneName, spawnPointId, generation, epoch)}, time={Time.realtimeSinceStartup:0.000}");
         handler.ApplyRemoteCombatState(state, orientation, sourcePlayerName);
+        if (handler.CombatState == currentState)
+        {
+            // Kept: another parrier still holds the mirror, or the host's own parry wins.
+            if (EnemyDiagnostics.EnableCombatStateDiagnostics) SharedDiagnosticLogger.Info($"[CombatStateDiag] Host report kept state enemy={enemyType}, scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, requestedState={state}, hostState={currentState}");
+            return;
+        }
         long revision = AdvanceRevision(sceneName, spawnPointId, generation, epoch, $"{enemyType} combat-state transition");
         SharedDiagnosticLogger.Info($"[CombatStateSync] Host mirrors follower state (presentation only) enemy={enemyType}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, state={state}, epoch={epoch}, revision={revision}");
     }

@@ -4,6 +4,7 @@ using Gameplay.GameControllers.AnimationBehaviours.Enemies.NewFlagellant;
 using Gameplay.GameControllers.Enemies.NewFlagellant.AI;
 using Gameplay.GameControllers.Enemies.NewFlagellant.Animator;
 using Gameplay.GameControllers.Entities;
+using HarmonyLib;
 using UnityEngine;
 using NewFlagellantEnemy = Gameplay.GameControllers.Enemies.NewFlagellant.NewFlagellant;
 
@@ -30,13 +31,18 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// turn toward its local Penitent (<see cref="NewFlagellantFollowerLookPatch"/>), since facing comes
 /// from snapshots.
 ///
-/// Hits play HURT (vanilla flinches even mid-attack) and blink. A player who parries the copy they
-/// see staggers that copy only, as for the shield maiden: on a follower the behaviour is off, so the
-/// handler runs the recovery timer. A parry on the authority's copy is mirrored as SpecialState 6.
+/// Hits play HURT (vanilla flinches even mid-attack) and blink. Parry is two-way through the shared
+/// parry core (<see cref="EnemyParrySync"/>; this class is its <see cref="IEnemyParryPresentation"/>).
+/// Vanilla Parry sets IS_PARRIED (the stagger) and a 2 s timer (maxParryTime) that holds the AI in its
+/// pause state, also after a riposte, which only clears IS_PARRIED. A follower's behaviour is off, so
+/// the handler runs that timer for this client's own parry. The host mirrors a guest's parry: IS_PARRIED
+/// and the timer, whose final recovery step is held while mirroring
+/// (<see cref="NewFlagellantParryCounterPatch"/>). A parry on the authority's copy reaches followers as
+/// SpecialState 6.
 /// Death plays DEATH once (Any State can restart it); the clip's Dispose event deactivates the
 /// flagellant. Executable: online, execution is disabled until the execution chain is synced.
 /// </summary>
-public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
+public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPresentation
 {
     private const byte PresentationNormal = 0;
     private const byte PresentationRun = 1;
@@ -69,11 +75,18 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
     private byte _appliedState = PresentationUnknown;
     private int _attackSerial;
     private float _localParryRemaining;
+    private byte _latestState = PresentationUnknown;
+    private EnemyParrySync _parry;
+
+    // NewFlagellantBehaviour._parryRecoverTime: the vanilla pause after a parry (private).
+    private static readonly AccessTools.FieldRef<NewFlagellantBehaviour, float> ParryRecoverTimeRef =
+        AccessTools.FieldRefAccess<NewFlagellantBehaviour, float>("_parryRecoverTime");
 
     protected override void OnAttach()
     {
         _flagellant = Enemy as NewFlagellantEnemy;
         if (_flagellant == null) return;
+        _parry ??= new EnemyParrySync(_flagellant, this);
         _behaviour = _flagellant.NewFlagellantBehaviour != null
             ? _flagellant.NewFlagellantBehaviour
             : _flagellant.GetComponent<NewFlagellantBehaviour>();
@@ -120,6 +133,8 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
         if (_isAuthority) _attackSerial++;
     }
 
+    internal override EnemyParrySync ParrySync => _parry;
+
     internal override void OnAuthorityContextChanged(string reason)
     {
         _appliedState = PresentationUnknown;
@@ -128,6 +143,7 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
     internal override void SetAuthority(bool authority)
     {
         if (_flagellant == null) return;
+        _parry.SetAuthority(authority);
         _isAuthority = authority;
         _appliedState = PresentationUnknown;
         _localParryRemaining = 0f;
@@ -154,13 +170,16 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
 
     internal override void OnSyncUpdate()
     {
-        // Follower parry recovery (vanilla NewFlagellantBehaviour.CheckParryCounter). Idle otherwise.
+        _parry?.Tick();
+        // Follower: this client's own parry recovers on the handler's timer (vanilla
+        // NewFlagellantBehaviour.CheckParryCounter; the behaviour is off here). Its end is this
+        // player's recovery even while the host mirrors it as SpecialState 6: the core then reports it.
         if (_localParryRemaining <= 0f) return;
         _localParryRemaining -= Time.deltaTime;
         if (_localParryRemaining > 0f) return;
         _localParryRemaining = 0f;
         if (_isAuthority || IsDead || _flagellant.AnimatorInyector == null) return;
-        if (_appliedState != PresentationParried) _flagellant.AnimatorInyector.IsParried(isParried: false);
+        _flagellant.AnimatorInyector.IsParried(isParried: false);
     }
 
     /// <summary>A local player parried this follower copy; vanilla Parry already set IS_PARRIED.</summary>
@@ -183,6 +202,7 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
     internal override void ApplySpecialState(byte state, string authorityName)
     {
         if (_isAuthority || IsDead || state > PresentationFalling) return;
+        _latestState = state;
         NewFlagellantAnimatorInyector animator = _flagellant.AnimatorInyector;
         if (animator == null) return;
 
@@ -273,6 +293,7 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
     internal override void ApplyRemoteHit(byte orientation)
     {
         if (_flagellant == null || IsDead) return;
+        _parry.OnRemoteHit();
         // Vanilla Behaviour.Damage: hurt unless attacking (flinchDuringAttacks is on in both prefabs).
         if (_behaviour == null || !_flagellant.IsAttacking || _behaviour.flinchDuringAttacks)
         {
@@ -292,7 +313,9 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
             return;
         }
 
-        // Vanilla NewFlagellant.Damage after the life change (execution is disabled online).
+        // Vanilla NewFlagellant.Damage after the life change (execution is disabled online). A riposte
+        // on a mirrored stagger ends the mirror; the vanilla timer then finishes the pause.
+        _parry.OnAuthoritativeHit();
         if (_behaviour != null)
         {
             if (_behaviour.GotParry)
@@ -316,6 +339,7 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
         if (_flagellant == null || _deathPlayed) return;
         _deathPlayed = true;
         _localParryRemaining = 0f;
+        _parry.OnDeath();
         if (_behaviour != null) _behaviour.StopMovement();
         _flagellant.IsAttacking = false;
 
@@ -329,6 +353,62 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler
         Animator unityAnimator = _flagellant.Animator;
         if (unityAnimator != null && unityAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash == DeathStateHash) return;
         animator.Death();
+    }
+
+    // ---- Parry presentation (EnemyParrySync) ---------------------------------------------------
+
+    // The stagger is IS_PARRIED: vanilla Parry does not set GotParry (only Execution does).
+    bool IEnemyParryPresentation.IsParried
+    {
+        get
+        {
+            Animator animator = _flagellant == null ? null : _flagellant.Animator;
+            return animator != null && animator.GetBool(ParriedHash);
+        }
+    }
+
+    // What vanilla NewFlagellantBehaviour.Parry does, without calling it (no camera shake: that is the
+    // parrying player's): stop attacking, stagger, start the pause timer.
+    void IEnemyParryPresentation.BeginParryMirror()
+    {
+        if (_behaviour == null || _flagellant.AnimatorInyector == null) return;
+        _flagellant.IsAttacking = false;
+        ParryRecoverTimeRef(_behaviour) = Mathf.Max(_behaviour.maxParryTime, 0.01f);
+        EnterMirroredParry();
+    }
+
+    // The owner recovered: vanilla CheckParryCounter's recovery (IS_PARRIED off, Idle state), run by
+    // the behaviour on its next update from a just-expired timer.
+    void IEnemyParryPresentation.EndParryMirror(bool restore)
+    {
+        if (!restore || _behaviour == null || IsDead) return;
+        if (_flagellant.AnimatorInyector != null) _flagellant.AnimatorInyector.IsParried(isParried: false);
+        ParryRecoverTimeRef(_behaviour) = -0.001f;
+    }
+
+    // What NewFlagellant.Damage does to a parried flagellant: the stagger ends; the pause timer runs on.
+    void IEnemyParryPresentation.ApplyParriedHit()
+    {
+        if (_flagellant.AnimatorInyector != null) _flagellant.AnimatorInyector.IsParried(isParried: false);
+    }
+
+    // Own riposte or own timer: nothing more (the timer keeps the vanilla pause). The authority's hit:
+    // drop the own timer and take the authority's current state now.
+    void IEnemyParryPresentation.OnOwnedParryEnded(bool byAuthority)
+    {
+        if (!byAuthority) return;
+        _localParryRemaining = 0f;
+        _appliedState = PresentationUnknown;
+        if (_latestState != PresentationUnknown && _latestState != PresentationParried) ApplySpecialState(_latestState, null);
+    }
+
+    // Host mirroring a guest's parry: vanilla's timer counts down but must not finish the recovery.
+    internal bool HoldParryRecovery => _isAuthority && _parry != null && _parry.SuppressNativeRecovery;
+
+    internal static NewFlagellantEnemySyncHandler FindHandler(Component component)
+    {
+        if (component == null || !EnemySyncManager.IsConnected) return null;
+        return component.GetComponent<NewFlagellantEnemySyncHandler>();
     }
 
     internal static NewFlagellantEnemySyncHandler FindFollowerHandler(Component component)
@@ -391,6 +471,26 @@ internal static class NewFlagellantFollowerLookPatch
     [HarmonyLib.HarmonyPrefix]
     private static bool Prefix(NewFlagellantBehaviour __instance) =>
         NewFlagellantEnemySyncHandler.FindFollowerHandler(__instance) == null;
+}
+
+/// <summary>
+/// Host mirroring a guest's parry: vanilla CheckParryCounter counts the pause down as usual but must
+/// not run its recovery (IS_PARRIED off, Idle state) while mirroring: only the owner ends the stagger.
+/// The step that would cross zero is skipped, so the timer waits just above it.
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(NewFlagellantBehaviour), "CheckParryCounter")]
+internal static class NewFlagellantParryCounterPatch
+{
+    private static readonly HarmonyLib.AccessTools.FieldRef<NewFlagellantBehaviour, float> ParryRecoverTimeRef =
+        HarmonyLib.AccessTools.FieldRefAccess<NewFlagellantBehaviour, float>("_parryRecoverTime");
+
+    [HarmonyLib.HarmonyPrefix]
+    private static bool Prefix(NewFlagellantBehaviour __instance)
+    {
+        NewFlagellantEnemySyncHandler handler = NewFlagellantEnemySyncHandler.FindHandler(__instance);
+        if (handler == null || !handler.HoldParryRecovery) return true;
+        return ParryRecoverTimeRef(__instance) - Time.deltaTime > 0f;
+    }
 }
 
 /// <summary>A follower copy parried by its local player recovers on the handler's timer.</summary>

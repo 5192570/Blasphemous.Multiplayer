@@ -8,6 +8,7 @@ using HarmonyLib;
 using UnityEngine;
 using LegionaryEnemy = Gameplay.GameControllers.Enemies.Legionary.Legionary;
 using ViciousDasherEnemy = Gameplay.GameControllers.Enemies.ViciousDasher.ViciousDasher;
+using NewFlagellantEnemy = Gameplay.GameControllers.Enemies.NewFlagellant.NewFlagellant;
 
 namespace Blasphemous.Multiplayer.Client.ProgressSync;
 
@@ -226,6 +227,7 @@ internal static class EnemyParryReportPatch
     {
         yield return AccessTools.Method(typeof(LegionaryEnemy), nameof(LegionaryEnemy.Parry));
         yield return AccessTools.Method(typeof(ViciousDasherEnemy), nameof(ViciousDasherEnemy.Parry));
+        yield return AccessTools.Method(typeof(NewFlagellantEnemy), nameof(NewFlagellantEnemy.Parry));
     }
 
     [HarmonyPostfix]

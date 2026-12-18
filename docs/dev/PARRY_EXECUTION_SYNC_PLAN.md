@@ -377,3 +377,12 @@ flagellant, ParryReaction does exit through this `Alive`. Riposte: `Damage` (out
 state) takes the damage, flashes, plays Damage; then `GotParry` off and `StartBehaviour`.
 Presentation: `IsParried` = `GotParry`; the mirror stops and restarts the tree itself and sets the
 animator speed; followers keep `BlockFollowerBehaviourStart`.
+
+**Core fixes from review (`4e84c47`).** `EnemySyncHandler.Attach` no longer re-runs `OnAttach` for
+the same enemy (each guest report re-attached and reset the core). Native recovery runs only on
+the copy whose player owns the stagger (`SuppressNativeRecovery`). Host owners are dropped when
+they leave the room. A guest's own stagger ends when the authority's hit cue arrives
+(`OnRemoteHit`, presentation only), and `OnOwnedParryEnded(byAuthority)` then takes the
+authority's latest state. `OwnsLocalParry` is exposed for ports whose stagger is not `GotParry`.
+Left for their stages: `ApplyParriedHit` reporting whether a hit ends the stagger (shield maiden
+port); moving `WheelCarrierVisualProbe.DescribeClip` to a neutral helper (execution stage).

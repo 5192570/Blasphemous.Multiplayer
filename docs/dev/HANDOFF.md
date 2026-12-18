@@ -11,7 +11,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
   - `EnemyShotTracker`: shared projectile destruction (rollers).
   - `PenitentFootprint`: guests are noticed by enemy sensors at the same range as the host (validated).
   - `EnemyParrySync`: the parry core. The Legionary is its first user.
-- **Awaiting test:** **B19 Legionary** on the parry core (`16a5534`, `4c4b706`, `8fcff86`). No new parry-core code until it passes.
+- **Awaiting test:** **B19 Legionary** on the parry core (`16a5534`, `4c4b706`, `8fcff86`, `4e84c47`; guard push-back `2508098`). No new parry-core code until it passes.
 - **Retest later:** the bell carrier's wall crash with walls on both sides (B16).
 
 ## Parry and execution decisions (user)

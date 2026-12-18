@@ -13,7 +13,8 @@ Keep this file short: replace it each session rather than appending. Detail belo
   - `EnemyParrySync`: the parry core. The Legionary is its first user.
 - **B19 Legionary:** passed except three two-person items (host parry with guest hits, host hit during the guest's parry, guest leaving mid-parry); deferred until a second person can play. The parry core is cleared for the next port.
 - **Awaiting test: B20 vicious dasher on the parry core** (`fb505d5`, step 2).
-- **Awaiting test: B21 new flagellant on the parry core** (`a1ff0e4`). Next port: the old flagellant (first find what holds its AI during the stagger).
+- **Awaiting test: B21 new flagellant on the parry core** (`a1ff0e4`).
+- **Awaiting test: B22 old flagellant (`flagellantb`) on the parry core** (`b928dbe`). One client build covers B20–B22. Next port: the shield maiden.
 - **Retest later:** the bell carrier's wall crash with walls on both sides (B16).
 
 ## Parry and execution decisions (user)
@@ -29,9 +30,8 @@ Detail in [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md), sections
 
 ## Next steps, in order
 
-1. B19 results. Fix anything they show.
-2. Port the vicious dasher onto the core (step 2). Regression test: B9.
-3. Port, in order: new flagellant, old flagellant, shield maiden, acolyte. The new flagellant and the shield maiden recover on behaviour timers, so each needs a small suppression patch.
+1. B20–B22 results (one build). Fix anything they show.
+2. Port, in order: shield maiden, acolyte. The shield maiden recovers on a behaviour timer, so it needs a small suppression patch.
 4. The execution stage (owner-only window), then the WheelCarrier onto the core last.
 5. [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md) D0, the co-op rules R0–R3 in [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md), and S1/S2 in [SKILL_HIT_SYNC_PLAN.md](SKILL_HIT_SYNC_PLAN.md).
 

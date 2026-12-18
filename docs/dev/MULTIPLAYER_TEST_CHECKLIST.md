@@ -90,6 +90,17 @@ The parry was one-way (the parrier's screen only); now the host's copy follows a
 - [ ] Logs: the host's log shows `[CombatStateSync] NewFlagellant host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry (`riposte` or `Cracky recovered`).
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
 
+### B22. Flagellant B on the parry core (`flagellantb`) — `b928dbe`
+
+The host's copy now follows a guest's parry too (it was one-way). Same build as B20 and B21.
+
+- [ ] Wander, chase, attacks, falls and hurt still match on both screens (regression).
+- [ ] **Guest parries**: it staggers on **both** screens and stops moving and attacking on the host's (new). The guest's own stagger is no longer cut short by the host's copy moving. The riposte damages it (HP labels agree) and it plays hurt on both screens, then resumes. Without a riposte it recovers after about 1 s on both screens; its HP does not jump to half on either screen.
+- [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
+- [ ] Death plays once on both screens, either player killing it.
+- [ ] Logs: the host's log shows `[CombatStateSync] Flagellant host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry (`riposte` or `Cracky recovered`).
+- Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
+
 ## What to send back
 
 For each ❌: which step, who was nearest, and both players' BepInEx logs (the `[EnemySyncDiag]`, `[EnemyAttackSync]`, `[EnemyDamageSync]` and `[CombatStateSync]` lines matter most).

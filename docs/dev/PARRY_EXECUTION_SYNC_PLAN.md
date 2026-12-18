@@ -295,7 +295,7 @@ off (`DisableExecutionOnline`) per enemy until the execution stage, which reuses
    the host's `ApplyParriedHit` repeats for a reported hit. The owner set's multi-guest path needs
    a third player to test.
 2. **Port the dasher.** Written (`fb505d5`): the dasher is an `IEnemyParryPresentation`; its mirror, owner and report code are gone; kept: the local 1 s pause after its own riposte (the `Damage` hook, which no longer reports) and the follower life guard on `Alive`. Awaiting test: B9 regression.
-3. **New two-way parry:** NewFlagellant (written, `a1ff0e4`; awaiting test B21), then Flagellant (old), then ShieldMaiden, then Acolyte
+3. **New two-way parry:** NewFlagellant (written, `a1ff0e4`; awaiting test B21), then Flagellant (old; written, `b928dbe`; awaiting test B22), then ShieldMaiden, then Acolyte
    (the tree restart and the life rewrite in `Alive` make it the riskiest). Each replaces that
    handler's one-way parry code.
 4. **Execution window (state 2)** on one executable enemy, with the execution stage.
@@ -355,8 +355,12 @@ handler's follower timer (`_localParryRemaining`).
 **Old flagellant.** Parry: `GotParry` on, ParryReaction clip. Recovery: `ParryBehaviour` on
 ParryReaction, **1 s** → `Alive` (layer, sprite, Idle, life to half base, `StartBehaviour`).
 **Correction:** the handler's comment says ParryReaction has no exit; it does, through this
-`Alive`. AI: its NodeCanvas tree has no parry condition in the export: check offline what holds
-it during the stagger before porting. Riposte: `Damage` takes the damage, `DamageImpact` when
+`Alive`. AI: nothing holds it in vanilla (the tree keeps running during the 1 s pose; the
+controller's ParryReaction has no transitions, only Any State HURT/OVERTHROW). `Alive` leaves
+`GotParry` on (only `Damage` clears it). **Port (`b928dbe`):** the mirror stops the tree and
+restarts it when it ends; an `Alive` postfix clears `GotParry` online (so the core sees the
+recovery) and keeps the authority's health on followers; a guest's own stagger ignores the
+authority's movement and attack replays while it lasts. Riposte: `Damage` takes the damage, `DamageImpact` when
 `canBeStunLocked`, clears `GotParry`. Presentation: `IsParried` = `GotParry`.
 
 **Shield maiden.** Parry: `OnParry` resets the attack lapse, `PARRY` bool on, private

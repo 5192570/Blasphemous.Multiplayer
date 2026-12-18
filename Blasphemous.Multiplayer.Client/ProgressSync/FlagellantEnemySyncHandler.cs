@@ -436,7 +436,7 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPr
     }
 
     // Which players the sensor contains by the bridge's position test (local tested the same way).
-    private static string DescribeSensor(Collider2D sensor)
+    internal static string DescribeSensor(Collider2D sensor)
     {
         if (sensor == null) return "none";
         var names = new List<string>();

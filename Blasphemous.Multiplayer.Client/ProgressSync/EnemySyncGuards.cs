@@ -211,6 +211,19 @@ internal static class RemoteTriggerSensorBridge
         NextSwitchLog.Remove(owner);
     }
 
+    /// <summary>Another player inside this enemy's sensors that it cannot reach, or null.</summary>
+    internal static GameObject UnreachableSensedPlayer(EnemySync owner, GameObject except, Collider2D checkedSensor, bool vanillaSawLocal)
+    {
+        GameObject local = Core.Logic.Penitent == null ? null : Core.Logic.Penitent.gameObject;
+        if (local != null && local != except && IsInAnySensor(owner, local, checkedSensor, vanillaSawLocal) && !owner.CanReach(local)) return local;
+        foreach (OtherPlayerScript player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
+        {
+            if (player == null || player.gameObject == except || !player.gameObject.activeInHierarchy) continue;
+            if (IsInAnySensor(owner, player.gameObject, checkedSensor, vanillaSawLocal) && !owner.CanReach(player.gameObject)) return player.gameObject;
+        }
+        return null;
+    }
+
     /// <summary>The player (local or puppet) is inside any sensor registered for this enemy.</summary>
     internal static bool IsInAnySensor(EnemySync owner, GameObject player, Collider2D checkedSensor, bool vanillaSawLocal)
     {
@@ -341,6 +354,13 @@ internal static class CheckTrigger2DRemotePlayerPatch
         {
             // One target for every sensor while the committed player is sensed by any of them.
             chosen = committed;
+            // Reach rule: it faces an unreachable player with the reachable committed one behind it
+            // (in its hearing sensor, out of its forward sight). Turn to the committed one (user test).
+            if (owner.UsesReachRule && owner.FacesAwayFrom(committed) && owner.CanReach(committed))
+            {
+                GameObject blocked = RemoteTriggerSensorBridge.UnreachableSensedPlayer(owner, committed, sensor, __result);
+                if (blocked != null) owner.TurnToward(committed, blocked);
+            }
         }
         else if (committedIsPlayer && owner.KeepsReachableOver(
             sensed = __result && Core.Logic.Penitent != null ? Core.Logic.Penitent.gameObject : RemoteTriggerSensorBridge.FirstPuppetInSensor(sensor), committed))

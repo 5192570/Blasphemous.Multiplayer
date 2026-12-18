@@ -327,6 +327,34 @@ public sealed class AcolyteEnemySyncHandler : EnemySyncHandler, IEnemyParryPrese
 
     internal bool IsAuthorityCopy => _isAuthority;
 
+    // dbg enemies: target, facing, sight and sensors, to see why it stands still.
+    internal override string DescribeAiForDebug()
+    {
+        if (_acolyte == null) return "no acolyte";
+        var text = new System.Text.StringBuilder();
+        NodeCanvas.BehaviourTrees.BehaviourTreeOwner owner = _acolyte.GetComponent<NodeCanvas.BehaviourTrees.BehaviourTreeOwner>();
+        text.Append("tree=").Append(owner == null ? "none" : owner.isRunning ? (owner.isPaused ? "paused" : "running") : "stopped");
+        GameObject target = _acolyte.Target;
+        text.Append(", target=").Append(target == null ? "null" : target.name);
+        GameObject behaviourTarget = _behaviour == null ? null : _behaviour.Target;
+        text.Append(", treeTarget=").Append(behaviourTarget == null ? "null" : behaviourTarget.name);
+        text.Append(", facing=").Append(_acolyte.Status.Orientation);
+        text.Append(", attacking=").Append(_acolyte.IsAttacking);
+        if (_behaviour != null)
+        {
+            text.Append(", onSight=").Append(_behaviour.IsTargetOnSight).Append(" onRange=").Append(_behaviour.IsTargetOnRange)
+                .Append(" floorAhead=").Append(_behaviour.SensorHitsFloor).Append(" gotParry=").Append(_behaviour.GotParry);
+        }
+        if (_acolyte.Animator != null)
+        {
+            AnimatorStateInfo info = _acolyte.Animator.GetCurrentAnimatorStateInfo(0);
+            text.Append(", stateHash=").Append(info.shortNameHash).Append('@').Append(info.normalizedTime.ToString("0.00"));
+        }
+        text.Append(", sensors: vision=").Append(FlagellantEnemySyncHandler.DescribeSensor(_visualSensor))
+            .Append(" hearing=").Append(FlagellantEnemySyncHandler.DescribeSensor(_hearingSensor));
+        return text.ToString();
+    }
+
     internal static AcolyteEnemySyncHandler FindHandler(Component component)
     {
         if (component == null || !EnemySyncManager.IsConnected) return null;

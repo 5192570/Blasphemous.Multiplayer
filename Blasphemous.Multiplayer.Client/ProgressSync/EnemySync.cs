@@ -322,6 +322,14 @@ public sealed class EnemySync : MonoBehaviour
 
     internal bool UsesReachRule => _handler.PrefersReachableTargets;
 
+    /// <summary>The enemy's back is to the player (it faces the other way).</summary>
+    internal bool FacesAwayFrom(GameObject player)
+    {
+        if (player == null) return false;
+        bool playerRight = player.transform.position.x >= _enemy.transform.position.x;
+        return playerRight != (_enemy.Status.Orientation == EntityOrientation.Right);
+    }
+
     /// <summary>
     /// Sensor bridge: the sensors picked <paramref name="sensed"/>, but the enemy cannot reach them
     /// while it can reach the committed player nearby. Keep the committed one.

@@ -140,7 +140,7 @@ The host's copy now follows a guest's parry (it was one-way), and a host parry n
 - [ ] `acolyteb`: one guest parry (same code, its own animator).
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
 
-### B25. Co-op reach rule (`flagellantb`, `acolyte`, `newflagellant`) — `e12efd3`, `10226cf`, `86dcc76`
+### B25. Co-op reach rule (`flagellantb`, `acolyte`, `newflagellant`) — `e12efd3`, `10226cf`, `86dcc76`, `2375b16`
 
 First test (`e12efd3`, user): still stalled, `dbg enemies` showed `reach=False` for both players, the host on its own step included. Cause: the acolyte's pivot sits about 1.7 above its feet, so the floor samples started too high. `10226cf` measures from the floor under the enemy.
 
@@ -149,6 +149,7 @@ Second test (user): reach was right (host on its step `reach=True`, guest below 
 New co-op rule (not vanilla): a ground enemy that sees a player it cannot walk to (across a ledge, a gap, or more than 4 units above or below) goes for a player it can reach within 10 units instead of idling at the edge. With nobody reachable, it keeps the nearest (vanilla). Setup: the enemy on a step, one player below the ledge in front of it, the other on its own step (behind it is the best test).
 
 - [ ] Acolyte (the B24 stall): it turns away from the player below and chases the one on its step, on both screens.
+- [ ] It turns **before** its next attack: no wind-up toward the ledge (the player below) followed by a flip (user report; `2375b16` drops the target commitment to an unreachable player at once). An attack already started finishes first.
 - [ ] Old flagellant and new flagellant: same setup, same result.
 - [ ] The player below climbs up to its step: it can now go for either (nearest wins again).
 - [ ] Both players below the ledge: it idles at the edge as in vanilla (nobody reachable).

@@ -121,19 +121,41 @@ internal static class RemotePlayerLineOfSight
 internal static class CheckLOS2DRemotePlayerPatch
 {
     private static readonly Dictionary<int, float> NextLog = new();
+    private static bool _failed;
+
+    // Loaded on first use inside the guarded Apply, so a lookup failure is caught too.
+    private static class Refs
+    {
+        // agentCollider is private in the game's assembly (the reference libraries show it public):
+        // reading it directly threw FieldAccessException inside the tree and stopped the AI.
+        internal static readonly AccessTools.FieldRef<CheckLOS2D, Collider2D> AgentColliderRef = AccessTools.FieldRefAccess<CheckLOS2D, Collider2D>("agentCollider");
+        internal static readonly AccessTools.FieldRef<CheckLOS2D, NodeCanvas.Framework.BBParameter<GameObject>> TargetRef = AccessTools.FieldRefAccess<CheckLOS2D, NodeCanvas.Framework.BBParameter<GameObject>>("LOSTarget");
+        internal static readonly AccessTools.FieldRef<CheckLOS2D, NodeCanvas.Framework.BBParameter<LayerMask>> MaskRef = AccessTools.FieldRefAccess<CheckLOS2D, NodeCanvas.Framework.BBParameter<LayerMask>>("layerMask");
+    }
 
     [HarmonyPostfix]
     private static void Postfix(CheckLOS2D __instance, ref bool __result)
     {
-        if (__result || __instance == null || !EnemySyncManager.IsConnected) return;
+        if (__result || _failed || __instance == null || !EnemySyncManager.IsConnected) return;
+        // Never let this patch break the tree: on any error, disable it and leave vanilla's answer.
+        try { Apply(__instance, ref __result); }
+        catch (System.Exception e)
+        {
+            _failed = true;
+            SharedDiagnosticLogger.Info($"[EnemyTargetDiag] CheckLOS2D puppet patch disabled after error: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    private static void Apply(CheckLOS2D __instance, ref bool __result)
+    {
         Transform agent = __instance.agent;
         if (agent == null) return;
         GameObject target;
-        try { target = __instance.LOSTarget.value; }
+        try { target = Refs.TargetRef(__instance).value; }
         catch (System.NullReferenceException) { return; }
         if (target == null || target.GetComponent<OtherPlayerScript>() == null) return;
 
-        if (!RemotePlayerLineOfSight.IsClear(agent.position, target.transform.position, __instance.layerMask.value, target.transform, __instance.agentCollider)) return;
+        if (!RemotePlayerLineOfSight.IsClear(agent.position, target.transform.position, Refs.MaskRef(__instance).value.value, target.transform, Refs.AgentColliderRef(__instance))) return;
         __result = true;
 
         int id = agent.GetInstanceID();

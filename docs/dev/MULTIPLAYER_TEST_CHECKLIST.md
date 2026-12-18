@@ -132,10 +132,12 @@ Also in this build: the game's `[TRACE][INPUT] The input blocker PLAYER_LOGIC ..
 
 The host's copy now follows a guest's parry (it was one-way), and a host parry now shows on the guest's screen. Vanilla: the acolyte staggers about 1 s (sped-up ParryReaction), then recovers to idle; a riposte ends the stagger.
 
-- [ ] Wander, chase, attacks, hurt and death still match on both screens (regression).
-- [ ] **Guest parries**: it staggers on **both** screens and stops moving and attacking on the host's. The riposte damages it (HP labels agree). Without a riposte it recovers after about 1 s on both screens, and its HP does not jump to half.
-- [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
+- [x] **Passed (user, `acolyte`).** Wander, chase, attacks, hurt and death still match on both screens (regression).
+- [x] **Passed (user, `acolyte`).** **Guest parries**: it staggers on **both** screens and stops moving and attacking on the host's. The riposte damages it (HP labels agree). Without a riposte it recovers after about 1 s on both screens, and its HP does not jump to half.
+- [x] **Passed (user, `acolyte`).** **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
 - [ ] Logs: the host's log shows `[CombatStateSync] Acolyte host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry.
+- Not a bug (user report, host screen): acolyte on an upper step at the ledge, guest on the lower step in front of it, host behind it on the same step: it faces the guest and idles. Its tree chases only when `IsGrounded` (floor ahead) holds, else Idle, so a target below a ledge is unreachable (vanilla, as alone); the host behind it is outside its vision and hearing sensors, so it does not notice them (vanilla too). Moving closer puts the host in a sensor and it chases. Not fixing.
+- [ ] `acolyteb`: one guest parry (same code, its own animator).
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
 
 ### Mud crawler pool (`c2334d6`)

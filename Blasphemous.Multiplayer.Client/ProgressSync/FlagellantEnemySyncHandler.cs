@@ -391,6 +391,63 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPr
 
     internal bool IsAuthorityCopy => _isAuthority;
 
+    // dbg enemies: what the tree and the animator are doing, to find why it stands still.
+    internal override string DescribeAiForDebug()
+    {
+        if (_flagellant == null) return "no flagellant";
+        var text = new System.Text.StringBuilder();
+        NodeCanvas.BehaviourTrees.BehaviourTreeOwner owner = _flagellant.GetComponent<NodeCanvas.BehaviourTrees.BehaviourTreeOwner>();
+        text.Append("tree=").Append(owner == null ? "none" : owner.isRunning ? (owner.isPaused ? "paused" : "running") : "stopped");
+        text.Append(", saved=");
+        try
+        {
+            NodeCanvas.Framework.Variable saved = owner == null || owner.blackboard == null ? null : owner.blackboard.GetVariable("penitentTransform");
+            object value = saved == null ? null : saved.value;
+            text.Append(value is Component c && c != null ? c.gameObject.name : value == null ? "null" : "destroyed");
+        }
+        catch (System.Exception e) { text.Append("error:").Append(e.GetType().Name); }
+        GameObject target = _flagellant.Target;
+        text.Append(", target=").Append(target == null ? "null" : target.name);
+        text.Append(", distToTarget=").Append(_flagellant.DistanceToTarget.ToString("0.00"));
+        text.Append(", facing=").Append(_flagellant.Status.Orientation);
+        text.Append(", attacking=").Append(_flagellant.IsAttacking);
+        text.Append(", gotParry=").Append(_behaviour != null && _behaviour.GotParry);
+        try { text.Append(", canSee=").Append(_behaviour != null && target != null && _behaviour.CanSeeTarget); }
+        catch (System.Exception e) { text.Append(", canSee=error:").Append(e.GetType().Name); }
+        if (_animator != null)
+        {
+            AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(0);
+            text.Append(", state=").Append(DescribeState(info.shortNameHash)).Append('@').Append(info.normalizedTime.ToString("0.00"));
+            text.Append(", WALK=").Append(_animator.GetBool(WalkHash)).Append(" CHASING=").Append(_animator.GetBool(ChasingHash))
+                .Append(" ATTACK=").Append(_animator.GetBool(AttackHash)).Append(" GROUNDED=").Append(_animator.GetBool(GroundedHash));
+        }
+        if (_flagellant.Inputs != null) text.Append(", input=").Append(_flagellant.Inputs.HorizontalInput.ToString("0.00"));
+        text.Append(", sensors: vision=").Append(DescribeSensor(_visualSensor)).Append(" hearing=").Append(DescribeSensor(_hearingSensor));
+        return text.ToString();
+    }
+
+    private static readonly string[] StateNames = { "Idle", "Walk", "Attack", "Hurt", "Overthrow", "Get", "Death", "ParryReaction", "Start", "Falling", "Landing" };
+
+    private static string DescribeState(int hash)
+    {
+        foreach (string name in StateNames)
+            if (Animator.StringToHash(name) == hash) return name;
+        return "other(" + hash + ")";
+    }
+
+    // Which players the sensor contains by the bridge's position test (local tested the same way).
+    private static string DescribeSensor(Collider2D sensor)
+    {
+        if (sensor == null) return "none";
+        var names = new List<string>();
+        if (Core.Logic.Penitent != null && EnemyRemotePerception.IsPuppetInSensor(Core.Logic.Penitent.gameObject, sensor)) names.Add("local");
+        if (Main.Multiplayer != null && Main.Multiplayer.OtherPlayerManager != null)
+            foreach (var player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
+                if (player != null && player.gameObject.activeInHierarchy && EnemyRemotePerception.IsPuppetInSensor(player.gameObject, sensor))
+                    names.Add(player.gameObject.name);
+        return names.Count == 0 ? "[]" : "[" + string.Join(",", names.ToArray()) + "]";
+    }
+
     internal static FlagellantEnemySyncHandler FindHandler(Component component)
     {
         if (component == null || !EnemySyncManager.IsConnected) return null;

@@ -11,6 +11,9 @@ public abstract class EnemySyncHandler : MonoBehaviour
     // Individual handlers can tune how long their enemy commits to a selected player.
     internal virtual float TargetCommitmentDuration => 1.25f;
 
+    /// <summary>On demand (dbg enemies): this enemy's AI state, for handlers that have one worth dumping.</summary>
+    internal virtual string DescribeAiForDebug() => string.Empty;
+
     internal void Attach(Enemy enemy)
     {
         // EnemySyncManager.Attach runs again on late reports; handlers keep their state across it.

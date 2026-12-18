@@ -57,6 +57,7 @@ public sealed class DebugCheatCommand : ModCommand
             { "immortal", Immortal },
             { "attack", Attack },
             { "execution", Execution },
+            { "enemies", Enemies },
         };
     }
 
@@ -67,7 +68,48 @@ public sealed class DebugCheatCommand : ModCommand
         Write("dbg attack <1-5>: Multiply your damage to enemies, in 0.5 steps (1 = normal)");
         Write("dbg execution <heavy|any|off>: heavy = every killing heavy hit on an executable enemy opens its execution; any = every hit on one opens it at once");
         Write("dbg status: Show current cheat state");
+        Write("dbg enemies: Log the synced enemies near you (authority, target, distances, AI state where known)");
         Write("Cheats are memory-only and reset when the game restarts.");
+    }
+
+    private void Enemies(string[] parameters)
+    {
+        if (!ValidateParameterList(parameters, 0)) return;
+        if (Framework.Managers.Core.Logic.Penitent == null)
+        {
+            Write("No Penitent.");
+            return;
+        }
+        Vector3 here = Framework.Managers.Core.Logic.Penitent.transform.position;
+        int count = 0;
+        foreach (ProgressSync.EnemySync sync in UnityEngine.Object.FindObjectsOfType<ProgressSync.EnemySync>())
+        {
+            if (sync == null || sync.Enemy == null || Vector2.Distance(sync.Enemy.transform.position, here) > 25f) continue;
+            count++;
+            var handler = sync.GetComponent<ProgressSync.EnemySyncHandler>();
+            string line = string.Format(CultureInfo.InvariantCulture, "[EnemyDebugDump] {0} at ({1:0.0},{2:0.0}) authority={3} dead={4} {5}",
+                sync.Enemy.GetType().Name, sync.Enemy.transform.position.x, sync.Enemy.transform.position.y, sync.IsAuthority,
+                sync.Enemy.Status.Dead, handler == null ? string.Empty : handler.DescribeAiForDebug());
+            line += DescribePlayerDistances(sync.Enemy.transform.position);
+            Write(line);
+            Network.SharedDiagnosticLogger.Info(line);
+        }
+        if (count == 0) Write("No synced enemy within 25 units.");
+    }
+
+    private static string DescribePlayerDistances(Vector3 from)
+    {
+        var text = new System.Text.StringBuilder(", players:");
+        Vector3 local = Framework.Managers.Core.Logic.Penitent.transform.position;
+        text.AppendFormat(CultureInfo.InvariantCulture, " local d={0:0.00} dx={1:0.00}", Vector2.Distance(from, local), local.x - from.x);
+        if (Main.Multiplayer != null && Main.Multiplayer.OtherPlayerManager != null)
+            foreach (var player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
+            {
+                if (player == null || !player.gameObject.activeInHierarchy) continue;
+                Vector3 p = player.transform.position;
+                text.AppendFormat(CultureInfo.InvariantCulture, " {0} d={1:0.00} dx={2:0.00}", player.gameObject.name, Vector2.Distance(from, p), p.x - from.x);
+            }
+        return text.ToString();
     }
 
     private void Status(string[] parameters)

@@ -351,7 +351,10 @@ public sealed class EnemySync : MonoBehaviour
         if (_committedTarget != null &&
             _committedTarget.activeInHierarchy &&
             Time.unscaledTime < _targetCommitmentUntil &&
-            IsAvailableTarget(_committedTarget))
+            IsAvailableTarget(_committedTarget) &&
+            // Reach rule: no commitment to a player it cannot walk to. Choose again now, so it turns to a
+            // reachable player before its next attack instead of winding up at the ledge.
+            (!_handler.PrefersReachableTargets || CanReach(_committedTarget)))
         {
             _handler.SetTarget(_committedTarget);
             return;

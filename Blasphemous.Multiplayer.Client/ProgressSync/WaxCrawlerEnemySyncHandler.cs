@@ -117,10 +117,19 @@ public sealed class WaxCrawlerEnemySyncHandler : EnemySyncHandler
         // a player is seen and the crawler is asleep. Throttled: if the tree
         // actively undoes it, these log lines repeating while seen proves it
         // and the graph-extraction route is next.
-        if (seen && !_crawler.Behaviour.Awake && !_crawler.Status.Dead &&
+        //
+        // Vanilla's wake branch listens on the hearing sensor (WaxCrawlerBT: CheckTrigger2D on
+        // HearingSensor saves Target, LookAtTarget, Rise), so it turns toward the player before it
+        // rises. Driving Rise() from the visual sensor alone, without the turn, left a crawler that
+        // faced away from a guest asleep (its visual sensor looks the other way): with the guest
+        // first at a pool, the crawler facing away never rose until the host came near (user, dump:
+        // facing=Right, seen=False, heard=False, target=_Cracky on its left).
+        bool wake = seen || _crawler.Behaviour.PlayerHeard;
+        if (wake && !_crawler.Behaviour.Awake && !_crawler.Status.Dead &&
             Time.unscaledTime >= _nextRiseDriveTime)
         {
             _nextRiseDriveTime = Time.unscaledTime + 0.5f;
+            FaceTarget();
             _crawler.Behaviour.Rise();
             if (EnemyDiagnostics.EnableWaxCrawlerDiagnostics) SharedDiagnosticLogger.Info($"[WaxPerceptionDiag] Rise() driven by handler (localSeen={localSeen}, remoteSeen={remoteSeen}), enemyInstance={_crawler.GetInstanceID()}");
         }
@@ -147,6 +156,17 @@ public sealed class WaxCrawlerEnemySyncHandler : EnemySyncHandler
             }
             SharedDiagnosticLogger.Info($"[WaxStateDiag] awake={_crawler.Behaviour.Awake}, melting={_crawler.Behaviour.Melting}, targetLost={_crawler.Behaviour.TargetLost}, canMove={_crawler.Behaviour.CanMove}, playerSeen={_crawler.Behaviour.PlayerSeen}, animator={animatorState}, norm={normalizedTime:0.00}, next={nextState}, speed={animatorSpeed:0.00}, enemyInstance={_crawler.GetInstanceID()}");
         }
+    }
+
+    // Vanilla EnemyBehaviour.LookAtTarget without its turn timer: face the committed player (the
+    // nearest), with the same one-unit dead zone.
+    private void FaceTarget()
+    {
+        GameObject target = _crawler.Target;
+        if (target == null) return;
+        float dx = target.transform.position.x - _crawler.transform.position.x;
+        if (dx <= -1f && _crawler.Status.Orientation != EntityOrientation.Left) _crawler.SetOrientation(EntityOrientation.Left);
+        else if (dx >= 1f && _crawler.Status.Orientation != EntityOrientation.Right) _crawler.SetOrientation(EntityOrientation.Right);
     }
 
     private static string DescribeAnimatorState(AnimatorStateInfo info)
@@ -308,8 +328,25 @@ public sealed class WaxCrawlerEnemySyncHandler : EnemySyncHandler
                 .Append(" canMove=").Append(behaviour.CanMove).Append(" targetLost=").Append(behaviour.TargetLost)
                 .Append(" seen=").Append(behaviour.PlayerSeen).Append(" heard=").Append(behaviour.PlayerHeard);
             text.Append(", origin=(").Append(behaviour.Origin.x.ToString("0.0")).Append(',').Append(behaviour.Origin.y.ToString("0.0")).Append(')');
+            try { text.Append(", vision=").Append(DescribeSensor(behaviour.GetVisualSensor())); } catch (System.Exception e) { text.Append(", vision=error:").Append(e.GetType().Name); }
+            try { text.Append(", hearing=").Append(DescribeSensor(behaviour.GetHearingSensor())); } catch (System.Exception e) { text.Append(", hearing=error:").Append(e.GetType().Name); }
         }
         return text.ToString();
+    }
+
+    // Sensor box, enabled state and the remote players inside it (by the shared position test).
+    private static string DescribeSensor(Collider2D sensor)
+    {
+        if (sensor == null) return "none";
+        Bounds b = sensor.bounds;
+        var names = new System.Collections.Generic.List<string>();
+        if (Main.Multiplayer != null && Main.Multiplayer.OtherPlayerManager != null)
+            foreach (var player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
+                if (player != null && player.gameObject.activeInHierarchy && EnemyRemotePerception.IsPuppetInSensor(player.gameObject, sensor))
+                    names.Add(player.gameObject.name);
+        return string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}[{1}] x {2:0.0}..{3:0.0} y {4:0.0}..{5:0.0} has=[{6}]",
+            sensor.name, sensor.enabled && sensor.gameObject.activeInHierarchy ? "on" : "off",
+            b.min.x, b.max.x, b.min.y, b.max.y, string.Join(",", names.ToArray()));
     }
 
     internal override void SetTarget(GameObject target)

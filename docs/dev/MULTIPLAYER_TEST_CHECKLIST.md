@@ -138,6 +138,7 @@ The host's copy now follows a guest's parry (it was one-way), and a host parry n
 - [ ] Logs: the host's log shows `[CombatStateSync] Acolyte host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry.
 - Not a bug (user report, host screen): acolyte on an upper step at the ledge, guest on the lower step in front of it, host behind it on the same step: it faces the guest and idles. Its tree chases only when `IsGrounded` (floor ahead) holds, else Idle, so a target below a ledge is unreachable (vanilla, as alone); the host behind it is outside its vision and hearing sensors, so it does not notice them (vanilla too). Moving closer puts the host in a sensor and it chases. Not fixing.
 - [ ] `acolyteb`: one guest parry (same code, its own animator).
+- [ ] **Open (user, `75352ad`):** `acolyteb` stood in the air above the step edge between the players (screenshot). Screen, cause and whether it is vanilla not yet known; needs the host's `dbg enemies` line.
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
 
 ### B25. Co-op reach rule (`flagellantb`, `acolyte`, `newflagellant`) — `e12efd3`, `10226cf`, `86dcc76`, `2375b16`, `75352ad`
@@ -150,7 +151,7 @@ Third test (`2375b16`, user): unchanged, host 2.5 behind it on its step (`reach=
 
 New co-op rule (not vanilla): a ground enemy that sees a player it cannot walk to (across a ledge, a gap, or more than 4 units above or below) goes for a player it can reach within 10 units instead of idling at the edge. With nobody reachable, it keeps the nearest (vanilla). Setup: the enemy on a step, one player below the ledge in front of it, the other on its own step (behind it is the best test).
 
-- [ ] Acolyte (the B24 stall): it turns away from the player below and chases the one on its step, on both screens.
+- [x] **Passed (user, `75352ad`).** Acolyte (the B24 stall): it turns away from the player below and chases the one on its step, on both screens.
 - [ ] It turns **before** its next attack: no wind-up toward the ledge (the player below) followed by a flip (user report; `2375b16` drops the target commitment to an unreachable player at once). An attack already started finishes first.
 - [ ] Old flagellant and new flagellant: same setup, same result.
 - [ ] The player below climbs up to its step: it can now go for either (nearest wins again).

@@ -17,7 +17,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 - **Awaiting test: B22 old flagellant (`flagellantb`) on the parry core** (`b928dbe`).
 - **Awaiting test: B23 shield maiden on the parry core** (`3f85819`; also `ApplyParriedHit` now returns whether a hit ends the stagger). The same build covers B21–B23. Next port: the acolyte.
 - **Mud crawler facing fixed** (`c2334d6`, user): crawlers wake on hearing or sight and turn to the guest first.
-- **Old flagellant two-player stall:** cause found from the `dbg enemies` dump: its chase step tests line of sight on the Enemy layer, where the puppet's PvP hurtbox sits, so a puppet target was never in sight and it idled. Fix `49ceabe` (untested): `CheckLOS2DRemotePlayerPatch` ignores the puppet's own colliders (the VisionCone puppet patch uses the same filter). Any other tree using CheckLOS2D with the Enemy layer benefits too.
+- **Old flagellant two-player stall:** cause found from the `dbg enemies` dump: its chase step tests line of sight on the Enemy layer, where the puppet's PvP hurtbox sits, so a puppet target was never in sight and it idled. Fix `49ceabe` broke the tree on spawn (FieldAccessException reading the private `agentCollider`; the access check covers methods only); `511b74b` reads fields via Harmony refs and disables the patch on any error (untested). `CheckLOS2DRemotePlayerPatch` ignores the puppet's own colliders (the VisionCone puppet patch uses the same filter). Any other tree using CheckLOS2D with the Enemy layer benefits too.
 - **Retest later:** the bell carrier's wall crash with walls on both sides (B16).
 
 ## Parry and execution decisions (user)

@@ -49,7 +49,7 @@ Detail in [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md), sections
 
 Debug-only code added while bug hunting. Remove, or gate behind a debug setting, before a release. Keep the list current when adding one.
 
-- `[EnemyTargetDiag]` log lines in `EnemySyncGuards.cs`: sensor target switches, destroyed saved target reset, line-of-sight allowed. The patches themselves stay; only the logs go.
+- `[EnemyTargetDiag]` log lines in `EnemySyncGuards.cs` (sensor target switches, destroyed saved target reset, line-of-sight allowed) and in `EnemySync.TurnToward` (reach-rule switch). The patches themselves stay; only the logs go.
 - Probes: `EnemyTierProbe`, `EnemyPrefabProbe`, `WheelCarrierVisualProbe`, `PenitentVisibilityProbe`.
 - `[Footprint]` log in `PenitentFootprint` (the footprint logic stays).
 - Keep (user): the debug console tools (`dbg immortal`, `spawn`, `dbg enemies` and the AI descriptions) stay in releases, for players reporting new bugs. Only the noisy logs and probes go.

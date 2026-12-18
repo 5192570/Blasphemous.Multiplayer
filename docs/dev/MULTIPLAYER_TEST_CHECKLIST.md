@@ -140,6 +140,17 @@ The host's copy now follows a guest's parry (it was one-way), and a host parry n
 - [ ] `acolyteb`: one guest parry (same code, its own animator).
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
 
+### B25. Co-op reach rule (`flagellantb`, `acolyte`, `newflagellant`) — `e12efd3`
+
+New co-op rule (not vanilla): a ground enemy that sees a player it cannot walk to (across a ledge, a gap, or more than 4 units above or below) goes for a player it can reach within 10 units instead of idling at the edge. With nobody reachable, it keeps the nearest (vanilla). Setup: the enemy on a step, one player below the ledge in front of it, the other on its own step (behind it is the best test).
+
+- [ ] Acolyte (the B24 stall): it turns away from the player below and chases the one on its step, on both screens.
+- [ ] Old flagellant and new flagellant: same setup, same result.
+- [ ] The player below climbs up to its step: it can now go for either (nearest wins again).
+- [ ] Both players below the ledge: it idles at the edge as in vanilla (nobody reachable).
+- [ ] Regression on flat ground: chase, attacks and both parries as before.
+- If it still stalls: `dbg enemies` on the host and send the enemy's line; each player now shows `reach=True/False`. The host's log shows `[EnemyTargetDiag] ... cannot reach <player>, turns to <player>` when it switches.
+
 ### Mud crawler pool (`c2334d6`)
 
 - [x] Guest reaches a two-crawler pool first, host stays away: in the middle, both crawlers turn toward the guest, rise and crawl to them, on both screens. **Passed (user).**

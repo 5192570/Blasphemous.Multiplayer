@@ -65,6 +65,9 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPr
     // Followers only; looked up from animator state behaviours without a per-frame component search.
     private static readonly Dictionary<Animator, FlagellantEnemySyncHandler> FollowersByAnimator =
         new Dictionary<Animator, FlagellantEnemySyncHandler>();
+    // Every copy, for the authority's per-frame swing check during attacks.
+    private static readonly Dictionary<Animator, FlagellantEnemySyncHandler> HandlersByAnimator =
+        new Dictionary<Animator, FlagellantEnemySyncHandler>();
 
     private FlagellantEnemy _flagellant;
     private FlagellantBehaviour _behaviour;
@@ -82,6 +85,8 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPr
     private float _ownParryEndedAt = -10f;
     private bool _mirrorStoppedTree;
     private EnemyParrySync _parry;
+    // Authority: swings started inside the current Attack state (its clip loops while ATTACK holds).
+    private int _attackSwing;
 
     protected override void OnAttach()
     {
@@ -89,6 +94,23 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPr
         _behaviour = _flagellant == null ? null : _flagellant.GetComponent<FlagellantBehaviour>();
         _animator = _flagellant == null ? null : _flagellant.Animator;
         if (_flagellant != null) _parry ??= new EnemyParrySync(_flagellant, this);
+        if (_animator != null) HandlersByAnimator[_animator] = this;
+    }
+
+    internal static FlagellantEnemySyncHandler FindByAnimator(Animator animator) =>
+        animator != null && HandlersByAnimator.TryGetValue(animator, out FlagellantEnemySyncHandler handler) ? handler : null;
+
+    internal void NoteAttackStateEntered() => _attackSwing = 0;
+
+    /// <summary>Authority: true once per new loop of the Attack clip while ATTACK is still on.</summary>
+    internal bool TakeNewSwing(Animator animator, AnimatorStateInfo stateInfo)
+    {
+        if (!_isAuthority || IsDead || _replayingRemoteAttack) return false;
+        int swing = Mathf.FloorToInt(stateInfo.normalizedTime);
+        if (swing <= _attackSwing) return false;
+        _attackSwing = swing;
+        // Leaving the state (ATTACK off, exit time reached) also passes a loop boundary.
+        return animator.GetBool(AttackHash) && !animator.IsInTransition(0);
     }
 
     internal override EnemyParrySync ParrySync => _parry;
@@ -148,7 +170,11 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPr
     {
         RemoteTriggerSensorBridge.Unregister(_visualSensor);
         RemoteTriggerSensorBridge.Unregister(_hearingSensor);
-        if (_animator != null) FollowersByAnimator.Remove(_animator);
+        if (_animator != null)
+        {
+            FollowersByAnimator.Remove(_animator);
+            HandlersByAnimator.Remove(_animator);
+        }
     }
 
     internal override void SetAuthority(bool authority)
@@ -398,7 +424,11 @@ internal static class FlagellantAlivePatch
     }
 }
 
-/// <summary>Authority: forwards each native attack (Attack state entered) to followers.</summary>
+/// <summary>
+/// Authority: forwards each native attack (Attack state entered) to followers. The Attack clip loops
+/// while ATTACK stays on (vanilla re-aims at each loop start), so later swings in the same state are
+/// sent by <see cref="FlagellantAttackSwingSyncPatch"/>.
+/// </summary>
 [HarmonyLib.HarmonyPatch(typeof(FlagellantAttackBehaviour), nameof(FlagellantAttackBehaviour.OnStateEnter),
     new[] { typeof(Animator), typeof(AnimatorStateInfo), typeof(int) })]
 internal static class FlagellantAttackSyncPatch
@@ -413,7 +443,28 @@ internal static class FlagellantAttackSyncPatch
         if (handler == null || handler.IsReplayingRemoteAttack) return;
         EnemySync sync = flagellant.GetComponent<EnemySync>();
         if (sync == null || !sync.IsAuthority) return;
+        handler.NoteAttackStateEntered();
         sync.NotifyNativeAttackStarted();
+    }
+}
+
+/// <summary>
+/// Authority: a new loop of the Attack clip with ATTACK still on is another swing (a player who
+/// rolls through to its other side and stays in range keeps it in the state). Followers would
+/// otherwise see only the first swing and go idle. Runs only while the Attack state plays.
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(FlagellantAttackBehaviour), nameof(FlagellantAttackBehaviour.OnStateUpdate),
+    new[] { typeof(Animator), typeof(AnimatorStateInfo), typeof(int) })]
+internal static class FlagellantAttackSwingSyncPatch
+{
+    [HarmonyLib.HarmonyPostfix]
+    private static void Postfix(Animator animator, AnimatorStateInfo stateInfo)
+    {
+        if (animator == null || !EnemySyncManager.IsConnected) return;
+        FlagellantEnemySyncHandler handler = FlagellantEnemySyncHandler.FindByAnimator(animator);
+        if (handler == null || !handler.TakeNewSwing(animator, stateInfo)) return;
+        EnemySync sync = handler.GetComponent<EnemySync>();
+        if (sync != null && sync.IsAuthority) sync.NotifyNativeAttackStarted();
     }
 }
 

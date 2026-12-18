@@ -1,4 +1,4 @@
-# Multiplayer test checklist
+﻿# Multiplayer test checklist
 
 Each open line is one thing to see in game. Mark it ✅ or ❌ and note what you saw. A ❌ with both players' BepInEx logs is enough to diagnose it. Passed items are kept as one row each. Their full test lines and history are in git (this file before `0bb4b29`).
 
@@ -140,9 +140,11 @@ The host's copy now follows a guest's parry (it was one-way), and a host parry n
 - [ ] `acolyteb`: one guest parry (same code, its own animator).
 - Two-person items (later): host hits it while the guest's parry holds it; guest parries and leaves the room.
 
-### B25. Co-op reach rule (`flagellantb`, `acolyte`, `newflagellant`) — `e12efd3`, `10226cf`
+### B25. Co-op reach rule (`flagellantb`, `acolyte`, `newflagellant`) — `e12efd3`, `10226cf`, `86dcc76`
 
 First test (`e12efd3`, user): still stalled, `dbg enemies` showed `reach=False` for both players, the host on its own step included. Cause: the acolyte's pivot sits about 1.7 above its feet, so the floor samples started too high. `10226cf` measures from the floor under the enemy.
+
+Second test (user): reach was right (host on its step `reach=True`, guest below `reach=False`), but it still faced the guest and idled: the host stood behind it, outside its sensors and its forward sight ray, and it only turned on a target switch. `86dcc76` also turns it toward the reachable target when its sensors see only the unreachable player.
 
 New co-op rule (not vanilla): a ground enemy that sees a player it cannot walk to (across a ledge, a gap, or more than 4 units above or below) goes for a player it can reach within 10 units instead of idling at the edge. With nobody reachable, it keeps the nearest (vanilla). Setup: the enemy on a step, one player below the ledge in front of it, the other on its own step (behind it is the best test).
 

@@ -29,20 +29,19 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// (<see cref="ViciousDasherFollowerDashPatch"/>), so its own lerper never fights them. Facing is an
 /// instant turn, as vanilla LookAtTarget.
 ///
-/// Parry is two-way (PARRY_EXECUTION_SYNC_PLAN.md step 1). The player who parries owns the episode:
-/// their copy runs the vanilla stagger and recovery. A follower owner reports parried (1) to the
-/// scene host, then normal (0) when its copy recovers (Alive) or its riposte ends the stagger. The
-/// host mirrors it on the authority copy without native calls: GotParry (the AI then holds in its
-/// pause state, as after a native parry) and IS_PARRIED (the stagger, which the snapshots carry to
-/// every follower). The mirror's own animator recovery is suppressed; it ends on the owner's 0, on a
-/// hit (the relayed riposte ends it the vanilla way, with the one-second pause), when the owner
-/// leaves, or when this copy stops being the authority. The vanilla recovery (Alive) also rewrites
-/// life to half of base, which a follower must not do to the synced life
+/// Parry is two-way through the shared parry core (<see cref="EnemyParrySync"/>; this class is its
+/// <see cref="IEnemyParryPresentation"/>). The player who parries owns the stagger: their copy runs
+/// the vanilla stagger and recovery (the Parry state's ParryBehaviour, 10 s, then Behaviour.Alive).
+/// The host mirrors a guest's parry without native calls: GotParry (the AI then holds in its pause
+/// state) and IS_PARRIED (the stagger, which the snapshots carry to every follower). After this
+/// client's own riposte the follower holds vanilla's one-second recover pause locally
+/// (<see cref="BeginLocalRecover"/>); after a plain recovery it does not. Alive also rewrites life to
+/// half of base, which a follower must not do to the synced life
 /// (<see cref="ViciousDasherAlivePatch"/>). Hits flash. Death plays the DEATH
 /// clip once (its Dispose event deactivates the dasher). Executable: online, execution is disabled
 /// until the execution chain is synced.
 /// </summary>
-public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
+public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler, IEnemyParryPresentation
 {
     private const byte PresentationIdle = 0;
     private const byte PresentationDashWindUp = 1;
@@ -64,16 +63,12 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     private float _localRecoverUntil;
     private byte _latestState = PresentationUnknown;
 
-    // Two-way parry. Owner side: this follower's player parried its copy and reported 1 to the host.
-    // Host side: the player whose parry this authority copy mirrors (null when none).
-    private bool _ownsLocalParry;
-    private string _mirroredParryOwner;
-    private float _nextMirrorOwnerCheck;
-    private const float MirrorOwnerCheckInterval = 0.5f;
+    private EnemyParrySync _parry;
 
     protected override void OnAttach()
     {
         _dasher = Enemy as ViciousDasherEnemy;
+        if (_dasher != null) _parry ??= new EnemyParrySync(_dasher, this);
     }
 
     internal override bool IsWalking => false;
@@ -98,15 +93,7 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
         }
     }
 
-    internal override bool SupportsCombatStateSync => true;
-    internal override byte CombatState =>
-        _mirroredParryOwner != null || (_dasher != null && _dasher.ViciousDasherBehaviour != null && _dasher.ViciousDasherBehaviour.GotParry)
-            ? CombatStateParried
-            : CombatStateNormal;
-
-    // While mirroring a guest's parry, the stagger state's own timer (ParryBehaviour → Alive) must not
-    // end it: only the owner does.
-    internal bool SuppressNativeParryRecovery => _isAuthority && _mirroredParryOwner != null;
+    internal override EnemyParrySync ParrySync => _parry;
 
     // Unlike the WheelCarrier, a context change alone does not drop a host mirror: it also fires
     // when a peer starts or stops publishing. Losing authority (SetAuthority) and the owner leaving do.
@@ -119,115 +106,8 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     internal override void OnSyncUpdate()
     {
         if (_localRecoverUntil > 0f && Time.time >= _localRecoverUntil) EndLocalRecover();
-        if (_mirroredParryOwner != null) TickParryMirror();
+        _parry?.Tick();
     }
-
-    /// <summary>
-    /// Host: a guest reported its parry (1) or its recovery (0) on its copy. Presentation only: no
-    /// native Parry or Alive (hard rules). Execution (2) stays off online for the dasher.
-    /// </summary>
-    internal override void ApplyRemoteCombatState(byte state, byte orientation, string ownerName)
-    {
-        if (!_isAuthority || IsDead || string.IsNullOrEmpty(ownerName)) return;
-        ViciousDasherBehaviour behaviour = _dasher.ViciousDasherBehaviour;
-        if (behaviour == null) return;
-
-        if (state == CombatStateNormal)
-        {
-            if (_mirroredParryOwner == ownerName) EndParryMirror("owner recovered", restore: true);
-            return;
-        }
-        if (state != CombatStateParried) return;
-        if (_mirroredParryOwner != null)
-        {
-            // A repeat, or a second guest parrying the same stagger: the latest parrier owns it.
-            _mirroredParryOwner = ownerName;
-            return;
-        }
-        // The host's own player parried it natively: that episode is the host's.
-        if (behaviour.GotParry) return;
-        BeginParryMirror(ownerName, behaviour);
-    }
-
-    private void BeginParryMirror(string ownerName, ViciousDasherBehaviour behaviour)
-    {
-        _mirroredParryOwner = ownerName;
-        _nextMirrorOwnerCheck = Time.unscaledTime + MirrorOwnerCheckInterval;
-        // What vanilla Parry() does to the dasher, without calling it. Stop a lunge first: its stop
-        // callbacks may raise IsAttacking and ATTACK, cleared right after.
-        if (_dasher.MotionLerper != null && _dasher.MotionLerper.IsLerping) _dasher.MotionLerper.StopLerping();
-        _dasher.IsAttacking = false;
-        behaviour.GotParry = true;
-        ViciousDasherAnimatorInyector animator = _dasher.AnimatorInjector;
-        if (animator != null)
-        {
-            animator.StopAttack();
-            animator.ResetDash();
-            animator.IsParried(isParried: true);
-        }
-        SharedDiagnosticLogger.Info($"[CombatStateSync] ViciousDasher host mirrors parry by {ownerName} (presentation only), life={_dasher.CurrentLife:0.###}");
-    }
-
-    private void EndParryMirror(string reason, bool restore)
-    {
-        if (_mirroredParryOwner == null) return;
-        string owner = _mirroredParryOwner;
-        _mirroredParryOwner = null;
-        ViciousDasherBehaviour behaviour = _dasher == null ? null : _dasher.ViciousDasherBehaviour;
-        if (restore && !IsDead && behaviour != null && behaviour.GotParry)
-        {
-            // The owner's recovery (vanilla Alive) without its life rewrite: back to idle, AI resumes.
-            behaviour.GotParry = false;
-            if (_dasher.AnimatorInjector != null) _dasher.AnimatorInjector.IsParried(isParried: false);
-        }
-        SharedDiagnosticLogger.Info($"[CombatStateSync] ViciousDasher host mirror of {owner}'s parry ended: {reason}");
-    }
-
-    private void TickParryMirror()
-    {
-        if (IsDead)
-        {
-            EndParryMirror("enemy died", restore: false);
-            return;
-        }
-        ViciousDasherBehaviour behaviour = _dasher.ViciousDasherBehaviour;
-        if (behaviour == null || !behaviour.GotParry)
-        {
-            // A hit ended the stagger on this copy the vanilla way (the owner's relayed riposte, or the
-            // host's own hit), with the one-second pause. The owner's 0 follows and is then a no-op.
-            EndParryMirror("stagger ended by a hit", restore: false);
-            return;
-        }
-        if (Time.unscaledTime < _nextMirrorOwnerCheck) return;
-        _nextMirrorOwnerCheck = Time.unscaledTime + MirrorOwnerCheckInterval;
-        if (!IsPlayerConnected(_mirroredParryOwner)) EndParryMirror("owner left the session", restore: true);
-    }
-
-    /// <summary>
-    /// Vanilla <c>ViciousDasherBehaviour.Parry</c> ran on this copy: this client's player parried it.
-    /// A follower owns the episode and reports it; on the host it replaces any mirror.
-    /// </summary>
-    internal void OnNativeParry()
-    {
-        if (_dasher == null || IsDead) return;
-        if (_isAuthority)
-        {
-            if (_mirroredParryOwner != null) EndParryMirror("host parried natively", restore: false);
-            return;
-        }
-        _ownsLocalParry = true;
-        EnemyDeathSyncManager.ReportCombatStateChange(_dasher, CombatStateParried, "parry");
-    }
-
-    // Owner side: this client's stagger ended (recovery or riposte); the host ends its mirror.
-    private void EndLocalParryOwnership(string source)
-    {
-        if (!_ownsLocalParry) return;
-        _ownsLocalParry = false;
-        if (!IsDead) EnemyDeathSyncManager.ReportCombatStateChange(_dasher, CombatStateNormal, source);
-    }
-
-    internal void OnFollowerNativeRecovery() => EndLocalParryOwnership("alive");
 
     /// <summary>
     /// Follower: this client's player parried the copy and their own hit (the automatic riposte) ended
@@ -240,7 +120,6 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     internal void BeginLocalRecover()
     {
         if (_isAuthority || IsDead) return;
-        EndLocalParryOwnership("riposte");
         _localRecoverUntil = Time.time + LocalParryRecoverSeconds;
         _dasher.IsAttacking = false;
         ViciousDasherAnimatorInyector animator = _dasher.AnimatorInjector;
@@ -260,8 +139,7 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
     {
         if (_dasher == null) return;
         // A mirror belongs to the authority copy; a local parry this copy now owns natively needs no report.
-        if (!authority) EndParryMirror("this copy is no longer the authority", restore: true);
-        else _ownsLocalParry = false;
+        _parry.SetAuthority(authority);
         _isAuthority = authority;
         _appliedState = PresentationUnknown;
         _localRecoverUntil = 0f;
@@ -357,8 +235,9 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
 
     internal override void ApplyRemoteHit(byte orientation)
     {
-        if (_dasher == null || IsDead || _dasher.ColorFlash == null) return;
-        _dasher.ColorFlash.TriggerColorFlash();
+        if (_dasher == null || IsDead) return;
+        if (_dasher.ColorFlash != null) _dasher.ColorFlash.TriggerColorFlash();
+        _parry.OnRemoteHit();
     }
 
     internal override void ApplyAuthoritativeDamageReaction(bool dead, byte orientation)
@@ -371,14 +250,8 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
         }
 
         // Vanilla ViciousDasher.Damage after the life change: a hit ends a parry stagger (with the
-        // one-second recover pause) and flashes.
-        ViciousDasherBehaviour behaviour = _dasher.ViciousDasherBehaviour;
-        if (behaviour != null && behaviour.GotParry)
-        {
-            behaviour.GotParry = false;
-            behaviour.ResetParryRecover();
-        }
-        if (_dasher.AnimatorInjector != null) _dasher.AnimatorInjector.IsParried(isParried: false);
+        // one-second recover pause; see ApplyParriedHit) and flashes.
+        _parry.OnAuthoritativeHit();
         if (_dasher.ColorFlash != null) _dasher.ColorFlash.TriggerColorFlash();
     }
 
@@ -387,8 +260,7 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
         if (_dasher == null || _deathPlayed) return;
         _deathPlayed = true;
         _localRecoverUntil = 0f;
-        _ownsLocalParry = false;
-        EndParryMirror("enemy died", restore: false);
+        _parry.OnDeath();
 
         // Stop a lunge first: the lerper's stop callbacks turn the damage area back on and may raise
         // ATTACK, both undone below.
@@ -405,6 +277,58 @@ public sealed class ViciousDasherEnemySyncHandler : EnemySyncHandler
         animator.StopAttack();
         animator.ResetDash();
         animator.Death();
+    }
+
+    // ---- Parry presentation (EnemyParrySync) ---------------------------------------------------
+
+    bool IEnemyParryPresentation.IsParried =>
+        _dasher != null && _dasher.ViciousDasherBehaviour != null && _dasher.ViciousDasherBehaviour.GotParry;
+
+    // What vanilla Parry() does to the dasher, without calling it. Stop a lunge first: its stop
+    // callbacks may raise IsAttacking and ATTACK, cleared right after.
+    void IEnemyParryPresentation.BeginParryMirror()
+    {
+        ViciousDasherBehaviour behaviour = _dasher.ViciousDasherBehaviour;
+        if (behaviour == null) return;
+        if (_dasher.MotionLerper != null && _dasher.MotionLerper.IsLerping) _dasher.MotionLerper.StopLerping();
+        _dasher.IsAttacking = false;
+        behaviour.GotParry = true;
+        ViciousDasherAnimatorInyector animator = _dasher.AnimatorInjector;
+        if (animator == null) return;
+        animator.StopAttack();
+        animator.ResetDash();
+        animator.IsParried(isParried: true);
+    }
+
+    // The owner's recovery (vanilla Alive) without its life rewrite: back to idle, the AI resumes.
+    void IEnemyParryPresentation.EndParryMirror(bool restore)
+    {
+        ViciousDasherBehaviour behaviour = _dasher == null ? null : _dasher.ViciousDasherBehaviour;
+        if (!restore || behaviour == null || !behaviour.GotParry) return;
+        behaviour.GotParry = false;
+        if (_dasher.AnimatorInjector != null) _dasher.AnimatorInjector.IsParried(isParried: false);
+    }
+
+    // What ViciousDasher.Damage does to a parried dasher: the stagger ends with the one-second pause.
+    void IEnemyParryPresentation.ApplyParriedHit()
+    {
+        ViciousDasherBehaviour behaviour = _dasher.ViciousDasherBehaviour;
+        if (behaviour != null)
+        {
+            behaviour.GotParry = false;
+            behaviour.ResetParryRecover();
+        }
+        if (_dasher.AnimatorInjector != null) _dasher.AnimatorInjector.IsParried(isParried: false);
+    }
+
+    // Own riposte: BeginLocalRecover already started the local pause (from the Damage hook); own
+    // recovery: Alive already played Idle. The authority's hit: take its current state now.
+    void IEnemyParryPresentation.OnOwnedParryEnded(bool byAuthority)
+    {
+        if (!byAuthority) return;
+        _localRecoverUntil = 0f;
+        _appliedState = PresentationUnknown;
+        if (_latestState != PresentationUnknown) ApplySpecialState(_latestState, null);
     }
 
     internal static ViciousDasherEnemySyncHandler FindHandler(Component component)
@@ -459,23 +383,18 @@ internal static class ViciousDasherFollowerRecoverPatch
 }
 
 /// <summary>
-/// Vanilla parry recovery (the Parry state's ParryBehaviour → Behaviour.Alive):
-/// - on the host mirroring a guest's parry it is skipped: only the owner ends the stagger;
-/// - on a follower it runs, but its life rewrite (half of base) is undone, since the life is the
-///   authority's; then the owner reports its recovery.
+/// Vanilla parry recovery (the Parry state's ParryBehaviour → Behaviour.Alive) on a follower: it
+/// runs only for this client's own stagger (the core suppresses it otherwise), and its life rewrite
+/// (half of base) is undone, since the life is the authority's.
 /// </summary>
 [HarmonyLib.HarmonyPatch(typeof(ViciousDasherBehaviour), nameof(ViciousDasherBehaviour.Alive))]
 internal static class ViciousDasherAlivePatch
 {
     [HarmonyLib.HarmonyPrefix]
-    private static bool Prefix(ViciousDasherBehaviour __instance, out float __state)
+    private static void Prefix(ViciousDasherBehaviour __instance, out float __state)
     {
-        __state = -1f;
-        ViciousDasherEnemySyncHandler handler = ViciousDasherEnemySyncHandler.FindHandler(__instance);
-        if (handler == null) return true;
-        if (handler.SuppressNativeParryRecovery) return false;
-        if (handler.IsFollowerCopy && handler.Enemy != null) __state = handler.Enemy.CurrentLife;
-        return true;
+        ViciousDasherEnemySyncHandler handler = ViciousDasherEnemySyncHandler.FindFollowerHandler(__instance);
+        __state = handler != null && handler.Enemy != null ? handler.Enemy.CurrentLife : -1f;
     }
 
     [HarmonyLib.HarmonyPostfix]
@@ -484,22 +403,5 @@ internal static class ViciousDasherAlivePatch
         if (__state < 0f || __instance == null) return;
         ViciousDasherEnemy dasher = __instance.GetComponentInParent<ViciousDasherEnemy>();
         if (dasher != null) dasher.CurrentLife = __state;
-        ViciousDasherEnemySyncHandler handler = ViciousDasherEnemySyncHandler.FindFollowerHandler(__instance);
-        if (handler != null) handler.OnFollowerNativeRecovery();
-    }
-}
-
-/// <summary>
-/// This client's player parried the dasher (vanilla Parry ran on this copy): the owner side of the
-/// two-way parry (<see cref="ViciousDasherEnemySyncHandler.OnNativeParry"/>).
-/// </summary>
-[HarmonyLib.HarmonyPatch(typeof(ViciousDasherBehaviour), nameof(ViciousDasherBehaviour.Parry))]
-internal static class ViciousDasherParryReportPatch
-{
-    [HarmonyLib.HarmonyPostfix]
-    private static void Postfix(ViciousDasherBehaviour __instance)
-    {
-        ViciousDasherEnemySyncHandler handler = ViciousDasherEnemySyncHandler.FindHandler(__instance);
-        if (handler != null) handler.OnNativeParry();
     }
 }

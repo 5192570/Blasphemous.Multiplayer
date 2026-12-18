@@ -283,6 +283,35 @@ public sealed class WaxCrawlerEnemySyncHandler : EnemySyncHandler
         }
     }
 
+    // dbg enemies: facing, targets and the tree's flags, to find why a crawler faces away from a guest.
+    internal override string DescribeAiForDebug()
+    {
+        if (_crawler == null) return "no crawler";
+        var text = new System.Text.StringBuilder();
+        var behaviour = _crawler.Behaviour;
+        text.Append("facing=").Append(_crawler.Status.Orientation);
+        text.Append(", target=").Append(_crawler.Target == null ? "null" : _crawler.Target.name);
+        text.Append(", behaviourTarget=").Append(behaviour == null || behaviour.Target == null ? "null" : behaviour.Target.name);
+        NodeCanvas.BehaviourTrees.BehaviourTreeOwner owner = _crawler.GetComponentInChildren<NodeCanvas.BehaviourTrees.BehaviourTreeOwner>();
+        text.Append(", tree=").Append(owner == null ? "none" : owner.isRunning ? (owner.isPaused ? "paused" : "running") : "stopped");
+        text.Append(", bbTarget=");
+        try
+        {
+            NodeCanvas.Framework.Variable saved = owner == null || owner.blackboard == null ? null : owner.blackboard.GetVariable("Target");
+            object value = saved == null ? null : saved.value;
+            text.Append(value is Component c && c != null ? c.gameObject.name : value is GameObject g && g != null ? g.name : value == null ? "null" : "destroyed/" + value.GetType().Name);
+        }
+        catch (System.Exception e) { text.Append("error:").Append(e.GetType().Name); }
+        if (behaviour != null)
+        {
+            text.Append(", awake=").Append(behaviour.Awake).Append(" melting=").Append(behaviour.Melting)
+                .Append(" canMove=").Append(behaviour.CanMove).Append(" targetLost=").Append(behaviour.TargetLost)
+                .Append(" seen=").Append(behaviour.PlayerSeen).Append(" heard=").Append(behaviour.PlayerHeard);
+            text.Append(", origin=(").Append(behaviour.Origin.x.ToString("0.0")).Append(',').Append(behaviour.Origin.y.ToString("0.0")).Append(')');
+        }
+        return text.ToString();
+    }
+
     internal override void SetTarget(GameObject target)
     {
         if (_crawler == null || target == null) return;

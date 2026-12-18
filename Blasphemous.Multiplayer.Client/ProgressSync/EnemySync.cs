@@ -391,11 +391,12 @@ public sealed class EnemySync : MonoBehaviour
         _targetCommitmentUntil = Time.unscaledTime + _handler.TargetCommitmentDuration;
     }
 
-    private void TurnToward(GameObject target, GameObject previous)
+    internal void TurnToward(GameObject target, GameObject previous)
     {
-        if (_enemy.Status.Dead || _enemy.IsAttacking) return;
+        if (!_isAuthority || target == null || previous == null || _enemy.Status.Dead || _enemy.IsAttacking) return;
         EntityOrientation facing = target.transform.position.x >= _enemy.transform.position.x ? EntityOrientation.Right : EntityOrientation.Left;
-        if (_enemy.Status.Orientation != facing) _enemy.SetOrientation(facing);
+        if (_enemy.Status.Orientation == facing) return;
+        _enemy.SetOrientation(facing);
         SharedDiagnosticLogger.Info($"[EnemyTargetDiag] {_enemy.GetType().Name} cannot reach {previous.name}, turns to {target.name}");
     }
 

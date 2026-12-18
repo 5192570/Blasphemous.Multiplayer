@@ -333,6 +333,7 @@ internal static class CheckTrigger2DRemotePlayerPatch
     private static void Apply(CheckTrigger2D __instance, ref bool __result, Collider2D sensor, EnemySync owner)
     {
         GameObject committed = owner.Enemy.Target;
+        GameObject sensed;
         bool committedIsPlayer = committed != null &&
             (committed.GetComponent<OtherPlayerScript>() != null || (Core.Logic.Penitent != null && committed == Core.Logic.Penitent.gameObject));
         GameObject chosen;
@@ -342,10 +343,12 @@ internal static class CheckTrigger2DRemotePlayerPatch
             chosen = committed;
         }
         else if (committedIsPlayer && owner.KeepsReachableOver(
-            __result && Core.Logic.Penitent != null ? Core.Logic.Penitent.gameObject : RemoteTriggerSensorBridge.FirstPuppetInSensor(sensor), committed))
+            sensed = __result && Core.Logic.Penitent != null ? Core.Logic.Penitent.gameObject : RemoteTriggerSensorBridge.FirstPuppetInSensor(sensor), committed))
         {
             // Co-op reach rule: the sensed player is across a ledge, the committed one is reachable
-            // nearby. Stay on the committed one (the tree turns to it) instead of idling at the ledge.
+            // nearby (often behind it, outside its sensors). Stay on the committed one and turn to it,
+            // so its forward sight and sensors pick them up instead of idling at the ledge.
+            owner.TurnToward(committed, sensed);
             if (ReadSaved(__instance, out _) != committed && !TryWriteSaved(__instance, committed)) return;
             __result = true;
             return;

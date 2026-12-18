@@ -93,6 +93,8 @@ internal static class VisionConeRemotePlayerPatch
 /// target. While the player EnemySync committed to (Enemy.Target) is inside any of the enemy's
 /// sensors, every sensor saves that player: with players on both sides, the visual and hearing
 /// sensors otherwise each saved a different one and the tree turned back and forth (host, B22).
+/// When the sensors pick a player the enemy is not committed to, the commitment follows them, so
+/// the saved target and Enemy.Target never disagree (that disagreement left it idle).
 /// </summary>
 internal static class RemoteTriggerSensorBridge
 {
@@ -264,6 +266,7 @@ internal static class CheckTrigger2DRemotePlayerPatch
             GameObject saved = ReadSaved(__instance, out _);
             if (saved != null && saved.GetComponent<OtherPlayerScript>() != null && Core.Logic.Penitent != null)
                 TryWriteSaved(__instance, Core.Logic.Penitent.gameObject);
+            if (Core.Logic.Penitent != null) owner.CommitSensedTarget(Core.Logic.Penitent.gameObject);
             return;
         }
         else
@@ -273,6 +276,10 @@ internal static class CheckTrigger2DRemotePlayerPatch
 
         if (chosen == null) return;
         if (ReadSaved(__instance, out _) != chosen && !TryWriteSaved(__instance, chosen)) return;
+        // The committed player is in none of the sensors: follow the one they sense. Otherwise the
+        // tree chased the saved player while Enemy.Target named the other, and it stood idle
+        // (B22, user: saved=Cracky, committed=local; it attacked once the saved one was reset).
+        owner.CommitSensedTarget(chosen);
         __result = true;
     }
 }

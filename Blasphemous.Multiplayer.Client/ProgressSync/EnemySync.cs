@@ -299,6 +299,18 @@ public sealed class EnemySync : MonoBehaviour
         SharedDiagnosticLogger.Info($"[EnemySyncDiag] Authority transition scene={_sceneName}, spawn={_spawnPointId}, generation={_generation}, enemyInstance={_enemy?.GetInstanceID()}, localPlayer={localName}, preferredPlayer={preferredName}, epoch={_authorityEpoch}, result={(authority ? "LOCAL" : "FOLLOWER")}, peerPublishing={peerPublishing}, peerSnapshotAge={(peerPublishing ? (Time.unscaledTime - _lastPeerSnapshot).ToString("0.000") : "stale")}, peers={DescribePeers()}");
     }
 
+    /// <summary>
+    /// Authority: commit to a player the enemy's own sensors picked (RemoteTriggerSensorBridge), so
+    /// the tree's saved target and Enemy.Target name the same player.
+    /// </summary>
+    internal void CommitSensedTarget(GameObject player)
+    {
+        if (!_isAuthority || player == null || !player.activeInHierarchy || _committedTarget == player) return;
+        _committedTarget = player;
+        _handler.SetTarget(player);
+        _targetCommitmentUntil = Time.unscaledTime + _handler.TargetCommitmentDuration;
+    }
+
     private void UpdateTarget()
     {
         if (Core.Logic.Penitent == null) return;

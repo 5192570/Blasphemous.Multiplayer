@@ -63,7 +63,7 @@ New handler, with a two-way parry built like the vicious dasher's. Vanilla: it w
 - [ ] **Guest parries, then leaves the room before it recovers** (`4e84c47`): on the host's screen it recovers within about half a second. The host's log shows `parry mirror ended: the parriers left the room`.
 - Note (`8fcff86`): the parry now runs through the shared parry core (`EnemyParrySync`), step 1 of the refactor. Expected: no visible change from the items above. With a third player, two guests parrying the same stagger would keep it on the host until both recover (not testable with two players).
 
-Not mirrored (expected): the push-back when the guest guards a spin shows on the guest's screen only. Known, separate (death plan D0): vanilla stops its AI when the **local** player dies, so the host dying freezes it for everyone.
+Not mirrored (expected): when the **guest** guards a spin, the Legionary is not pushed back on either screen (the guard happens only on the guest's copy, and that copy's move is skipped; nothing tells the host yet). When the **host** guards it, the push-back shows on both screens. Known, separate (death plan D0): vanilla stops its AI when the **local** player dies, so the host dying freezes it for everyone.
 
 ## What to send back
 

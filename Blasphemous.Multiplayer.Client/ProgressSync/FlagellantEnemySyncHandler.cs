@@ -115,6 +115,7 @@ public sealed class FlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParryPr
     }
 
     internal override EnemyParrySync ParrySync => _parry;
+    internal override bool PrefersReachableTargets => true;
 
     internal static FlagellantEnemySyncHandler FindFollower(Animator animator)
     {

@@ -176,6 +176,7 @@ public sealed class NewFlagellantEnemySyncHandler : EnemySyncHandler, IEnemyParr
     }
 
     internal override EnemyParrySync ParrySync => _parry;
+    internal override bool PrefersReachableTargets => true;
 
     internal override void OnAuthorityContextChanged(string reason)
     {

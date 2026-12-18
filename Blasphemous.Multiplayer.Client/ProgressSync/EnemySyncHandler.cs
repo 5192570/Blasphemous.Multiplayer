@@ -10,6 +10,12 @@ public abstract class EnemySyncHandler : MonoBehaviour
 
     // Individual handlers can tune how long their enemy commits to a selected player.
     internal virtual float TargetCommitmentDuration => 1.25f;
+    /// <summary>
+    /// Ground melee enemies: with several players, prefer one the enemy can walk to
+    /// (<see cref="EnemyReach"/>) over one it only sees across a ledge. Off for ranged, static and
+    /// flying enemies, which do not need to reach their target.
+    /// </summary>
+    internal virtual bool PrefersReachableTargets => false;
 
     /// <summary>On demand (dbg enemies): this enemy's AI state, for handlers that have one worth dumping.</summary>
     internal virtual string DescribeAiForDebug() => string.Empty;

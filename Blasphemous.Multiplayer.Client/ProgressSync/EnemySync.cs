@@ -303,6 +303,37 @@ public sealed class EnemySync : MonoBehaviour
     /// Authority: commit to a player the enemy's own sensors picked (RemoteTriggerSensorBridge), so
     /// the tree's saved target and Enemy.Target name the same player.
     /// </summary>
+    // Co-op reach rule (EnemyReach): only players this close can pull the enemy away from one it
+    // cannot reach (the vanilla new flagellant gives up a chase beyond 10).
+    private const float ReachSwitchRange = 10f;
+    private const float ReachCacheDuration = 0.25f;
+    private readonly Dictionary<int, KeyValuePair<float, bool>> _reachCache = new();
+
+    /// <summary>Whether this enemy can walk to the player (cached briefly; true when the rule is off).</summary>
+    internal bool CanReach(GameObject player)
+    {
+        if (player == null || !_handler.PrefersReachableTargets) return true;
+        int id = player.GetInstanceID();
+        if (_reachCache.TryGetValue(id, out KeyValuePair<float, bool> cached) && Time.unscaledTime < cached.Key) return cached.Value;
+        bool reachable = EnemyReach.CanReach(_enemy, player.transform.position);
+        _reachCache[id] = new KeyValuePair<float, bool>(Time.unscaledTime + ReachCacheDuration, reachable);
+        return reachable;
+    }
+
+    internal bool UsesReachRule => _handler.PrefersReachableTargets;
+
+    /// <summary>
+    /// Sensor bridge: the sensors picked <paramref name="sensed"/>, but the enemy cannot reach them
+    /// while it can reach the committed player nearby. Keep the committed one.
+    /// </summary>
+    internal bool KeepsReachableOver(GameObject sensed, GameObject committed)
+    {
+        if (!_isAuthority || !_handler.PrefersReachableTargets || sensed == null || committed == null || sensed == committed) return false;
+        if (!committed.activeInHierarchy || !IsAvailableTarget(committed)) return false;
+        if (Vector2.Distance(_enemy.transform.position, committed.transform.position) > ReachSwitchRange) return false;
+        return !CanReach(sensed) && CanReach(committed);
+    }
+
     internal void CommitSensedTarget(GameObject player)
     {
         if (!_isAuthority || player == null || !player.activeInHierarchy || _committedTarget == player) return;
@@ -328,20 +359,44 @@ public sealed class EnemySync : MonoBehaviour
 
         GameObject nearest = Core.Logic.Penitent.gameObject;
         float nearestDistance = Vector2.Distance(_enemy.transform.position, nearest.transform.position);
+        bool reachRule = _handler.PrefersReachableTargets && Main.Multiplayer.OtherPlayerManager.AllActivePlayers.Count > 0;
+        GameObject nearestReachable = null;
+        float nearestReachableDistance = ReachSwitchRange;
+        if (reachRule && nearestDistance <= ReachSwitchRange && CanReach(nearest)) { nearestReachable = nearest; nearestReachableDistance = nearestDistance; }
         foreach (OtherPlayerScript player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
         {
             if (player == null || !player.gameObject.activeInHierarchy) continue;
             float distance = Vector2.Distance(_enemy.transform.position, player.transform.position);
             if (distance < nearestDistance) { nearestDistance = distance; nearest = player.gameObject; }
+            if (reachRule && distance <= nearestReachableDistance && CanReach(player.gameObject))
+            {
+                nearestReachableDistance = distance;
+                nearestReachable = player.gameObject;
+            }
         }
 
-        if (nearest == null || !nearest.activeInHierarchy) return;
-        if (_committedTarget != nearest)
+        // Co-op: go for the nearest player it can walk to; with nobody reachable, the nearest (vanilla).
+        GameObject chosen = nearestReachable != null ? nearestReachable : nearest;
+        if (chosen == null || !chosen.activeInHierarchy) return;
+        if (_committedTarget != chosen)
         {
-            _committedTarget = nearest;
-            _handler.SetTarget(nearest);
+            GameObject previous = _committedTarget;
+            _committedTarget = chosen;
+            _handler.SetTarget(chosen);
+            // Leaving a player it could not reach: turn to the new one, so its own senses take over
+            // (the tree's sensors or vision cone face forward). User-approved step beyond vanilla senses.
+            if (nearestReachable != null && previous != null && previous.activeInHierarchy && !CanReach(previous))
+                TurnToward(chosen, previous);
         }
         _targetCommitmentUntil = Time.unscaledTime + _handler.TargetCommitmentDuration;
+    }
+
+    private void TurnToward(GameObject target, GameObject previous)
+    {
+        if (_enemy.Status.Dead || _enemy.IsAttacking) return;
+        EntityOrientation facing = target.transform.position.x >= _enemy.transform.position.x ? EntityOrientation.Right : EntityOrientation.Left;
+        if (_enemy.Status.Orientation != facing) _enemy.SetOrientation(facing);
+        SharedDiagnosticLogger.Info($"[EnemyTargetDiag] {_enemy.GetType().Name} cannot reach {previous.name}, turns to {target.name}");
     }
 
     internal void NotifyNativeAttackStarted()

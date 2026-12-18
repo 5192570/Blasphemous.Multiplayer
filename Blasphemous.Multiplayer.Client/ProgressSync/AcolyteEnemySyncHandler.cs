@@ -72,6 +72,7 @@ public sealed class AcolyteEnemySyncHandler : EnemySyncHandler, IEnemyParryPrese
     }
 
     internal override EnemyParrySync ParrySync => _parry;
+    internal override bool PrefersReachableTargets => true;
 
     internal override byte SpecialState => _behaviour != null && _behaviour.GotParry ? PresentationParried : PresentationNormal;
 

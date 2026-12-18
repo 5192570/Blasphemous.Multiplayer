@@ -90,24 +90,28 @@ public sealed class DebugCheatCommand : ModCommand
             string line = string.Format(CultureInfo.InvariantCulture, "[EnemyDebugDump] {0} at ({1:0.0},{2:0.0}) authority={3} dead={4} {5}",
                 sync.Enemy.GetType().Name, sync.Enemy.transform.position.x, sync.Enemy.transform.position.y, sync.IsAuthority,
                 sync.Enemy.Status.Dead, handler == null ? string.Empty : handler.DescribeAiForDebug());
-            line += DescribePlayerDistances(sync.Enemy.transform.position);
+            line += DescribePlayerDistances(sync);
             Write(line);
             Network.SharedDiagnosticLogger.Info(line);
         }
         if (count == 0) Write("No synced enemy within 25 units.");
     }
 
-    private static string DescribePlayerDistances(Vector3 from)
+    private static string DescribePlayerDistances(ProgressSync.EnemySync sync)
     {
+        Vector3 from = sync.Enemy.transform.position;
         var text = new System.Text.StringBuilder(", players:");
-        Vector3 local = Framework.Managers.Core.Logic.Penitent.transform.position;
+        GameObject localObject = Framework.Managers.Core.Logic.Penitent.gameObject;
+        Vector3 local = localObject.transform.position;
         text.AppendFormat(CultureInfo.InvariantCulture, " local d={0:0.00} dx={1:0.00}", Vector2.Distance(from, local), local.x - from.x);
+        if (sync.UsesReachRule) text.Append(" reach=").Append(ProgressSync.EnemyReach.CanReach(sync.Enemy, local));
         if (Main.Multiplayer != null && Main.Multiplayer.OtherPlayerManager != null)
             foreach (var player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
             {
                 if (player == null || !player.gameObject.activeInHierarchy) continue;
                 Vector3 p = player.transform.position;
                 text.AppendFormat(CultureInfo.InvariantCulture, " {0} d={1:0.00} dx={2:0.00}", player.gameObject.name, Vector2.Distance(from, p), p.x - from.x);
+                if (sync.UsesReachRule) text.Append(" reach=").Append(ProgressSync.EnemyReach.CanReach(sync.Enemy, p));
             }
         return text.ToString();
     }

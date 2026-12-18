@@ -341,6 +341,15 @@ internal static class CheckTrigger2DRemotePlayerPatch
             // One target for every sensor while the committed player is sensed by any of them.
             chosen = committed;
         }
+        else if (committedIsPlayer && owner.KeepsReachableOver(
+            __result && Core.Logic.Penitent != null ? Core.Logic.Penitent.gameObject : RemoteTriggerSensorBridge.FirstPuppetInSensor(sensor), committed))
+        {
+            // Co-op reach rule: the sensed player is across a ledge, the committed one is reachable
+            // nearby. Stay on the committed one (the tree turns to it) instead of idling at the ledge.
+            if (ReadSaved(__instance, out _) != committed && !TryWriteSaved(__instance, committed)) return;
+            __result = true;
+            return;
+        }
         else if (__result)
         {
             // The local Penitent is in the sensor. Undo a puppet saved earlier by this bridge, which

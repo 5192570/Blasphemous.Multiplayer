@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Blasphemous.Multiplayer.Client.Network;
 using Blasphemous.Multiplayer.Client.Players;
 using Framework.FrameworkCore;
 using Framework.Managers;
@@ -89,22 +90,79 @@ internal static class VisionConeRemotePlayerPatch
 /// on their visual/hearing sensors and save the touching object as the tree's target. A puppet has
 /// no collider, so it never fires the trigger. Handlers register those sensor colliders here; on
 /// the scene authority the condition also reports a puppet inside the sensor and saves it as the
-/// target, preferring the player EnemySync committed to (Enemy.Target).
+/// target. While the player EnemySync committed to (Enemy.Target) is inside any of the enemy's
+/// sensors, every sensor saves that player: with players on both sides, the visual and hearing
+/// sensors otherwise each saved a different one and the tree turned back and forth (host, B22).
 /// </summary>
 internal static class RemoteTriggerSensorBridge
 {
+    private const float SwitchLogInterval = 1f;
+
     private static readonly Dictionary<Collider2D, EnemySync> SensorOwners = new Dictionary<Collider2D, EnemySync>();
+    private static readonly Dictionary<EnemySync, List<Collider2D>> SensorsByOwner = new Dictionary<EnemySync, List<Collider2D>>();
+    private static readonly Dictionary<EnemySync, float> NextSwitchLog = new Dictionary<EnemySync, float>();
 
     internal static bool HasSensors => SensorOwners.Count > 0;
 
     internal static void Register(Collider2D sensor, EnemySync owner)
     {
-        if (sensor != null && owner != null) SensorOwners[sensor] = owner;
+        if (sensor == null || owner == null) return;
+        SensorOwners[sensor] = owner;
+        if (!SensorsByOwner.TryGetValue(owner, out List<Collider2D> sensors))
+        {
+            sensors = new List<Collider2D>(2);
+            SensorsByOwner[owner] = sensors;
+        }
+        if (!sensors.Contains(sensor)) sensors.Add(sensor);
     }
 
     internal static void Unregister(Collider2D sensor)
     {
-        if (sensor != null) SensorOwners.Remove(sensor);
+        if (sensor == null || !SensorOwners.TryGetValue(sensor, out EnemySync owner)) return;
+        SensorOwners.Remove(sensor);
+        if (owner == null || !SensorsByOwner.TryGetValue(owner, out List<Collider2D> sensors)) return;
+        sensors.Remove(sensor);
+        if (sensors.Count > 0) return;
+        SensorsByOwner.Remove(owner);
+        NextSwitchLog.Remove(owner);
+    }
+
+    /// <summary>The player (local or puppet) is inside any sensor registered for this enemy.</summary>
+    internal static bool IsInAnySensor(EnemySync owner, GameObject player, Collider2D checkedSensor, bool vanillaSawLocal)
+    {
+        if (player == null || !SensorsByOwner.TryGetValue(owner, out List<Collider2D> sensors)) return false;
+        bool local = Core.Logic.Penitent != null && player == Core.Logic.Penitent.gameObject;
+        for (int i = 0; i < sensors.Count; i++)
+        {
+            Collider2D sensor = sensors[i];
+            if (sensor == null || !sensor.enabled || !sensor.gameObject.activeInHierarchy) continue;
+            if (local && sensor == checkedSensor && vanillaSawLocal) return true;
+            // The local Penitent is tested by position like a puppet (its real colliders only answer
+            // for the sensor vanilla is checking).
+            if (EnemyRemotePerception.IsPuppetInSensor(player, sensor)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Diagnostic: the saved target moved from one player to another (at most once a second per enemy).</summary>
+    internal static void LogTargetSwitch(EnemySync owner, GameObject from, GameObject to, string why)
+    {
+        if (from == null || to == null || from == to || !IsPlayer(from) || !IsPlayer(to)) return;
+        float now = Time.unscaledTime;
+        if (NextSwitchLog.TryGetValue(owner, out float next) && now < next) return;
+        NextSwitchLog[owner] = now + SwitchLogInterval;
+        GameObject committed = owner.Enemy != null ? owner.Enemy.Target : null;
+        SharedDiagnosticLogger.Info($"[EnemyTargetDiag] {owner.Enemy?.GetType().Name} sensor target {Describe(from)} -> {Describe(to)} ({why}), committed={Describe(committed)}");
+    }
+
+    private static bool IsPlayer(GameObject go) =>
+        go.GetComponent<OtherPlayerScript>() != null || (Core.Logic.Penitent != null && go == Core.Logic.Penitent.gameObject);
+
+    private static string Describe(GameObject go)
+    {
+        if (go == null) return "none";
+        if (Core.Logic.Penitent != null && go == Core.Logic.Penitent.gameObject) return "local";
+        return go.name;
     }
 
     internal static bool TryGetAuthorityOwner(Collider2D sensor, out EnemySync owner)
@@ -129,20 +187,36 @@ internal static class RemoteTriggerSensorBridge
 [HarmonyPatch(typeof(CheckTrigger2D), "OnCheck")]
 internal static class CheckTrigger2DRemotePlayerPatch
 {
+    // The saved target before vanilla's check (it overwrites it on a trigger enter).
+    [HarmonyPrefix]
+    private static void Prefix(CheckTrigger2D __instance, out GameObject __state)
+    {
+        __state = null;
+        if (!RemoteTriggerSensorBridge.HasSensors || __instance == null || __instance.saveGameObjectAs == null) return;
+        __state = __instance.saveGameObjectAs.value;
+    }
+
     [HarmonyPostfix]
-    private static void Postfix(CheckTrigger2D __instance, ref bool __result)
+    private static void Postfix(CheckTrigger2D __instance, ref bool __result, GameObject __state)
     {
         if (!RemoteTriggerSensorBridge.HasSensors || __instance == null || __instance.CheckType != TriggerTypes.TriggerStay ||
             !EnemySyncManager.IsConnected) return;
         if (__instance.specifiedTagOnly && __instance.objectTag != "Penitent") return;
         Collider2D sensor = __instance.agent;
         if (!RemoteTriggerSensorBridge.TryGetAuthorityOwner(sensor, out EnemySync owner)) return;
+        Apply(__instance, ref __result, sensor, owner);
+        RemoteTriggerSensorBridge.LogTargetSwitch(owner, __state, __instance.saveGameObjectAs.value, "sensor " + sensor.name);
+    }
 
+    private static void Apply(CheckTrigger2D __instance, ref bool __result, Collider2D sensor, EnemySync owner)
+    {
         GameObject committed = owner.Enemy.Target;
-        bool committedIsPuppet = committed != null && committed.GetComponent<OtherPlayerScript>() != null;
+        bool committedIsPlayer = committed != null &&
+            (committed.GetComponent<OtherPlayerScript>() != null || (Core.Logic.Penitent != null && committed == Core.Logic.Penitent.gameObject));
         GameObject chosen;
-        if (committedIsPuppet && EnemyRemotePerception.IsPuppetInSensor(committed, sensor))
+        if (committedIsPlayer && RemoteTriggerSensorBridge.IsInAnySensor(owner, committed, sensor, __result))
         {
+            // One target for every sensor while the committed player is sensed by any of them.
             chosen = committed;
         }
         else if (__result)

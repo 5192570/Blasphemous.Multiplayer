@@ -4,7 +4,7 @@ Keep this file short: replace it each session rather than appending. Detail belo
 
 ## Where we are
 
-- **Branch:** `claude/exciting-babbage-t7cn3q`. **Protocol 20** (rebuild the server after pulling).
+- **Branch:** `claude/exciting-babbage-t7cn3q`. **Protocol 21** (rebuild the server after pulling).
 - **Current goal:** the parry refactor (shared core), then execution, then the death, co-op and skill-hit plans.
 - **Validated in multiplayer (user):** Fool, WheelCarrier, WaxCrawler family, stone thrower, cross crawler, Acolyte (both), Jumper (both), Walking tomb, Runner, Reek, Nun, Shield maiden, Firethrower, Flagellant (all three prefabs), Vicious dasher (B9, two-way parry), Menina, boomerang thrower, head thrower, Bishop, coward trapper, jar thrower, drowned corpse, bell carrier, roller (B17), axe roller (B18). Decor breakables and the Prie Dieu restore sync.
 - **Shared helpers added this round:**
@@ -39,7 +39,6 @@ Detail in [PARRY_EXECUTION_SYNC_PLAN.md](PARRY_EXECUTION_SYNC_PLAN.md), sections
 - Hand-over leftovers: a mirrored walk or run is kept until the AI wakes.
 - Retarget enemies when a player leaves: one harmless `NullReferenceException` was seen.
 - PE02 world-reset broadcast.
-- The Legionary spin guard push-back is not mirrored.
 
 ## Tooling
 

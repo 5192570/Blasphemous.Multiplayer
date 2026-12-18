@@ -50,20 +50,20 @@ Build: the branch head (`claude/exciting-babbage-t7cn3q`). Host = Astroprof (ent
 
 ### B19. Legionary (`legionary`) — `16a5534`, `4c4b706`, `8fcff86`, `4e84c47`, `2508098`, `73704a9`
 
-New handler, with a two-way parry built like the vicious dasher's. Vanilla: it walks, chases, then picks a light attack or a spin; its shield blocks normal hits, so it only takes damage in short windows of its attacks and after a parry (the riposte). The third hit while hurt makes it taunt and call lightning on its target. Only the light attack can be parried; a guarded spin pushes it back.
+New handler, with a two-way parry built like the vicious dasher's. Vanilla: it walks, chases, then picks a light attack or a spin; its shield blocks normal hits, so it only takes damage in short windows of its attacks and after a parry (the riposte). The third hit while hurt makes it taunt and call lightning on its target. Only the light attack can be parried; a guarded spin (heavy hit, guard slide) cuts its lunge short (vanilla `OnAttackGuarded`: a 1-unit drift forward over 1 s).
 
-- [ ] Walking, chasing, both attacks and their lunges match on both screens, at the same place and facing. Two light attacks in a row replay twice.
-- [ ] It reacts to the **guest** alone (host far away): chases and attacks them. Its attacks hurt the guest on the guest's screen.
-- [ ] **Guest parries** the light attack: the guest's copy staggers; on the host's screen it staggers too and stops attacking. The guest's riposte damages it (HP labels agree), it plays hurt on both screens, and it resumes. If the guest does not riposte, it recovers after about 0.75 s on both screens.
-- [ ] **Host parries**: same, seen from the guest's screen. While it is staggered by the host's parry, the guest's hits land too.
-- [ ] Hurt: the third hit while hurt makes it taunt on both screens; the lightning strikes the player it targets (on that player's screen).
-- [ ] Death plays once on both screens, either player killing it.
-- [ ] Logs: the host's log shows `[CombatStateSync] Legionary host mirrors parry` and `parry mirror ended: Cracky recovered` (or `: riposte`) around a guest's parry. Each guest parry shows **one** `mirrors parry` line and one `ended` line.
+- [x] Walking, chasing, both attacks and their lunges match on both screens, at the same place and facing. Two light attacks in a row replay twice. (User: syncs fine; it also wanders when it sees no player.)
+- [x] It reacts to the **guest** alone (host far away): chases and attacks them. Its attacks hurt the guest on the guest's screen.
+- [x] **Guest parries** the light attack: the guest's copy staggers; on the host's screen it staggers too and stops attacking. The guest's riposte damages it (HP labels agree), it plays hurt on both screens, and it resumes. If the guest does not riposte, it recovers after about 0.75 s on both screens. (Passed over three runs, ~30 parries; the recovery without a riposte was not watched on purpose.)
+- [ ] **Host parries**: same, seen from the guest's screen. While it is staggered by the host's parry, the guest's hits land too. (Host parry and riposte work; the guest hitting during the host's stagger is not confirmed yet.)
+- [x] Hurt: the third hit while hurt makes it taunt on both screens; the lightning strikes the player it targets (on that player's screen). (Seen striking Cracky.)
+- [ ] Death plays once on both screens, either player killing it. (Guest's lethal riposte: passed twice, `parry mirror ended: enemy died`. Host's killing blow: not tested.)
+- [x] Logs: the host's log shows `[CombatStateSync] Legionary host mirrors parry` and `parry mirror ended: Cracky recovered` (or `: riposte`) around a guest's parry. Each guest parry shows **one** `mirrors parry` line and one `ended` line.
 - [ ] **Host hits it while the guest's parry holds it** (`4e84c47`): on the guest's screen it leaves the parry pose at once and plays hurt with the host. The guest's log shows `own parry ended by the authority's hit`.
 - [ ] **Guest parries, then leaves the room before it recovers** (`4e84c47`): on the host's screen it recovers within about half a second. The host's log shows `parry mirror ended: the parriers left the room`.
 - Note (`8fcff86`): the parry now runs through the shared parry core (`EnemyParrySync`), step 1 of the refactor. Expected: no visible change from the items above. With a third player, two guests parrying the same stagger would keep it on the host until both recover (not testable with two players).
 
-- [ ] **Guest guards the spin** (`2508098`, fixed in `73704a9`; protocol 21: rebuild the server): the **Legionary** (not only the guest, whose guard slide is vanilla) is pushed back on both screens, a moment later on the guest's (one round trip). The guest's log shows `[EnemyGuardSync] Legionary: local guard of its spin sent`; the host's shows `[EnemyGuardSync] Legionary pushed back: Cracky guarded its spin` (or `guard dropped, spin already over here`: report it). The host guarding it pushes it back on both screens too.
+- [x] **Guest guards the spin** (`2508098`, fixed in `73704a9`; protocol 21: rebuild the server): the **Legionary** (not only the guest, whose guard slide is vanilla) ends its spin short on both screens, a moment later on the guest's (one round trip). The guest's log shows `[EnemyGuardSync] Legionary: local guard of its spin sent`; the host's shows `[EnemyGuardSync] Legionary spin cut short: Cracky guarded it` (before `73704a9`'s follow-up: `pushed back: Cracky guarded its spin`), or `guard dropped, spin already over here`: report that. Passed: 11 guards sent, 11 applied, none dropped; the user saw the spin stop short instead of travelling 2–3 units further.
 
 Known, separate (death plan D0): vanilla stops its AI when the **local** player dies, so the host dying freezes it for everyone.
 

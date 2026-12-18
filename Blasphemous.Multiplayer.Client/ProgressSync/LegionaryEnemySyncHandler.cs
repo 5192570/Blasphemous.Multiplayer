@@ -293,7 +293,8 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
     }
 
     // Follower: this client's player guarded the spin. The copy does not move itself (snapshots
-    // do), so the authority plays vanilla's push-back and its snapshots carry it to every screen.
+    // do), so the authority plays vanilla's reaction (the spin lunge cut to a short slow drift
+    // forward) and its snapshots carry it to every screen.
     internal void OnGuardedLocally()
     {
         if (_isAuthority || _legionary == null || IsDead) return;
@@ -311,7 +312,7 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
             return;
         }
         OnAttackGuardedMethod.Invoke(_legionary, null);
-        SharedDiagnosticLogger.Info($"[EnemyGuardSync] Legionary pushed back: {sourcePlayerName} guarded its spin");
+        SharedDiagnosticLogger.Info($"[EnemyGuardSync] Legionary spin cut short: {sourcePlayerName} guarded it");
     }
 
     internal override void ApplyAuthoritativeDamageReaction(bool dead, byte orientation)
@@ -469,7 +470,7 @@ internal static class LegionaryFollowerSpinLungePatch
     private static bool Prefix(LegionaryAnimator __instance) => LegionaryEnemySyncHandler.FindFollower(__instance) == null;
 }
 
-/// <summary>Followers: the guarded-spin push-back (a lerp) stays off the follower copy; the authority plays it.</summary>
+/// <summary>Followers: the guarded-spin reaction (a lerp) stays off the follower copy; the authority plays it.</summary>
 [HarmonyPatch(typeof(LegionaryEnemy), "OnAttackGuarded")]
 internal static class LegionaryFollowerGuardedPushPatch
 {

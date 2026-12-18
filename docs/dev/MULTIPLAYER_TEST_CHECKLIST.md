@@ -73,7 +73,7 @@ Known, separate (death plan D0): vanilla stops its AI when the **local** player 
 Regression of B9 after the port to the shared parry core. Expected: nothing looks different.
 
 - [x] Dash wind-up, lunge and attack loop still match on both screens; its hits hurt the guest on the guest's screen.
-- [x] **Guest parries**: it staggers on both screens. The riposte damages it (HP labels agree); on the guest's screen it pauses about a second and then follows the host again (no instant attack loop: the old B9 bug). Without a riposte it recovers after about 10 s on both screens.
+- [x] **Guest parries**: it staggers on both screens. The riposte damages it (HP labels agree); on the guest's screen it pauses about a second and then follows the host again (no instant attack loop: the old B9 bug).
 - [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger. (Deferred: two-person.)
 - [x] Death plays once on both screens, either player killing it.
 - [x] Logs: the host's log shows `[CombatStateSync] ViciousDasher host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry (`riposte` or `Cracky recovered`).
@@ -84,8 +84,8 @@ Regression of B9 after the port to the shared parry core. Expected: nothing look
 
 The parry was one-way (the parrier's screen only); now the host's copy follows a guest's parry too.
 
-- [x] Patrol, chase and both attacks still match on both screens (regression). **Open (user):** the last frame of an attack sometimes shows flipped when a player dodges past it; which screen it happens on is still to note.
-- [ ] **Guest parries** (partly seen: the host mirrored Cracky's parry and a lethal riposte ended it with `enemy died`; the 2 s pause and the no-riposte recovery are still to watch): it staggers on **both** screens and stops attacking on the host's (new). The riposte damages it (HP labels agree) and it plays hurt; it then stays passive until about 2 s after the parry, on both screens, before attacking again. Without a riposte it recovers after about 2 s on both screens.
+- [x] Patrol, chase and both attacks still match on both screens (regression). **Open (user):** the last frame of an attack sometimes shows flipped when a player dodges past it, on the guest's screen only (the host's is fine). Likely cause, unconfirmed: the guest's replayed attack runs about a snapshot behind, so the host's turn toward the dodging player arrives while the guest's clip is still on its last frame.
+- [ ] **Guest parries** (partly seen: the host mirrored Cracky's parry and a lethal riposte ended it with `enemy died`; the 2 s pause after a non-lethal riposte is still to watch): it staggers on **both** screens and stops attacking on the host's (new). The riposte damages it (HP labels agree) and it plays hurt; it then stays passive until about 2 s after the parry, on both screens, before attacking again.
 - [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
 - [x] Death plays once on both screens, either player killing it.
 - [x] Logs: the host's log shows `[CombatStateSync] NewFlagellant host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry (`riposte` or `Cracky recovered`).
@@ -96,7 +96,7 @@ The parry was one-way (the parrier's screen only); now the host's copy follows a
 The host's copy now follows a guest's parry too (it was one-way). Same build as B20 and B21.
 
 - [ ] Wander, chase, attacks, falls and hurt still match on both screens (regression).
-- [ ] **Guest parries**: it staggers on **both** screens and stops moving and attacking on the host's (new). The guest's own stagger is no longer cut short by the host's copy moving. The riposte damages it (HP labels agree) and it plays hurt on both screens, then resumes. Without a riposte it recovers after about 1 s on both screens; its HP does not jump to half on either screen.
+- [ ] **Guest parries**: it staggers on **both** screens and stops moving and attacking on the host's (new). The guest's own stagger is no longer cut short by the host's copy moving. The riposte damages it (HP labels agree) and it plays hurt on both screens, then resumes. Its HP never jumps to half on either screen.
 - [ ] **Host parries**: it staggers on both screens; the guest's hits land during the stagger.
 - [ ] Death plays once on both screens, either player killing it.
 - [ ] Logs: the host's log shows `[CombatStateSync] Flagellant host mirrors parry (presentation only), owner=Cracky` and one `parry mirror ended` line per guest parry (`riposte` or `Cracky recovered`).

@@ -1,6 +1,6 @@
 # WheelCarrier riposte desync — diagnosis
 
-> **Historical.** Original diagnosis; fixes have since landed. Current state and hard rules: [../ENEMY_SYNC.md](../ENEMY_SYNC.md).
+> **Historical.** Original diagnosis; fixes have since landed. Current state: [../enemies/wheelcarrier.md](../enemies/wheelcarrier.md); hard rules: [../RULES.md](../RULES.md#hard-rules).
 
 Symptom (from the report):
 

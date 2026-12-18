@@ -1,0 +1,31 @@
+# Backlog
+
+Known issues and deferred work that are not tied to one open test. Enemy-specific items live on the enemy's page; this page holds the cross-cutting ones and links to the rest.
+
+## Open issues
+
+| Issue | Evidence | Next step |
+| --- | --- | --- |
+| **Hand-over leftovers** in validated handlers: when a follower copy becomes the authority, the last mirrored walk stays on until its AI wakes (only once a target is in range or seen). Cross crawler, Nun, shield maiden, firethrower and Reek walk in place; the Runner runs in place with heavy contact damage. The new flagellant fixes itself within 2 s. Only visible while nobody is in range. | Code reading, untested | Same fix as `911c10d` (boomerang): call vanilla `StopMovement()` on promotion (the Runner also through its handler's stop). A drafted, compile-checked patch was held outside the repo (`handover_stop_validated.patch` in a cloud session scratchpad, not durable). Waiting for the user's go-ahead, since these handlers are validated. |
+| **The authority player's death freezes some enemies for everyone.** Vanilla `Penitent.OnDead` listeners stop the Runner for good and the vicious dasher, new flagellant and jumper; `EnemyAI` and the crawlers react to the local player being dead. On the authority's copies this stops them for the living teammate until the authority passes on. | Code reading, untested | Answered by the downed state ([plans/DEATH_SYNC.md](plans/DEATH_SYNC.md), D0/D1). |
+| **Penitence PE02 and the shared reset.** `PenitencePE02.OnLevelLoaded` calls `EnemySpawner.RespawnDeadEnemies()` on every scene load; `RespawnDeadEnemiesSync_Patch` broadcasts every call as a Prie Dieu reset, so a player with PE02 would reset a teammate's scene each time. | Code reading, not seen in play | User decision first: send the reset only from `PrieDieu` and keep the penitence's respawn local. |
+| **Retarget when a player leaves:** one harmless `NullReferenceException` seen. | One log | Watch. |
+| **WheelCarrier death blink** after an execution | User, still present | [enemies/wheelcarrier.md](enemies/wheelcarrier.md) |
+
+## Deferred
+
+- **Enemy smoothness** (user's choice to defer): followers trail by the 0.08 s interval plus ~55 ms smoothing plus the network; most visible on sudden sprints. Seen: the drowned corpse's run start (100–300 ms), a roller throw starting late on one screen. Candidate: velocity prediction in `EnemySync` for all followers; discuss before changing validated enemies.
+- **Late-join replay of debug spawns** ([architecture/DEBUG_TOOLS.md](architecture/DEBUG_TOOLS.md#multiplayer-debug-spawns)).
+- **Targeting tuning** (commitment duration, switch margin): the user called it a matter of preference; change only if asked.
+- **Reach rule refinement** (idea, not coded): also count a player within the enemy's attack range as reachable, so a player just below a ledge but inside spear range is attacked as in vanilla (seen: the acolyte hit the guest from the ledge once the host left).
+- **Prie Dieu restriction toggle** and the boss room lock ([plans/COOP_RULES.md](plans/COOP_RULES.md)).
+- **Other players' skills as visuals** (S3 in [plans/SKILL_HITS.md](plans/SKILL_HITS.md)).
+
+## Diagnostics to remove before a release
+
+Debug-only code added while bug hunting (user: track them, remove when done). Remove, or gate behind a debug setting. Keep this list current when adding one.
+
+- `[EnemyTargetDiag]` log lines in `EnemySyncGuards.cs` (sensor target switches, destroyed saved target reset, line of sight allowed) and in `EnemySync.TurnToward` (reach-rule turn). The patches stay; only the logs go.
+- Probes: `EnemyTierProbe`, `EnemyPrefabProbe`, `WheelCarrierVisualProbe` (but keep `DescribeClip`, used by presentation cleanup), `PenitentVisibilityProbe`.
+- `[Footprint]` log in `PenitentFootprint` (the footprint logic stays).
+- **Keep** (user): the debug console tools (`spawn`, `dbg immortal`, `dbg enemies` and the AI descriptions).

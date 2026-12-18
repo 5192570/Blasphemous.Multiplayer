@@ -14,7 +14,7 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 
 /// <summary>
 /// What one enemy shows of a parry. Everything here is presentation: none of it may call the
-/// enemy's native Parry, Execution or Alive (hard rules in ENEMY_SYNC.md).
+/// enemy's native Parry, Execution or Alive (hard rules in docs/devdocs/RULES.md).
 /// </summary>
 internal interface IEnemyParryPresentation
 {
@@ -43,7 +43,7 @@ internal interface IEnemyParryPresentation
 }
 
 /// <summary>
-/// The shared two-way parry episode (PARRY_EXECUTION_SYNC_PLAN.md section 6), one per enemy handler.
+/// The shared two-way parry episode (docs/devdocs/architecture/PARRY_AND_EXECUTION.md), one per enemy handler.
 ///
 /// The player who parries owns the episode: their copy runs the vanilla stagger, recovery and
 /// riposte. A follower owner reports parried (1), then normal (0) when its copy is no longer

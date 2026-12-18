@@ -509,7 +509,7 @@ public static class EnemyDeathSyncManager
     /// The local player's parry or execution changed this enemy's combat state (0 normal, 1 parried,
     /// 2 executable; <see cref="EnemySyncHandler.CombatState"/>). The scene host only advances the
     /// revision; a guest reports it so the host can mirror it. Generic since step 0 of
-    /// PARRY_EXECUTION_SYNC_PLAN.md; the WheelCarrier is the only caller so far.
+    /// docs/devdocs/architecture/PARRY_AND_EXECUTION.md; the WheelCarrier is the only caller so far.
     /// </summary>
     internal static void ReportCombatStateChange(Enemy enemy, byte state, string source)
     {

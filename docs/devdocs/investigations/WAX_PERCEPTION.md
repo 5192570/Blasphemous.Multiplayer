@@ -1,6 +1,6 @@
 # Handoff: WaxCrawler (mudcrawler) does not perceive follower players
 
-> **Historical.** Written mid-investigation on an old Arena branch. The perception bug is resolved via `EnemyRemotePerception`; see [../ENEMY_SYNC.md](../ENEMY_SYNC.md) for current state.
+> **Historical.** Written mid-investigation on an old Arena branch. The perception bug is resolved via `EnemyRemotePerception`; see [../enemies/waxcrawler.md](../enemies/waxcrawler.md) for current state.
 
 **For:** CGPT, continuing while the primary agent is unavailable.
 **Branch:** `arena/b57a79f7-blasphemous-multiplayer` → PR #4 (`enemy-sync-handler-refactor`).

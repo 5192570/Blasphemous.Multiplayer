@@ -42,7 +42,7 @@ public abstract class EnemySyncHandler : MonoBehaviour
     internal abstract bool IsWalking { get; }
     internal virtual byte SpecialState => 0;
 
-    // Two-way parry and execution (docs/dev/PARRY_EXECUTION_SYNC_PLAN.md). The player who parried
+    // Two-way parry and execution (docs/devdocs/architecture/PARRY_AND_EXECUTION.md). The player who parried
     // or executed the enemy owns the episode and reports it (EnemyStateReport); the scene host
     // mirrors it as presentation only. States: 0 normal, 1 parried, 2 executable. Handlers that
     // leave SupportsCombatStateSync off reject reports, so their parries stay local.
@@ -55,7 +55,7 @@ public abstract class EnemySyncHandler : MonoBehaviour
     internal virtual bool SupportsCombatStateSync => ParrySync != null;
     internal virtual byte CombatState => ParrySync != null ? ParrySync.CombatState : CombatStateNormal;
     // Host side of a guest's report: mirror the owner's state. Never call the enemy's native
-    // Parry, Execution or Alive here (hard rules in ENEMY_SYNC.md).
+    // Parry, Execution or Alive here (hard rules in docs/devdocs/RULES.md).
     internal virtual void ApplyRemoteCombatState(byte state, byte orientation, string ownerName) =>
         ParrySync?.ApplyRemote(state, ownerName);
 

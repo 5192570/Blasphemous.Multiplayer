@@ -105,7 +105,7 @@ The death animation (`DEATH` trigger) is set by the Penitent's `AnimatorInyector
 
 Plan level: none. Defaults for the revive hold and decay times are chosen at D3. The D0 groundwork question is decided (7 above).
 
-Related co-op rules (Prie Dieu world reset, boss rooms): [COOP_RULES_NOTES.md](COOP_RULES_NOTES.md).
+Related co-op rules (Prie Dieu world reset, boss rooms): [COOP_RULES.md](COOP_RULES.md).
 
 ## Steps
 

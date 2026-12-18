@@ -73,7 +73,7 @@ internal static class DebugEnemySpawner
         // Tier 1 bulk pass: ground enemies whose code was scanned for room dependencies (scene
         // object lookups, spawn points, teleport/trap/awakener objects) and showed none. Spawn-point
         // configurators only pass optional tuning (dontWalk, float params); defaults apply here.
-        // Each row is untested until its smoke test passes; see DEBUG_ENEMY_SPAWNING.md.
+        // Each row is untested until its smoke test passes; see docs/devdocs/architecture/DEBUG_TOOLS.md.
         new Target("acolyte", "Acolyte", "EN02", Placement.AboveFloor),
         new Target("acolyteb", "AcolyteVariant_B", "EV02", Placement.AboveFloor),
         new Target("axeroller", "AxeRoller", "EN201", Placement.AboveFloor),

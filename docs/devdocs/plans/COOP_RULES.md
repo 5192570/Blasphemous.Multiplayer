@@ -1,4 +1,4 @@
-# Co-op rules: notes
+# Co-op rules (plan)
 
 **Status:** notes from the user, not implemented. Item 2 has a first investigation and a proposed plan (R0–R3); each item still needs the user's agreement before code.
 
@@ -48,12 +48,12 @@ Collect logs of both players while it happens.
 - **R0, probe (log only):** on each scene load, log whether a `BossFightManager` exists (and its `Boss` type), and every `Door` with its `targetScene`. Also log `StartBossFight` and `OnDeathBoss`. A normal play session then gives the boss-scene table and each boss's entry doors.
 - **R1, entry lock:** prefix on `Door.EnterDoor()`. Online with others connected, if the target is a boss scene whose boss is alive and not every connected player is in the current room, refuse: move the player back to the door's `spawnPoint` and show a short popup ("Waiting for all players"), rate-limited.
 - **R2, lock-in:** once any player is in a boss scene with the boss alive, every other door refuses for every player, except a boss entry door. Prie Dieu travel is already blocked in that state (players are in different rooms).
-- **R3, release:** the lock lifts when the boss's `_BOSSDEAD` flag is set (already synced between players by `FlagStates`), at a game over (see [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md)), or when the players who had entered the boss scene leave it (disconnect, quit to menu).
+- **R3, release:** the lock lifts when the boss's `_BOSSDEAD` flag is set (already synced between players by `FlagStates`), at a game over (see [DEATH_SYNC.md](DEATH_SYNC.md)), or when the players who had entered the boss scene leave it (disconnect, quit to menu).
 
 **Answers (user):**
 - Confessor arenas follow the same lock (the R0 probe also has to show how they start and end).
 - A boss room whose boss is dead is free: vanilla turns it into an ordinary room (the first boss's arena becomes a plain passage).
 - Popup shown to a player who walks into a locked boss entry while others are elsewhere: a generic "Waiting for all players before the boss" for now (user); better wording later.
-- What a downed player sees in an arena (camera on the arena, body ignored by enemies) belongs to the death plan: [DEATH_SYNC_PLAN.md](DEATH_SYNC_PLAN.md), boss arenas.
+- What a downed player sees in an arena (camera on the arena, body ignored by enemies) belongs to the death plan: [DEATH_SYNC.md](DEATH_SYNC.md), boss arenas.
 
 Related: the death plan's boss arena rule (no give-up; downed players get up when the boss dies).

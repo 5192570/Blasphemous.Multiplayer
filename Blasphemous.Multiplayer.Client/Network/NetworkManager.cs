@@ -828,7 +828,7 @@ namespace Blasphemous.Multiplayer.Client.Network
         public void SendEnemyPropEvent(string sceneName, string ownerId, int generation, long epoch, byte op, int index, Vector2 position)
         {
             if (!IsConnected || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(ownerId) ||
-                generation < 0 || epoch < 0 || op > 1 || index <= 0) return;
+                generation < 0 || epoch < 0 || op > ProgressSync.EnemySyncHandler.PropGuarded || index <= 0) return;
             using (MemoryStream stream = new MemoryStream())
             using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8))
             {
@@ -850,7 +850,7 @@ namespace Blasphemous.Multiplayer.Client.Network
                     int generation = reader.ReadInt32(); long epoch = reader.ReadInt64();
                     byte op = reader.ReadByte(); int index = reader.ReadInt32();
                     float x = reader.ReadSingle(); float y = reader.ReadSingle();
-                    if (stream.Position != stream.Length || op > 1 || index <= 0) return;
+                    if (stream.Position != stream.Length || op > ProgressSync.EnemySyncHandler.PropGuarded || index <= 0) return;
                     EnemyPropSync.ApplyRemote(sourcePlayerName, sceneName, ownerId, generation, op, index, new Vector2(x, y));
                 }
             }

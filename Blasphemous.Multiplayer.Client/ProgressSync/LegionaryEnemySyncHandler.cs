@@ -298,13 +298,18 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
     {
         if (_isAuthority || _legionary == null || IsDead) return;
         EnemyPropSync.Send(_legionary, PropGuarded, 1, _legionary.transform.position);
+        SharedDiagnosticLogger.Info("[EnemyGuardSync] Legionary: local guard of its spin sent to the authority");
     }
 
     internal override void ApplyRemotePropEvent(byte op, int index, Vector2 position, string sourcePlayerName)
     {
         if (op != PropGuarded || !_isAuthority || _legionary == null || IsDead || OnAttackGuardedMethod == null) return;
         // Stale reports (the spin already over here) are dropped.
-        if (CurrentPhase() != PhaseSpinAttack) return;
+        if (CurrentPhase() != PhaseSpinAttack)
+        {
+            SharedDiagnosticLogger.Info($"[EnemyGuardSync] Legionary: {sourcePlayerName}'s guard dropped, spin already over here");
+            return;
+        }
         OnAttackGuardedMethod.Invoke(_legionary, null);
         SharedDiagnosticLogger.Info($"[EnemyGuardSync] Legionary pushed back: {sourcePlayerName} guarded its spin");
     }

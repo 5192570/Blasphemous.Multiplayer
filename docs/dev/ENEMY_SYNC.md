@@ -7,7 +7,17 @@ How enemies are shared between players, what has been validated, what is still o
 - **Scene host authority.** Per scene, one client is the authority (server `SceneAuthorityManager`). It runs native AI and publishes snapshots; other clients show a puppet.
 - **Per spawned instance.** Each enemy is identified by its authored scene spawn point (`SpawningId` plus position). Generation/revision numbers in `EnemyDeathSyncManager` keep death/respawn consistent.
 - **Opt-in by type.** `EnemySyncManager.HandlerTypes` is the only gate. A row maps an enemy class to a thin adapter (`EnemySyncHandler`). Unsupported enemies are left fully native.
-- Protocol version: **16**.
+- Protocol version: **21**.
+
+### Design intent
+
+**The native feeling of playing real co-op together.** Each player fights their own local copy of every enemy: their hits, parries and the enemy's attacks on their own body resolve on their own machine at once, like single-player. The scene authority referees the results that everyone must agree on (HP, death, staggers, when an attack starts) and drives the AI, scene by scene. It is not a single host streaming its game to the others, where every hit would wait for a round trip.
+
+The trade-off is accepted: the other player's screen may lag or rubber-band a little, as with a large monster in older Monster Hunter games, as long as both copies follow the same script. Triage reports by that line:
+
+- **Cosmetic** (the other screen looks slightly off): low priority, fix when cheap.
+- **Outcome** (someone takes or deals different damage): fix when it is more than rare lag.
+- **Script broken** (an enemy stops following its script for one player: never wakes, stands idle, misses attacks): fix.
 
 Keep this model. Avoid a broad sync redesign, speculative tier hierarchies or capability registries without a demonstrated need.
 
@@ -24,7 +34,7 @@ Keep this model. Avoid a broad sync redesign, speculative tier hierarchies or ca
 | `EnemyRemotePerception.cs` | Lets authority-side sensors "see/hear" remote players' puppets; sensor-list mirroring and cleanup. A puppet is tested with the real Penitent's collider boxes (`PenitentFootprint.cs`), so it is noticed at the same range. |
 | `PenitentFootprint.cs` | Measures the local Penitent's colliders a given sensor accepts (CollisionSensor mask, or the Penitent tag for the `CheckTrigger2D` bridge), relative to its feet and mirrored for both facings; remeasured every 2 s; one `[Footprint]` log line per sensor kind. |
 | `LegionaryEnemySyncHandler.cs` | The legionary: animator state plus an action counter as SpecialState, two-way parry (the dasher's scheme). |
-| `EnemyParrySync.cs` | The shared two-way parry core (PARRY_EXECUTION_SYNC_PLAN.md section 6): the episode (owner set, reports, ending it), the presentation interface each enemy implements, and the generic report and recovery patches. Used by the legionary; the dasher and the WheelCarrier still have their own code. |
+| `EnemyParrySync.cs` | The shared two-way parry core (PARRY_EXECUTION_SYNC_PLAN.md section 6): the episode (owner set, reports, ending it), the presentation interface each enemy implements, and the generic report and recovery patches. Used by the legionary, the vicious dasher, both flagellants and the shield maiden; the acolyte is the next port, and the WheelCarrier keeps its own code until last. |
 | `EnemyShotTracker.cs` | Shared destruction for an enemy's projectiles over `EnemyPropEvent`: the authority numbers shots, followers pair the numbers with their own shots in firing order, and a shot destroyed by a hit (not by expiry) is destroyed on every screen. Used by the roller and the axe roller. |
 | `EnemyDeathSyncManager.cs` | Spawn identity, generation/revision, damage/death transport. Change lifecycle code here cautiously. |
 | `EnemyDiagnostics.cs` | On/off switches for enemy-specific diagnostics (all off by default). |

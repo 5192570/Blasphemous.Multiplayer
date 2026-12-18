@@ -80,6 +80,6 @@ Cloud sessions use a scratch compile harness against the real game DLLs. It prin
 
 ## History of this folder
 
-Rebuilt from the old `docs/dev/` folder, which repeated facts across HANDOFF, ENEMY_SYNC, the test checklist and the parry plan. The old files are in git history (last version: the commit before the deletion of `docs/dev/`). The old test checklist's full passed-test lines are in its git history before `0bb4b29`.
+Rebuilt from the old `docs/dev/` folder, which repeated facts across HANDOFF, ENEMY_SYNC, the test checklist and the parry plan. The old folder is intact at commit `76db7a7` (removed in `3e46a12`). The old test checklist's full passed-test lines are in its git history before `0bb4b29`.
 
 Earlier sessions ran on hash-named `arena/*` branches (snapshots, not places to continue). Pull requests [#4](https://github.com/5192570/Blasphemous.Multiplayer/pull/4) (enemy sync handler refactor) and [#5](https://github.com/5192570/Blasphemous.Multiplayer/pull/5) (handoff) are merged into `main`; [#6](https://github.com/5192570/Blasphemous.Multiplayer/pull/6) (offline debug spawner) was continued on `claude/exciting-babbage-t7cn3q`, the current work branch.

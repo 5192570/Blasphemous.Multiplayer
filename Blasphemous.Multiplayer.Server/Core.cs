@@ -2,6 +2,7 @@
 using Blasphemous.Multiplayer.Server.Models;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Blasphemous.Multiplayer.Server;
 
@@ -20,6 +21,9 @@ internal static class Core
         }
     }
 
+    // The command parser sets these properties by reflection only, so trimming the published server
+    // removes their setters and any argument (-p, -mp, -ps) crashes it at startup.
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(ServerArguments))]
     static void Main(string[] args)
     {
         // Title

@@ -68,10 +68,13 @@ main() {
 
     step "Copying the mod to player 1 (player 2 copies it from there when it starts)"
     cp -r "$repo/publish/BlasClient/." "$GAME_DIR/Modding/"
-    local config="$GAME_DIR/BepInEx/config/Blasphemous.Multiplayer.Client.cfg"
-    if ! grep -qs '^AcceptInputInBackground = true' "$config"; then
-        echo "Note: AcceptInputInBackground is not on in $config, so an unfocused copy ignores its controller."
-    fi
+    local copy config
+    for copy in "$GAME_DIR" "$(dirname "$PLAYER2_START")/player2/game"; do
+        config="$copy/BepInEx/config/Blasphemous.Multiplayer.Client.cfg"
+        if ! grep -qs '^AcceptInputInBackground = true' "$config"; then
+            echo "Note: AcceptInputInBackground is not on in $config, so that copy ignores its controller while unfocused."
+        fi
+    done
 
     if (( ! launch )); then
         step "Done (--no-launch)"

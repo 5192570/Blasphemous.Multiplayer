@@ -8,6 +8,7 @@
 #
 # The server stays in this terminal: press Esc here to stop it. The games keep running.
 # Its output is also kept in publish/server.log, until the next run.
+# Player 1's window goes top left and player 2's bottom right; for about 30 s they snap back if moved.
 # Both copies get AcceptInputInBackground and AutoConnect switched on in their mod config.
 # Every path below can be overridden with an environment variable of the same name.
 set -euo pipefail
@@ -106,13 +107,49 @@ start_games() {
     # BepInEx starts a new log each run and writes this line once the mods are loaded.
     for (( i = 0; i < PLAYER1_TIMEOUT; i++ )); do
         if [[ "$log" -nt "$started" ]] && grep -qs 'Chainloader startup complete' "$log"; then
+            local first
+            first="$(game_windows | head -n 1)"
             step "Starting player 2"
             setsid "$PLAYER2_START" >"${TMPDIR:-/tmp}/blas-player2.log" 2>&1 </dev/null &
+            place_windows "$first" || echo "Note: the windows were not placed."
             return
         fi
         sleep 1
     done
     die "player 1 did not load its mods within $PLAYER1_TIMEOUT s: player 2 not started (run $PLAYER2_START by hand)"
+}
+
+# IDs of the game's windows (the server's terminal has a longer title).
+game_windows() { wmctrl -l 2>/dev/null | awk '$4 == "Blasphemous" && NF == 4 { print $1 }' || true; }
+
+# Player 1 (the window that was there first) goes top left, player 2 bottom right, inside the main
+# monitor's usable area. Repeated for a while, because the game sets its window again as it loads.
+place_windows() {
+    local first="$1" second="" i
+    [[ -n "$first" ]] && command -v xrandr xprop >/dev/null || return 1
+    for (( i = 0; i < 60; i++ )); do
+        second="$(game_windows | grep -vx "$first" | head -n 1 || true)"
+        [[ -n "$second" ]] && break
+        sleep 1
+    done
+    [[ -n "$second" ]] || return 1
+
+    # The work area is one box over all monitors, so cut it to the main one.
+    local mw mh mx my wx wy ww wh left top right bottom
+    read -r mw mh mx my < <(xrandr --query | sed -nE 's/.* connected primary ([0-9]+)x([0-9]+)\+([0-9]+)\+([0-9]+).*/\1 \2 \3 \4/p') || return 1
+    read -r wx wy ww wh < <(xprop -root _NET_WORKAREA | sed -nE 's/.*= ([0-9]+), ([0-9]+), ([0-9]+), ([0-9]+).*/\1 \2 \3 \4/p') || return 1
+    left=$(( mx > wx ? mx : wx )); top=$(( my > wy ? my : wy ))
+    right=$(( mx + mw < wx + ww ? mx + mw : wx + ww ))
+    bottom=$(( my + mh < wy + wh ? my + mh : wy + wh ))
+
+    # Positions are the game area without the frame: a 1 px border, and 35 px with the title bar.
+    local border=1 title=35 width height
+    for (( i = 0; i < 15; i++ )); do
+        read -r width height < <(wmctrl -lG | awk -v id="$second" '$1 == id { print $5, $6 }') || return 0
+        wmctrl -ir "$first" -e "0,$(( left + border )),$(( top + title )),-1,-1" || return 0
+        wmctrl -ir "$second" -e "0,$(( right - width - border )),$(( bottom - height - border )),-1,-1" || return 0
+        sleep 2
+    done
 }
 
 # Sets a [General] on/off setting of a BepInEx config to true, adding it if the mod has not yet.

@@ -13,11 +13,12 @@ One page: where work stands and what comes next. Replace it each session; never 
 - **Since the migration** (both untested in game): a copy that loses focus while loading now switches its keyboard and mouse off (`5911d54`, T2); the published server no longer crashes when started with arguments such as `-p 27051` (`88ed522`, checked with a plain TCP connection).
 - **Local build works:** .NET 8 SDK in `~/.dotnet` on the user's PC (not on `PATH`); 88ed522 built with no errors and the access check showed only the known harmless lines. Zips in `publish/88ed522/` of the user's checkout.
 - **First one-PC session worked** (user, 24 December): `tools/coop-test/coop-test.sh` starts everything, both copies connect and see each other. No enemy spawned yet (rest of T3), T2 not reported yet.
-- **Implemented, untested in game:** `AutoConnect` (joins the last server when the first save loads) and the window placement in the script.
+- **Validated (user, 24 December):** `AutoConnect` (joins the last server when the first save loads) and the window placement in the script.
 - **Docs:** rebuilt into this folder (`docs/devdocs/`); the old `docs/dev/` is deleted (in git history).
 
 ## Next steps, in order
 
+0. The first boss fight, in its own thread (user's choice). The enemy tests below are postponed until then.
 1. T2 and T3 (the new setup), then B25 and the two-player items in [TESTING.md](TESTING.md). Fix what they show.
 2. **Execution stage** (owner-only window): [architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md#execution-stage-plan). Then the WheelCarrier onto the parry core, last.
 3. Death plan D0 ([plans/DEATH_SYNC.md](plans/DEATH_SYNC.md)), co-op rules R0–R3 ([plans/COOP_RULES.md](plans/COOP_RULES.md)), skill hits S1–S2 ([plans/SKILL_HITS.md](plans/SKILL_HITS.md)).

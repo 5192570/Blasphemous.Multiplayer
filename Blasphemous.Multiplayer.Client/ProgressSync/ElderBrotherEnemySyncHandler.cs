@@ -1,5 +1,6 @@
 using System.Reflection;
 using Framework.FrameworkCore;
+using Blasphemous.Multiplayer.Client.Network;
 using Framework.Managers;
 using Gameplay.GameControllers.Bosses.ElderBrother;
 using Gameplay.GameControllers.Bosses.Quirce.Attack;

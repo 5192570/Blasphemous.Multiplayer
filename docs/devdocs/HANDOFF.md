@@ -4,12 +4,15 @@ One page: where work stands and what comes next. Replace it each session; never 
 
 ## Where we are
 
-- **Branch:** `claude/exciting-babbage-t7cn3q`. **Protocol 21** (rebuild the server after a pull that bumps it; [architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
+- **Branch:** `claude/project-thread-0vx1xs` (continues `claude/exciting-babbage-t7cn3q`). **Protocol 21** (rebuild the server after a pull that bumps it; [architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
 - **Enemies:** 27 pages in [enemies/](enemies/README.md), all synced; status per enemy in the table there.
 - **Parry core** ([architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md)): Legionary, vicious dasher, both flagellants, shield maiden and acolyte are on it and passed their one-person tests. The two-person items wait for a second player ([TESTING.md](TESTING.md)).
 - **Co-op reach rule** (acolyte, old and new flagellant; `e12efd3` … `75352ad`): the acolyte turn passed (user). Turn-before-attack, the flagellants and the edge cases are open (B25 in [TESTING.md](TESTING.md)).
 - **`acolyteb` walking on air** at a step edge: vanilla (the offline check reproduced it), not fixing ([enemies/acolyte.md](enemies/acolyte.md)).
 - **Test setup changed:** one Linux PC running two copies of the game and the server (details in [TESTING.md](TESTING.md#setup)). The two-player items can now be run alone once `AcceptInputInBackground` (T2) passes.
+- **Since the migration** (both untested in game): a copy that loses focus while loading now switches its keyboard and mouse off (`5911d54`, T2); the published server no longer crashes when started with arguments such as `-p 27051` (`88ed522`, checked with a plain TCP connection).
+- **Local build works:** .NET 8 SDK in `~/.dotnet` on the user's PC (not on `PATH`); 88ed522 built with no errors and the access check showed only the known harmless lines. Zips in `publish/88ed522/` of the user's checkout.
+- **Blocks T2 and T3:** player 1's `Modding/plugins` is empty (no co-op mod, ModdingAPI or CheatConsole), seen 24 December.
 - **Docs:** rebuilt into this folder (`docs/devdocs/`); the old `docs/dev/` is deleted (in git history).
 
 ## Next steps, in order

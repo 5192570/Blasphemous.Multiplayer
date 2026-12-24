@@ -40,6 +40,8 @@ public abstract class EnemySyncHandler : MonoBehaviour
     internal virtual void OnAuthorityContextChanged(string reason) { }
 
     internal abstract bool IsWalking { get; }
+    // True while this follower copy moves itself (a replayed jump): snapshot positions wait.
+    internal virtual bool HoldsFollowerPosition => false;
     internal virtual byte SpecialState => 0;
 
     // Two-way parry and execution (docs/devdocs/architecture/PARRY_AND_EXECUTION.md). The player who parried

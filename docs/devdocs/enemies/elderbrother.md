@@ -1,0 +1,23 @@
+# Warden of the Silent Sorrow (boss, `ElderBrother`)
+
+**Status:** synced, **untested in game**. First boss. Arena zone `D17Z01`.
+
+## Vanilla
+- The scene script plays the intro (`ElderBrotherIntroDummy`), which calls `IntroJump`; a tree then repeats `LaunchRandomAction` while the boss is available.
+- **Jump slam:** 0.65 s wind-up, then `BossJumpAttack.Use` toward the local Penitent (plus its velocity). Hits in the air and at the landing.
+- **Ground smash:** wind-up, then two `BossAreaSummonAttack`s in a line toward the facing side.
+
+## Co-op
+- Identity `BOSS|ElderBrother` (`BossSyncIdentity`): no spawn point needed. HP, hits and death use the shared enemy path.
+- The authority picks actions and sends wind-up and launch/smash as prop events (op 0, index = sequence * 8 + kind). No protocol change.
+- Followers refuse `LaunchAction`, replay the events with the vanilla attacks (damage to their own player) and hold their snapshot position during the intro and jumps.
+- The jump aims at the authority's committed (nearest) player.
+- Each client plays the intro from its own scene script.
+
+## Known limits
+- No boss room lock yet ([../plans/COOP_RULES.md](../plans/COOP_RULES.md)): enter together.
+- A player who enters mid-fight plays the intro until the authority's next action.
+- If the authority dies, the hand-over happens only when it leaves the room ([../BACKLOG.md](../BACKLOG.md#open-issues)).
+
+## Logs
+`[BossSync] Sent kind=...` (authority), `[BossSync] Replaying kind=...` (follower). Kinds: 1 jump wind-up, 2 jump, 3/4 smash wind-up, 5/6 smash (right/left).

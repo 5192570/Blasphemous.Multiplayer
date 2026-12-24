@@ -163,7 +163,7 @@ public sealed class EnemySync : MonoBehaviour
         {
             if (EnemyDeathSyncManager.TryTakePendingRemoteHealth(_enemy, _generation, out float pendingHealth))
                 ApplyHealth(pendingHealth);
-            if (!_hasSnapshot) return;
+            if (!_hasSnapshot || _handler.HoldsFollowerPosition) return;
             float blend = 1f - Mathf.Exp(-18f * Time.deltaTime);
             _enemy.transform.position = Vector3.Lerp(_enemy.transform.position, _targetPosition, blend);
         }

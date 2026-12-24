@@ -78,6 +78,16 @@ A ground enemy that sees a player it cannot walk to (ledge, gap, more than 4 uni
 - [ ] T3 **First session on the one-PC setup:** both copies connect to the local server with different names; spawn an enemy; both see it.
 - [ ] T1 `dbg execution heavy` / `any` offline on an executable enemy: a killing heavy hit (`heavy`) or any hit (`any`) opens its execution. Implemented, never tested ([architecture/DEBUG_TOOLS.md](architecture/DEBUG_TOOLS.md)).
 
+## Open: first boss (Warden of the Silent Sorrow)
+
+Back up both saves first, so the fight can be repeated. Both players rest at the shrine before the arena, then walk in together, host first. Details: [enemies/elderbrother.md](enemies/elderbrother.md).
+
+- [ ] W.1 Intro plays on both screens and the fight starts on both.
+- [ ] W.2 Jump slam: same landing spot on both screens; it can jump at the guest; it hurts only the player it hits.
+- [ ] W.3 Ground smash: same side and timing on both screens; each player can be hit and can jump it.
+- [ ] W.4 Hits from either player lower the same HP bar.
+- [ ] W.5 Killed by the host, then (from the backup) by the guest: it dies once on both screens, the life bar and music end, and the room opens.
+
 ## Open: two-player items (input on both sides at once)
 
 These waited for a second person. With the one-PC setup and T2 passing, you can run them alone (one controller per copy). Items that need three players (two guests in one parry) still wait.

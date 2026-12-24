@@ -262,13 +262,13 @@ public static class EnemyDeathSyncManager
 
         string key = MakeGenerationKey(sceneName, spawnPointId);
         if (GetGeneration(key) != generation) return;
-        if (DebugEnemyRegistry.IsDebugId(spawnPointId))
+        if (HasNoSpawnPoint(spawnPointId))
         {
-            // Debug instances have no spawn point to create or queue against: apply or drop.
-            if (DebugEnemyRegistry.TryGetEnemy(sceneName, spawnPointId, out Enemy debugEnemy))
+            // Debug instances and bosses have no spawn point to create or queue against: apply or drop.
+            if (TryResolveEnemy(sceneName, spawnPointId, out Enemy debugEnemy, out EnemySpawnPoint _) && debugEnemy != null)
                 ApplyDamageReportToEnemy(sceneName, spawnPointId, generation, epoch, sourcePlayerName, hitId, resolvedDamage, impactAudioId, damageType, orientation, debugEnemy);
             else
-                SharedDiagnosticLogger.Warn($"[EnemyDamageSync] Dropped hit for unknown debug enemy scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, hit={hitId}");
+                SharedDiagnosticLogger.Warn($"[EnemyDamageSync] Dropped hit for unknown debug enemy or boss scene={sceneName}, spawn={spawnPointId}, source={sourcePlayerName}, hit={hitId}");
             return;
         }
         if (!TryFindSpawnPoint(sceneName, spawnPointId, out EnemySpawnPoint point))
@@ -751,11 +751,11 @@ public static class EnemyDeathSyncManager
         if (!AcceptRevision(sceneName, spawnPointId, generation, epoch, revision, "death")) return;
         generations[key] = current + 1;
 
-        if (DebugEnemyRegistry.IsDebugId(spawnPointId))
+        if (HasNoSpawnPoint(spawnPointId))
         {
-            // Debug instances never respawn, so there is nothing to suppress later: apply now or not at all.
+            // Debug instances never respawn (a dead boss stays dead through its synced flag), so there is nothing to suppress later: apply now or not at all.
             if (Core.LevelManager.currentLevel != null && Core.LevelManager.currentLevel.LevelName == sceneName &&
-                DebugEnemyRegistry.TryGetEnemy(sceneName, spawnPointId, out Enemy debugEnemy))
+                TryResolveEnemy(sceneName, spawnPointId, out Enemy debugEnemy, out EnemySpawnPoint _) && debugEnemy != null)
                 ApplyNativeRemoteDeath(sceneName, spawnPointId, generation, debugEnemy);
             SharedDiagnosticLogger.Info($"[EnemyDeathSync] Recorded remote debug-enemy death scene={sceneName}, spawn={spawnPointId}, generation={generation}, epoch={epoch}, revision={revision}");
             return;
@@ -1013,10 +1013,14 @@ public static class EnemyDeathSyncManager
         return false;
     }
 
+    private static bool HasNoSpawnPoint(string identity) =>
+        DebugEnemyRegistry.IsDebugId(identity) || BossSyncIdentity.IsBossId(identity);
+
     /// <summary>Enemy → sync ID: a debug-registry ID, else the authored spawn-point identity.</summary>
     private static bool TryResolveIdentity(string sceneName, Enemy enemy, out string identity)
     {
         if (DebugEnemyRegistry.TryGetId(sceneName, enemy, out identity)) return true;
+        if (BossSyncIdentity.TryGetId(enemy, out identity)) return true;
         return TryFindSpawnPoint(sceneName, enemy, out EnemySpawnPoint _, out identity);
     }
 
@@ -1030,6 +1034,8 @@ public static class EnemyDeathSyncManager
         point = null;
         if (DebugEnemyRegistry.IsDebugId(identity))
             return DebugEnemyRegistry.TryGetEnemy(sceneName, identity, out enemy);
+        if (BossSyncIdentity.IsBossId(identity))
+            return BossSyncIdentity.TryGetEnemy(identity, out enemy);
         if (!TryFindSpawnPoint(sceneName, identity, out point)) return false;
         enemy = point.SpawnedEnemy;
         return true;

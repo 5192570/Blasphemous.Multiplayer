@@ -339,6 +339,8 @@ internal static class CheckTrigger2DRemotePlayerPatch
         if (__instance.specifiedTagOnly && __instance.objectTag != "Penitent") return;
         Collider2D sensor = __instance.agent;
         if (!RemoteTriggerSensorBridge.TryGetAuthorityOwner(sensor, out EnemySync owner)) return;
+        // Vanilla still senses a downed local body.
+        if (Coop.CoopDeathAccess.LocalDowned) __result = false;
         Apply(__instance, ref __result, sensor, owner);
         RemoteTriggerSensorBridge.LogTargetSwitch(owner, __state, ReadSaved(__instance, out _), "sensor " + sensor.name);
     }

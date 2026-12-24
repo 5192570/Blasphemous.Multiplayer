@@ -12,6 +12,7 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync.Helpers.PersistentObjects
         {
             if (Main.Multiplayer.ProgressManager.CurrentlyUpdatingProgress) return;
 
+            Main.Multiplayer.CoopDeathManager.NoteLocalRest();
             string persistentId = __instance.GetPersistenID();
             ModLog.Info($"Used PrieDieu: {persistentId}");
             Main.Multiplayer.ProgressManager.UsePersistentObject(persistentId);
@@ -46,7 +47,8 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync.Helpers.PersistentObjects
 
             foreach (var player in connectedPlayers)
             {
-                if (player.CurrentScene != currentScene)
+                // A stuck player is on the death screen until someone rests.
+                if (player.CurrentScene != currentScene && player.LifeState != Common.Enums.PlayerLifeState.Stuck)
                     return false;
             }
 

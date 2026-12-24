@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using Blasphemous.Multiplayer.Common.Enums;
+using System.Text;
 
 namespace Blasphemous.Multiplayer.Server.Models;
 
@@ -15,6 +16,9 @@ public class PlayerInfo
     public ushort ping;
 
     public string sceneName;
+
+    public PlayerLifeState lifeState;
+    public bool inBossFight;
 
     public PlayerInfo(string name, byte team)
     {

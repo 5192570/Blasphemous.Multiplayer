@@ -95,3 +95,11 @@ stmeat: amélioration de sanctuaire
 stbead: nombre de perles maximum
 stfknm: nombre de flasques maximum
 stfkhl: force des flasques
+down: is down!
+stuck: has no self-resurrection left
+youdown: You are down. A teammate can revive you.
+youstuck: No self-resurrection left. Waiting for a Prie Dieu rest.
+reviving: is reviving you
+revive: Hold Interact to revive
+giveup: Hold Interact to give up
+charges: charges

@@ -2,6 +2,7 @@ using Blasphemous.CheatConsole;
 using Blasphemous.ModdingAPI;
 using Blasphemous.ModdingAPI.Helpers;
 using Blasphemous.ModdingAPI.Persistence;
+using Blasphemous.Multiplayer.Client.Coop;
 using Blasphemous.Multiplayer.Client.Data;
 using Blasphemous.Multiplayer.Client.Map;
 using Blasphemous.Multiplayer.Client.Network;
@@ -34,6 +35,7 @@ public class Multiplayer : BlasMod, ISlotPersistentMod<MultiplayerSlotData>, IGl
     public ProgressManager ProgressManager { get; private set; }
     public DamageCalculator DamageCalculator { get; private set; }
     public PingManager PingManager { get; private set; }
+    public CoopDeathManager CoopDeathManager { get; private set; }
 
     // Game status
     public bool RandomizerMode => ModHelper.IsModLoadedByName("Randomizer");
@@ -70,6 +72,7 @@ public class Multiplayer : BlasMod, ISlotPersistentMod<MultiplayerSlotData>, IGl
         ProgressManager = new ProgressManager();
         DamageCalculator = new DamageCalculator();
         PingManager = new PingManager();
+        CoopDeathManager = new CoopDeathManager();
 
         NetworkManager.OnConnect += OnConnect;
 
@@ -96,6 +99,7 @@ public class Multiplayer : BlasMod, ISlotPersistentMod<MultiplayerSlotData>, IGl
     {
         EnemyDeathSyncManager.ResetSession();
         NotificationManager.DisplayNotification(LocalizationHandler.Localize("dcon"));
+        CoopDeathManager.Disconnected();
         ProgressManager.ResetProgressSentStatus();
         OtherPlayerManager.RemoveAllConnectedPlayers();
         OtherPlayerManager.RemoveAllActivePlayers();
@@ -127,6 +131,7 @@ public class Multiplayer : BlasMod, ISlotPersistentMod<MultiplayerSlotData>, IGl
             ProgressManager.SendAllProgress();
             ProgressSync.BreakableSyncManager.ApplyKnownBreaksOnLoad();
         }
+        CoopDeathManager.LevelLoaded(CurrentlyInLevel);
 
         if (newLevel == "D06Z01S01")
             FixElevatorLevers();
@@ -156,6 +161,7 @@ public class Multiplayer : BlasMod, ISlotPersistentMod<MultiplayerSlotData>, IGl
             MainPlayerManager.Update();
             OtherPlayerManager.Update();
             ProgressManager.Update();
+            CoopDeathManager.Update();
         }
 
         NetworkManager.SendQueue();
@@ -207,6 +213,7 @@ public class Multiplayer : BlasMod, ISlotPersistentMod<MultiplayerSlotData>, IGl
             NetworkManager.SendEnterScene(Core.LevelManager.currentLevel.LevelName);
             OtherPlayerManager.AddNametag(PlayerName, true);
             ProgressManager.SendAllProgress();
+            CoopDeathManager.SendState();
         }
 
         NotificationManager.DisplayNotification(LocalizationHandler.Localize("con"));

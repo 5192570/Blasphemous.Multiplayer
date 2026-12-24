@@ -23,9 +23,10 @@ Start here. Player-facing docs (`../README.md`, `../SETTINGS.md`, `../PVP_BALANC
 | [architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md) | The shared parry core, the execution stage plan and its decisions. |
 | [architecture/PROTOCOL.md](architecture/PROTOCOL.md) | Protocol version, message types, version history. |
 | [architecture/WORLD_SYNC.md](architecture/WORLD_SYNC.md) | Breakables, Prie Dieu world reset and its room restriction. |
+| [architecture/DEATH.md](architecture/DEATH.md) | Player death online: downed, revive, self-resurrection, game over. |
 | [architecture/DEBUG_TOOLS.md](architecture/DEBUG_TOOLS.md) | `spawn` and `dbg` commands, the debug spawner, multiplayer debug spawns. |
 | [enemies/README.md](enemies/README.md) | Status table of every synced enemy, one page per enemy, candidates not yet synced. |
-| [plans/DEATH_SYNC.md](plans/DEATH_SYNC.md) | Player death online (downed, revive, self-resurrection, game over). Plan. |
+| [plans/DEATH_SYNC.md](plans/DEATH_SYNC.md) | The agreed rules for player death online. |
 | [plans/COOP_RULES.md](plans/COOP_RULES.md) | Prie Dieu rule, boss room entry lock. Notes and plan. |
 | [plans/SKILL_HITS.md](plans/SKILL_HITS.md) | Penitent skills that only damage on the caster's game. Plan. |
 | [investigations/](investigations/README.md) | Long bug hunts kept as evidence (WheelCarrier execution chain and riposte desync, Wax perception), plus raw logs. Historical. |

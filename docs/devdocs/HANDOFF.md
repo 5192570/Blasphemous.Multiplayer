@@ -4,6 +4,7 @@ One page: where work stands and what comes next. Replace it each session; never 
 
 ## Where we are
 
+- **Co-op death** (branch `claude/project-thread-7nt3vl`, on top of the first boss branch): implemented, **untested in game**, protocol 22 ([architecture/DEATH.md](architecture/DEATH.md); test items D.1 to D.8 in [TESTING.md](TESTING.md)). The notes below predate it.
 - **Branch:** `claude/project-thread-0vx1xs` (continues `claude/exciting-babbage-t7cn3q`). **Protocol 21** (rebuild the server after a pull that bumps it; [architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
 - **Enemies:** 27 pages in [enemies/](enemies/README.md), all synced; status per enemy in the table there.
 - **Parry core** ([architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md)): Legionary, vicious dasher, both flagellants, shield maiden and acolyte are on it and passed their one-person tests. The two-person items wait for a second player ([TESTING.md](TESTING.md)).
@@ -21,7 +22,7 @@ One page: where work stands and what comes next. Replace it each session; never 
 0. The first boss fight, in its own thread (user's choice). The enemy tests below are postponed until then.
 1. T2 and T3 (the new setup), then B25 and the two-player items in [TESTING.md](TESTING.md). Fix what they show.
 2. **Execution stage** (owner-only window): [architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md#execution-stage-plan). Then the WheelCarrier onto the parry core, last.
-3. Death plan D0 ([plans/DEATH_SYNC.md](plans/DEATH_SYNC.md)), co-op rules R0–R3 ([plans/COOP_RULES.md](plans/COOP_RULES.md)), skill hits S1–S2 ([plans/SKILL_HITS.md](plans/SKILL_HITS.md)).
+3. Co-op death test items D.1 to D.8, then co-op rules R0–R3 ([plans/COOP_RULES.md](plans/COOP_RULES.md)), skill hits S1–S2 ([plans/SKILL_HITS.md](plans/SKILL_HITS.md)).
 4. Possible new ports, assessed: FlyingPortrait, LanceAngel, GhostKnight ([enemies/CANDIDATES.md](enemies/CANDIDATES.md)).
 
 Open issues and deferred work: [BACKLOG.md](BACKLOG.md). Working rules: [RULES.md](RULES.md).

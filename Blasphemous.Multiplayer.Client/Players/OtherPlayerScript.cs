@@ -1,6 +1,7 @@
 ﻿using Blasphemous.ModdingAPI;
 using Blasphemous.Multiplayer.Client.Data;
 using Blasphemous.Multiplayer.Client.PvP.Models;
+using Blasphemous.Multiplayer.Common.Enums;
 using Framework.Managers;
 using Gameplay.GameControllers.Entities;
 using System.Linq;
@@ -37,6 +38,15 @@ namespace Blasphemous.Multiplayer.Client.Players
             presentationHidden = !visible;
             if (CharacterRenderer != null) CharacterRenderer.enabled = visible;
         }
+
+        public string PlayerName => playerStatus.Name;
+        public PlayerLifeState LifeState => playerStatus.LifeState;
+
+        // Enemies ignore a downed player.
+        public bool IsTargetable => LifeState != PlayerLifeState.Downed && LifeState != PlayerLifeState.Stuck;
+
+        // A downed avatar has no PvP hurtbox; getting up restores it.
+        public void RefreshLifeState() => OtherPlayerAttack.SetHitboxStatus(IsTargetable);
 
         // Adds necessary components & initializes them
         public void SetupPlayer(PlayerStatus status)
@@ -77,6 +87,7 @@ namespace Blasphemous.Multiplayer.Client.Players
                 if (playerDead)
                 {
                     SetDeathStatus(false);
+                    playerDead = false;
                 }
 
                 if (value < 240)
@@ -99,6 +110,9 @@ namespace Blasphemous.Multiplayer.Client.Players
                         CharacterAnim.SetBool(animState.parameterNames[i], animState.parameterValues[i]);
                     }
                     CharacterAnim.Play(animState.name);
+                    // Apply it now, so Update does not still read the old death state and freeze again.
+                    CharacterAnim.Update(0f);
+                    if (!IsTargetable) OtherPlayerAttack.SetHitboxStatus(false);
                 }
                 else
                 {
@@ -242,10 +256,6 @@ namespace Blasphemous.Multiplayer.Client.Players
                 SetDeathStatus(true);
                 playerDead = true;
             }
-            else
-            {
-                playerDead = false;
-            }
         }
 
         private void SetDeathStatus(bool dead)
@@ -268,7 +278,7 @@ namespace Blasphemous.Multiplayer.Client.Players
         public void Damage(Hit hit)
         {
             Config config = Main.Multiplayer.config;
-            if (!config.enablePvP || (!config.enableFriendlyFire && Main.Multiplayer.PlayerTeam == playerStatus.Team))
+            if (!IsTargetable || !config.enablePvP || (!config.enableFriendlyFire && Main.Multiplayer.PlayerTeam == playerStatus.Team))
                 return;
 
             AttackType attack = CalculateAttack(hit);

@@ -167,7 +167,7 @@ namespace Blasphemous.Multiplayer.Client.Players
         #region Active players
 
         // Finds a specified player in the scene
-        public OtherPlayerScript FindActivePlayer(string name)
+        public OtherPlayerScript FindActivePlayer(string name, bool warn = true)
         {
             for (int i = 0; i < activePlayers.Count; i++)
             {
@@ -175,7 +175,7 @@ namespace Blasphemous.Multiplayer.Client.Players
                     return activePlayers[i];
             }
 
-            ModLog.Warn("Couldn't find active player: " + name);
+            if (warn) ModLog.Warn("Couldn't find active player: " + name);
             return null;
         }
 
@@ -190,6 +190,7 @@ namespace Blasphemous.Multiplayer.Client.Players
             OtherPlayerScript activePlayer = playerObject.AddComponent<OtherPlayerScript>();
             activePlayer.SetupPlayer(player);
             activePlayers.Add(activePlayer);
+            activePlayer.RefreshLifeState();
 
             // If in beginning room, add fake penitent controller
             if (Core.LevelManager.currentLevel.LevelName == "D17Z01S01")

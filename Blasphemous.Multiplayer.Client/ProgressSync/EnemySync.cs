@@ -2,6 +2,7 @@ using System;
 using Blasphemous.Multiplayer.Client.Network;
 using System.Collections.Generic;
 using Blasphemous.ModdingAPI;
+using Blasphemous.Multiplayer.Client.Coop;
 using Blasphemous.Multiplayer.Client.Players;
 using Framework.FrameworkCore;
 using Framework.Managers;
@@ -368,15 +369,16 @@ public sealed class EnemySync : MonoBehaviour
             return;
         }
 
-        GameObject nearest = Core.Logic.Penitent.gameObject;
-        float nearestDistance = Vector2.Distance(_enemy.transform.position, nearest.transform.position);
+        // Downed players are not targets.
+        GameObject nearest = CoopDeathManager.IsTargetable(Core.Logic.Penitent.gameObject) ? Core.Logic.Penitent.gameObject : null;
+        float nearestDistance = nearest == null ? float.MaxValue : Vector2.Distance(_enemy.transform.position, nearest.transform.position);
         bool reachRule = _handler.PrefersReachableTargets && Main.Multiplayer.OtherPlayerManager.AllActivePlayers.Count > 0;
         GameObject nearestReachable = null;
         float nearestReachableDistance = ReachSwitchRange;
-        if (reachRule && nearestDistance <= ReachSwitchRange && CanReach(nearest)) { nearestReachable = nearest; nearestReachableDistance = nearestDistance; }
+        if (reachRule && nearest != null && nearestDistance <= ReachSwitchRange && CanReach(nearest)) { nearestReachable = nearest; nearestReachableDistance = nearestDistance; }
         foreach (OtherPlayerScript player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
         {
-            if (player == null || !player.gameObject.activeInHierarchy) continue;
+            if (player == null || !player.gameObject.activeInHierarchy || !player.IsTargetable) continue;
             float distance = Vector2.Distance(_enemy.transform.position, player.transform.position);
             if (distance < nearestDistance) { nearestDistance = distance; nearest = player.gameObject; }
             if (reachRule && distance <= nearestReachableDistance && CanReach(player.gameObject))
@@ -446,6 +448,7 @@ public sealed class EnemySync : MonoBehaviour
 
     private bool IsAvailableTarget(GameObject target)
     {
+        if (!CoopDeathManager.IsTargetable(target)) return false;
         if (Core.Logic.Penitent != null && Core.Logic.Penitent.gameObject == target) return true;
         foreach (OtherPlayerScript player in Main.Multiplayer.OtherPlayerManager.AllActivePlayers)
         {

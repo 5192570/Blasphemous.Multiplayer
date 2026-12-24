@@ -80,6 +80,8 @@ namespace Blasphemous.Multiplayer.Client.Players
         {
             get
             {
+                // A body holding its death pose has its animator off.
+                if (!Core.Logic.Penitent.Animator.enabled) return lastAnimation;
                 AnimatorStateInfo state = Core.Logic.Penitent.Animator.GetCurrentAnimatorStateInfo(0);
                 for (byte i = 0; i < AnimationStates.animations.Length; i++)
                 {

@@ -23,3 +23,10 @@
 | enableFriendlyFire | Allow players on the same team to damage each other | false |
 | team | The id of the team to play on (1-10) | 1 |
 | syncSettings | Which types of progression will be sent & received to & from the server | All enabled |
+| deathSettings.enabled | Co-op death: downed, revive and self-resurrection | true |
+| deathSettings.reviveSeconds | Time to hold Interact to revive | 5 |
+| deathSettings.reviveHealth | Fraction of maximum health after a revive | 0.5 |
+| deathSettings.reviveHoldSeconds | How long interrupted revive progress holds | 3 |
+| deathSettings.reviveDecayPerSecond | Then the fraction of the bar lost per second | 0.2 |
+| deathSettings.selfResurrectCharges | Self-resurrections between world resets | 1 |
+| deathSettings.giveUpHoldSeconds | Time to hold Interact to give up | 2 |

@@ -1,0 +1,145 @@
+using System;
+using Blasphemous.ModdingAPI;
+using Framework.Managers;
+using Gameplay.GameControllers.Bosses.BossFight;
+using Gameplay.GameControllers.Entities;
+using Gameplay.GameControllers.Penitent.Animator;
+using Gameplay.GameControllers.Penitent.Damage;
+using Gameplay.GameControllers.Penitent.Effects;
+using Gameplay.UI.Others.MenuLogic;
+using HarmonyLib;
+using PenitentEntity = Gameplay.GameControllers.Penitent.Penitent;
+
+namespace Blasphemous.Multiplayer.Client.Coop;
+
+internal static class CoopDeathAccess
+{
+    internal static CoopDeathManager Manager => Main.Multiplayer?.CoopDeathManager;
+    internal static bool LocalDowned => Manager != null && Manager.Downed;
+}
+
+[HarmonyPatch(typeof(Entity), nameof(Entity.KillInstanteneously))]
+internal static class CoopDeathKillPatch
+{
+    [HarmonyPrefix]
+    private static bool Prefix(Entity __instance)
+    {
+        if (CoopDeathAccess.Manager == null || __instance is not PenitentEntity penitent || penitent != Core.Logic.Penitent) return true;
+        try { return CoopDeathAccess.Manager.OnKill(penitent); }
+        catch (Exception e)
+        {
+            ModLog.Error($"[CoopDeath] death handling failed, vanilla death: {e}");
+            return true;
+        }
+    }
+}
+
+[HarmonyPatch(typeof(PenitentEntity), nameof(PenitentEntity.Respawn))]
+internal static class CoopDeathRespawnPatch
+{
+    [HarmonyPrefix]
+    private static bool Prefix(PenitentEntity __instance) =>
+        CoopDeathAccess.Manager == null || CoopDeathAccess.Manager.OnRespawn(__instance);
+}
+
+// Traps that leave no body to revive.
+[HarmonyPatch]
+internal static class CoopDeathBodylessPatch
+{
+    private static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(CheckTrap), "SpikeTrapDamage");
+        yield return AccessTools.Method(typeof(CheckTrap), "AbyssTrapDamage");
+        yield return AccessTools.Method(typeof(FreeFallSensor), "KillPlayer");
+    }
+
+    [HarmonyPrefix]
+    private static void Prefix()
+    {
+        if (CoopDeathAccess.Manager != null) CoopDeathAccess.Manager.BodylessKill = true;
+    }
+
+    [HarmonyFinalizer]
+    private static void Finalizer()
+    {
+        if (CoopDeathAccess.Manager != null) CoopDeathAccess.Manager.BodylessKill = false;
+    }
+}
+
+// "Reset to the last Prie Dieu" in the pause, options and map menus: online it counts as giving up.
+[HarmonyPatch]
+internal static class CoopDeathMenuResetPatch
+{
+    private static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(InGameMenuWidget), "Reset");
+        yield return AccessTools.Method(typeof(OptionsWidget), "Option_Reset");
+        yield return AccessTools.Method(typeof(MapMenuWidget), "Option_Reset");
+    }
+
+    [HarmonyPrefix]
+    private static void Prefix()
+    {
+        if (CoopDeathAccess.Manager != null) CoopDeathAccess.Manager.IntentionalKill = true;
+    }
+
+    [HarmonyFinalizer]
+    private static void Finalizer()
+    {
+        if (CoopDeathAccess.Manager != null) CoopDeathAccess.Manager.IntentionalKill = false;
+    }
+}
+
+// A downed body takes no hits (a trap under it would otherwise hit it forever).
+[HarmonyPatch]
+internal static class CoopDeathNoDamagePatch
+{
+    private static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(PenitentEntity), "Damage", new[] { typeof(Hit) });
+        yield return AccessTools.Method(typeof(PenitentDamageArea), "TakeDamage");
+    }
+
+    [HarmonyPrefix]
+    private static bool Prefix() => !CoopDeathAccess.LocalDowned;
+}
+
+// The animator input rewrites IS_DEAD from Status.Dead every frame; a downed body keeps it set.
+[HarmonyPatch(typeof(AnimatorInyector), "Update")]
+internal static class CoopDeathAnimatorPatch
+{
+    [HarmonyPostfix]
+    private static void Postfix()
+    {
+        if (!CoopDeathAccess.LocalDowned || Core.Logic.Penitent == null) return;
+        UnityEngine.Animator animator = Core.Logic.Penitent.Animator;
+        if (animator != null && animator.enabled) animator.SetBool("IS_DEAD", true);
+    }
+}
+
+[HarmonyPatch(typeof(GuiltManager), "OnPenitentDead")]
+internal static class CoopDeathGuiltPatch
+{
+    [HarmonyPrefix]
+    private static void Prefix() => CoopDeathAccess.Manager?.OnGuiltDrop();
+}
+
+// Vanilla returns the dropped Tears only under the penitence that drops them.
+[HarmonyPatch(typeof(GuiltDropRecover), "GiveGuiltBonus")]
+internal static class CoopDeathTearsPatch
+{
+    [HarmonyPostfix]
+    private static void Postfix()
+    {
+        if (Core.GuiltManager.DropTearsAlongWithGuilt || Core.GuiltManager.DroppedTears <= 0f) return;
+        Core.Logic.Penitent.Stats.Purge.Current += Core.GuiltManager.DroppedTears;
+        Core.GuiltManager.DroppedTears = 0f;
+    }
+}
+
+[HarmonyPatch(typeof(BossFightManager), "OnDeathBoss")]
+internal static class CoopDeathBossPatch
+{
+    [HarmonyPostfix]
+    private static void Postfix() => CoopDeathAccess.Manager?.OnBossDefeated();
+}

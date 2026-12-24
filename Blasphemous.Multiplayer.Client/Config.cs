@@ -12,6 +12,7 @@
         public bool enableFriendlyFire;
         public bool runInBackground;
         public SyncSettings syncSettings;
+        public DeathSettings deathSettings;
 
         // Default config
         public Config()
@@ -25,6 +26,31 @@
             enableFriendlyFire = false;
             runInBackground = false;
             syncSettings = new SyncSettings();
+            deathSettings = new DeathSettings();
+        }
+
+        [System.Serializable]
+        public class DeathSettings
+        {
+            public bool enabled;
+            public float reviveSeconds;
+            public float reviveHealth;
+            public float reviveHoldSeconds;
+            public float reviveDecayPerSecond;
+            public int selfResurrectCharges;
+            public float giveUpHoldSeconds;
+
+            // Default co-op death settings
+            public DeathSettings()
+            {
+                enabled = true;
+                reviveSeconds = 5f;
+                reviveHealth = 0.5f;
+                reviveHoldSeconds = 3f;
+                reviveDecayPerSecond = 0.2f;
+                selfResurrectCharges = 1;
+                giveUpHoldSeconds = 2f;
+            }
         }
 
         [System.Serializable]

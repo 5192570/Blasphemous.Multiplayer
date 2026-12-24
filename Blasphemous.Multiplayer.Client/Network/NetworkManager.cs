@@ -218,6 +218,7 @@ namespace Blasphemous.Multiplayer.Client.Network
                         case NetworkType.DiagnosticControl: ReceiveDiagnosticControl(messageData); break;
                         case NetworkType.DiagnosticBatch: SharedDiagnosticLogger.ReceiveMergedBatch(messageData); break;
                         case NetworkType.SceneAuthority: ReceiveSceneAuthority(messageData); break;
+                        case NetworkType.PlayerLife: ReceivePlayerLife(messageData); break;
                     }
                     startIdx += 3 + length;
                 }
@@ -1017,6 +1018,24 @@ namespace Blasphemous.Multiplayer.Client.Network
             }
 
             Main.Multiplayer.PingManager.ReceivePing(time);
+        }
+
+        // Co-op death
+
+        public void SendPlayerLife(LifeOp op, byte[] payload)
+        {
+            if (!IsConnected) return;
+            byte[] data = new byte[payload.Length + 1];
+            data[0] = (byte)op;
+            payload.CopyTo(data, 1);
+            QueueMesssage(data, NetworkType.PlayerLife);
+        }
+
+        private void ReceivePlayerLife(byte[] data)
+        {
+            int startIdx = ExtractNameFromData(data, out string playerName);
+            if (data.Length <= startIdx) return;
+            Main.Multiplayer.CoopDeathManager.Receive(playerName, (LifeOp)data[startIdx], data, startIdx + 1);
         }
 
         // Maybe replace name with entire ConnectInfo

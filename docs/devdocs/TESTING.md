@@ -98,6 +98,19 @@ These waited for a second person. With the one-PC setup and T2 passing, you can 
   - [ ] **Guest parries, then leaves the room** before it recovers: on the host's screen it recovers within about half a second; host log `parry mirror ended: the parriers left the room`.
 - B11 Menina, B7 boomerang thrower: hand-over (the host leaves mid-fight) needs an **authored** enemy; a debug enemy does not outlive its spawner leaving.
 
+## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
+
+Protocol 22: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.
+
+- [ ] D.1 One player dies with the other alive: the body stays down on both screens, no death screen, enemies go for the other player.
+- [ ] D.2 Revive: hold Interact by the body for 5 s; it gets up with half HP. Letting go holds the bar, then drains it.
+- [ ] D.3 Both down: both get the death screen and respawn at their own shrine.
+- [ ] D.4 Give up (hold Interact 2 s): respawns at the shrine, the other world untouched, flasks not refilled, Tears come back from the guilt fragment.
+- [ ] D.5 Give up again with no charge: waits on a black screen; a Prie Dieu rest by the other player releases it.
+- [ ] D.6 Spikes or a pit: self-resurrects without being downed.
+- [ ] D.7 Warden: no give-up; a downed player gets up when the boss dies; both down is a game over.
+- [ ] D.8 The teammate quits to the menu while you are down: you get the death screen.
+
 ## Watch (report when it happens)
 
 - **Sensor range** (`2caedfd`): a puppet is tested with the Penitent's own collider boxes. If an enemy reacts to the guest *earlier* than to the host, or from too far, say which (send the host's `[Footprint]` lines).

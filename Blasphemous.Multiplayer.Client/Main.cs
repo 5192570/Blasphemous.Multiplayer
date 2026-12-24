@@ -39,6 +39,7 @@ internal class Main : BaseUnityPlugin
         gameObject.AddComponent<ConnectionDisplay>();
         gameObject.AddComponent<PlayerDisplay>();
         gameObject.AddComponent<FpsDisplay>();
+        gameObject.AddComponent<Coop.CoopDeathDisplay>();
     }
 
     /// <summary>

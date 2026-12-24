@@ -9,6 +9,8 @@ namespace Blasphemous.Multiplayer.Client.Players
         // Name of this player.  Used as unique id
         public string Name { get; private set; }
 
+        public Common.Enums.PlayerLifeState LifeState { get; set; }
+
         // Current scene to determine if in same scene
         private string _currentScene;
         public string CurrentScene

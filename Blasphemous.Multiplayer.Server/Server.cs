@@ -147,6 +147,7 @@ public class Server
                 case NetworkType.PlayerImpact: receivePlayerImpact(e.ip, data); break;
                 case NetworkType.EnemyAttack: receivePlayerEnemyAttack(e.ip, data); break;
                 case NetworkType.DiagnosticBatch: receiveDiagnosticBatch(e.ip, data); break;
+                case NetworkType.PlayerLife: receivePlayerLife(e.ip, data); break;
                 default:
                     Logger.Error($"Data type '{type}' is not valid"); break;
             }
@@ -176,6 +177,8 @@ public class Server
         connectedPlayers.Remove(e.ip);
         _connectionOrder.Remove(e.ip);
         ApplySceneAuthorityUpdates(sceneUpdates);
+        // The last living player may have just left.
+        CheckGameOver();
 
         if (collectorDisconnected)
             AssignDiagnosticCollector();
@@ -534,6 +537,7 @@ public class Server
                 Send(playerIp, getConnectionPacket(connectedPlayers[ip], true), NetworkType.Connection);
                 Send(playerIp, getSkinPacket(connectedPlayers[ip]), NetworkType.Skin);
                 Send(playerIp, getTeamPacket(connectedPlayers[ip]), NetworkType.Team);
+                Send(playerIp, getLifeStatePacket(connectedPlayers[ip]), NetworkType.PlayerLife);
                 if (connectedPlayers[ip].sceneName != "")
                 {
                     Send(playerIp, getScenePacket(connectedPlayers[ip]), NetworkType.EnterScene);
@@ -1454,4 +1458,131 @@ public class Server
         }
     }
 
+
+    // Co-op death. The server is the one place that sees every state in order, so it alone decides
+    // a game over and whether a revive still counts.
+
+    private void receivePlayerLife(string playerIp, byte[] data)
+    {
+        if (data == null || data.Length == 0 || !connectedPlayers.TryGetValue(playerIp, out PlayerInfo current))
+            return;
+
+        switch ((LifeOp)data[0])
+        {
+            case LifeOp.State:
+                if (data.Length != 3 || data[1] > (byte)PlayerLifeState.Stuck) return;
+                current.inBossFight = data[2] != 0;
+                SetLifeState(playerIp, (PlayerLifeState)data[1]);
+                CheckGameOver();
+                break;
+
+            case LifeOp.ReviveProgress:
+                if (data.Length < 3 || !TryFindDownedTeammate(current, data, 2, out string progressIp)) return;
+                Send(progressIp, getLifePacket(current, LifeOp.ReviveProgress, data[1]), NetworkType.PlayerLife);
+                break;
+
+            case LifeOp.Revive:
+                // A reviver who went down before this arrived revives nobody.
+                if (data.Length < 2 || current.lifeState != PlayerLifeState.Alive ||
+                    !TryFindDownedTeammate(current, data, 1, out string targetIp)) return;
+                Logger.Info($"{current.name} revived {connectedPlayers[targetIp].name}");
+                SetLifeState(targetIp, PlayerLifeState.Alive);
+                Send(targetIp, getLifePacket(current, LifeOp.Revive), NetworkType.PlayerLife);
+                break;
+
+            case LifeOp.Rest:
+                foreach (string ip in new List<string>(connectedPlayers.Keys))
+                {
+                    if (connectedPlayers[ip].lifeState == PlayerLifeState.Stuck)
+                        SetLifeState(ip, PlayerLifeState.Alive);
+                    if (ip != playerIp)
+                        Send(ip, getLifePacket(current, LifeOp.Rest), NetworkType.PlayerLife);
+                }
+                break;
+        }
+    }
+
+    private bool TryFindDownedTeammate(PlayerInfo sender, byte[] data, int nameStart, out string targetIp)
+    {
+        string name = Encoding.UTF8.GetString(data, nameStart, data.Length - nameStart);
+        foreach (KeyValuePair<string, PlayerInfo> pair in connectedPlayers)
+        {
+            if (pair.Value.name == name && pair.Value.lifeState == PlayerLifeState.Downed && sender.isInSameScene(pair.Value))
+            {
+                targetIp = pair.Key;
+                return true;
+            }
+        }
+        targetIp = null;
+        return false;
+    }
+
+    private void SetLifeState(string playerIp, PlayerLifeState state)
+    {
+        PlayerInfo current = connectedPlayers[playerIp];
+        if (current.lifeState != state)
+            Logger.Info($"{current.name} is now {state}");
+        current.lifeState = state;
+
+        // Sent even when unchanged: it costs little and repairs a client that missed one.
+        foreach (string ip in connectedPlayers.Keys)
+        {
+            if (ip != playerIp)
+                Send(ip, getLifeStatePacket(current), NetworkType.PlayerLife);
+        }
+    }
+
+    private static bool IsDown(PlayerInfo player) =>
+        player.lifeState == PlayerLifeState.Downed || player.lifeState == PlayerLifeState.Stuck;
+
+    private void CheckGameOver()
+    {
+        List<string> down = new List<string>();
+        bool anyAlive = false;
+        foreach (KeyValuePair<string, PlayerInfo> pair in connectedPlayers)
+        {
+            if (IsDown(pair.Value)) down.Add(pair.Key);
+            else if (pair.Value.lifeState == PlayerLifeState.Alive) anyAlive = true;
+        }
+        if (down.Count == 0) return;
+
+        if (anyAlive)
+        {
+            // Boss arenas: no giving up there, so everyone in the arena being down ends it for them,
+            // even with a teammate alive elsewhere (who may be locked out of the fight).
+            down = down.FindAll(ip => IsArenaLost(connectedPlayers[ip]));
+            if (down.Count == 0) return;
+        }
+
+        Logger.Info($"Game over for {down.Count} player(s)");
+        foreach (string ip in down)
+        {
+            PlayerInfo player = connectedPlayers[ip];
+            player.inBossFight = false;
+            SetLifeState(ip, PlayerLifeState.Alive);
+            Send(ip, getLifePacket(player, LifeOp.GameOver), NetworkType.PlayerLife);
+        }
+    }
+
+    private bool IsArenaLost(PlayerInfo downed)
+    {
+        if (!downed.inBossFight) return false;
+        foreach (PlayerInfo other in connectedPlayers.Values)
+        {
+            if (other.lifeState == PlayerLifeState.Alive && downed.isInSameScene(other))
+                return false;
+        }
+        return true;
+    }
+
+    private byte[] getLifePacket(PlayerInfo player, LifeOp op, params byte[] payload)
+    {
+        List<byte> bytes = addPlayerNameToData(player.name);
+        bytes.Add((byte)op);
+        bytes.AddRange(payload);
+        return bytes.ToArray();
+    }
+
+    private byte[] getLifeStatePacket(PlayerInfo player) =>
+        getLifePacket(player, LifeOp.State, (byte)player.lifeState);
 }

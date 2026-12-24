@@ -1,6 +1,6 @@
 # Player death in multiplayer: plan
 
-**Status:** plan agreed with the user, not implemented. D0 groundwork (code reading) is below; the D0 probe is next. No other code before D0.
+**Status:** implemented (D1 to D5), untested in game: [../architecture/DEATH.md](../architecture/DEATH.md). The D0 probe was folded into the build as `[CoopDeath]` logs. The rules below stay as the agreed design.
 
 ## Goal
 

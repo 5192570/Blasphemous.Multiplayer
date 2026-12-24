@@ -92,7 +92,7 @@ internal sealed class EnemyRemotePerception
         // this stays a clean local-player signal even after puppets are
         // mirrored into the object list below. Any other unmirrored contact
         // also counts, so the drive never fights a vanilla sensor trip.
-        localSeen = collisionSensor != null &&
+        localSeen = !Coop.CoopDeathAccess.LocalDowned && collisionSensor != null &&
             (collisionSensor.GetTouchedEntities().Length > 0 ||
              SensorHasUnmirroredContact(collisionSensor, _mirroredVisualObjects));
         remoteSeen = AnyPuppetInSensor(sensor);
@@ -131,7 +131,7 @@ internal sealed class EnemyRemotePerception
         CollisionSensor hearingSensor = hearing.GetComponent<CollisionSensor>();
         _hearingSensorComponent = hearingSensor;
 
-        bool localHeard = hearingSensor != null &&
+        bool localHeard = !Coop.CoopDeathAccess.LocalDowned && hearingSensor != null &&
             (hearingSensor.GetTouchedEntities().Length > 0 ||
              SensorHasUnmirroredContact(hearingSensor, _mirroredHearingObjects));
         bool heard = localHeard || AnyPuppetInSensor(hearing);
@@ -169,6 +169,8 @@ internal sealed class EnemyRemotePerception
 
     internal static bool IsPuppetInSensor(GameObject puppet, Collider2D sensor)
     {
+        // Every sensor test for a player goes through here: downed players are not sensed.
+        if (!Coop.CoopDeathManager.IsTargetable(puppet)) return false;
         if (puppet == null || sensor == null) return false;
         Vector3 position = puppet.transform.position;
         // Original point tests (feet, body, chest): kept as the floor of what counts.

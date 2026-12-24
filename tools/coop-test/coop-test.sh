@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# One-command two-player test on one Linux PC: git pull, build, copy the mod into player 1's game,
+# then start the server, player 1 (through Steam) and player 2.
+#
+# Usage: tools/coop-test/coop-test.sh [--no-pull] [--no-launch]
+#   --no-pull    use the code as it is (offline, or with local edits)
+#   --no-launch  stop after copying the mod
+#
+# The server stays in this terminal: press Esc here to stop it. The games keep running.
+# Every path below can be overridden with an environment variable of the same name.
+set -euo pipefail
+
+main() {
+    local here repo
+    here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    repo="$(cd "$here/../.." && pwd)"
+
+    GAME_DIR="${GAME_DIR:-/mnt/garage/Games/Steam Library Linux/steamapps/common/Blasphemous}"
+    PLAYER2_START="${PLAYER2_START:-$HOME/Public/ClaudeHome/blasphemous-coop/start-player2.sh}"
+    STEAM_APP_ID="${STEAM_APP_ID:-774361}"
+    PORT="${PORT:-27051}"
+    PLAYER1_TIMEOUT="${PLAYER1_TIMEOUT:-180}"
+
+    local pull=1 launch=1 arg
+    for arg in "$@"; do
+        case "$arg" in
+            --no-pull) pull=0 ;;
+            --no-launch) launch=0 ;;
+            *) die "unknown option: $arg" ;;
+        esac
+    done
+
+    export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
+    export PATH="$DOTNET_ROOT:$PATH"
+    command -v dotnet >/dev/null || die "the .NET SDK was not found in $DOTNET_ROOT or on PATH"
+    [[ -d "$GAME_DIR/Modding" ]] || die "no Modding folder in $GAME_DIR (is the drive mounted?)"
+    [[ -x "$PLAYER2_START" ]] || die "player 2's start script was not found: $PLAYER2_START"
+
+    # Replacing the mod under a running game, or keeping an old server, gives a mixed test.
+    if pgrep -f 'Blasphemous\.x86_64' >/dev/null; then die "Blasphemous is already running: close it first"; fi
+    if port_open; then die "something already listens on port $PORT: stop the old server first"; fi
+
+    cd "$repo"
+    # The build rewrites this tracked file, which would block the next pull.
+    local tracked_dll=resources/data/Blasphemous.Multiplayer.Common.dll
+
+    if (( pull )); then
+        step "Pulling $(git branch --show-current)"
+        git restore -- "$tracked_dll"
+        local before
+        before="$(git rev-parse HEAD)"
+        git pull --ff-only || die "the pull failed; fix it, or run with --no-pull to use the code as it is"
+        # Continue with the pulled version of this script.
+        if [[ "$(git rev-parse HEAD)" != "$before" ]]; then
+            local next=(--no-pull)
+            (( launch )) || next+=(--no-launch)
+            exec "$here/coop-test.sh" "${next[@]}"
+        fi
+    fi
+
+    step "Building $(git rev-parse --short HEAD)"
+    local server_dir="$repo/publish/BlasServer-linux-x64"
+    # The game copy is done below, only once everything has built.
+    dotnet build Blasphemous.Multiplayer.sln -c Release -p:DevFolder=/nonexistent/ -v quiet -clp:ErrorsOnly
+    dotnet publish Blasphemous.Multiplayer.Server/Blasphemous.Multiplayer.Server.csproj \
+        -c Release -r linux-x64 -o "$server_dir" -v quiet -clp:ErrorsOnly
+    git restore -- "$tracked_dll"
+
+    step "Copying the mod to player 1 (player 2 copies it from there when it starts)"
+    cp -r "$repo/publish/BlasClient/." "$GAME_DIR/Modding/"
+    local config="$GAME_DIR/BepInEx/config/Blasphemous.Multiplayer.Client.cfg"
+    if ! grep -qs '^AcceptInputInBackground = true' "$config"; then
+        echo "Note: AcceptInputInBackground is not on in $config, so an unfocused copy ignores its controller."
+    fi
+
+    if (( ! launch )); then
+        step "Done (--no-launch)"
+        return
+    fi
+
+    # The server reads its keys from this terminal, so it runs in front and the games start behind it.
+    start_games &
+    step "Starting the server on port $PORT (Esc stops it)"
+    "$server_dir/blas1mpserver" -p "$PORT"
+}
+
+start_games() {
+    local i log="$GAME_DIR/BepInEx/LogOutput.log" started
+    for (( i = 0; i < 20; i++ )); do port_open && break; sleep 0.5; done
+    port_open || die "the server did not open port $PORT: games not started"
+
+    started="$(mktemp)"
+    trap 'rm -f "$started"' EXIT
+    step "Starting player 1 through Steam"
+    setsid steam "steam://rungameid/$STEAM_APP_ID" >/dev/null 2>&1 </dev/null &
+
+    # BepInEx starts a new log each run and writes this line once the mods are loaded.
+    for (( i = 0; i < PLAYER1_TIMEOUT; i++ )); do
+        if [[ "$log" -nt "$started" ]] && grep -qs 'Chainloader startup complete' "$log"; then
+            step "Starting player 2"
+            setsid "$PLAYER2_START" >"${TMPDIR:-/tmp}/blas-player2.log" 2>&1 </dev/null &
+            return
+        fi
+        sleep 1
+    done
+    die "player 1 did not load its mods within $PLAYER1_TIMEOUT s: player 2 not started (run $PLAYER2_START by hand)"
+}
+
+port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
+step() { printf '\n==> %s\n' "$*"; }
+die() { printf 'coop-test: %s\n' "$*" >&2; exit 1; }
+
+main "$@"
+exit

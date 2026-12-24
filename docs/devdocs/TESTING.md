@@ -13,6 +13,7 @@ Only **open** items live here. When an item passes, tick it, and at the next tid
   - Both copies and the server run on the same PC over `127.0.0.1`, default port 27051. The server's duplicate-IP check should pass, since SimpleTCP identifies a client by IP and port together (not yet seen in a session).
   - Each copy is started so it sees only its own controller (set up outside the mod; passed with simulated controllers, not yet with the real ones).
   - Mod config (`BepInEx/config`, section `General`): `RunInBackground = true` (default) keeps the unfocused copy running; `AcceptInputInBackground = true` (default false) keeps its controller working (item T2). Both copies need it.
+  - **One command for all of it:** [`tools/coop-test/coop-test.sh`](../../tools/coop-test/coop-test.sh) pulls, builds, copies the mod into player 1, then starts the server, player 1 and player 2 in that order (`--no-pull`, `--no-launch`). It stops before copying anything if a step fails, a game is running or the port is taken.
   - Building on Linux: [README.md](README.md#building).
 - **Tools:** `spawn <target>` (one shared enemy for both), `spawn clear`, `dbg immortal on` (hits land, damage zeroed), `dbg enemies` (state dump for the enemy you are next to). See [architecture/DEBUG_TOOLS.md](architecture/DEBUG_TOOLS.md).
 

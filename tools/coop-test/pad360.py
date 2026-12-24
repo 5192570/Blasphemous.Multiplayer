@@ -50,6 +50,8 @@ def nodes_of(virtual):
 def create_virtual(evdev, pad):
     codes = evdev.ecodes
     events = {t: c for t, c in pad.capabilities().items() if t in (codes.EV_KEY, codes.EV_ABS)}
+    # The real pad's driver already filters jitter; a second filter would alter small stick moves.
+    events[codes.EV_ABS] = [(axis, info._replace(fuzz=0)) for axis, info in events[codes.EV_ABS]]
     return evdev.UInput(events, name="Microsoft X-Box 360 pad", vendor=XBOX360[0],
                         product=XBOX360[1], version=0x0114, bustype=codes.BUS_USB)
 
@@ -85,6 +87,14 @@ def forward(evdev, pad, path, virtual, game):
             release_all(evdev, virtual, caps)
 
 
+def stop(game, number):
+    """bwrap does not pass signals on, so signal everything that it started too."""
+    try:
+        os.killpg(game.pid, number)
+    except ProcessLookupError:
+        pass
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit("usage: pad360.py PLAYER COMMAND...")
@@ -103,9 +113,10 @@ def main():
         print(f"pad360: using pad.sh alone: {error}", file=sys.stderr)
         os.execv(PAD_SH, plain)
 
-    game = subprocess.Popen(plain, env={**os.environ, "PAD_EVENT": event, "PAD_JS": js})
+    game = subprocess.Popen(plain, start_new_session=True,
+                            env={**os.environ, "PAD_EVENT": event, "PAD_JS": js})
     for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-        signal.signal(number, lambda received, _: game.send_signal(received))
+        signal.signal(number, lambda received, _: stop(game, received))
     forward(evdev, pad, path, virtual, game)
     virtual.close()
     sys.exit(game.returncode if game.returncode >= 0 else 128 - game.returncode)

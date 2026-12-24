@@ -72,7 +72,7 @@ A ground enemy that sees a player it cannot walk to (ledge, gap, more than 4 uni
 
 ### Tools
 
-- [ ] T2 **Controller in the unfocused copy** (`AcceptInputInBackground = true` in both copies): the copy without focus moves and attacks with its own controller. Its log shows `acceptInputInBackground applied: ignoreInputWhenAppNotInFocus=False` once, then `background input: focus=False, keyboard=False, mouse=False` on focus loss. Keys typed in another window (a text editor) do not reach it; on focus return its keyboard works again (`focus=True, keyboard=True`). If the controller still does nothing, send the `linuxInputSource=` value from that line.
+- [ ] T2 **Controller in the unfocused copy** (`AcceptInputInBackground = true` in both copies): the copy without focus moves and attacks with its own controller. Its log shows `acceptInputInBackground applied: ignoreInputWhenAppNotInFocus=False` once, then `background input: focus=False, keyboard=False, mouse=False` on focus loss. Keys typed in another window (a text editor) do not reach it; on focus return its keyboard works again (`focus=True, keyboard=True`). Repeat once by switching to the other window while this copy is still loading: the same `focus=False` line appears once Rewired is ready. If the controller still does nothing, send the `linuxInputSource=` value from that line.
 - [ ] T3 **First session on the one-PC setup:** both copies connect to the local server with different names; spawn an enemy; both see it.
 - [ ] T1 `dbg execution heavy` / `any` offline on an executable enemy: a killing heavy hit (`heavy`) or any hit (`any`) opens its execution. Implemented, never tested ([architecture/DEBUG_TOOLS.md](architecture/DEBUG_TOOLS.md)).
 

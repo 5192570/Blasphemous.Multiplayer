@@ -134,6 +134,10 @@ internal class Main : BaseUnityPlugin
         try
         {
             if (!ReInput.isReady) return;
+            // The focus event is missed when the copy loses focus before Rewired is ready, or starts
+            // unfocused. Does nothing when the state already matches.
+            HoldKeyboardMouse(Application.isFocused);
+
             ReInput.ConfigHelper config = ReInput.configuration;
             if (!config.ignoreInputWhenAppNotInFocus) return;
 
@@ -160,6 +164,7 @@ internal class Main : BaseUnityPlugin
     private bool _keyboardMouseHeld;
     private bool _keyboardWasEnabled;
     private bool _mouseWasEnabled;
+    private bool _keyboardMouseFailureLogged;
 
     /// <summary>
     /// With background input on, only controllers may reach an unfocused copy: the keyboard and
@@ -195,6 +200,9 @@ internal class Main : BaseUnityPlugin
         }
         catch (System.Exception e)
         {
+            // Retried twice a second, so log the first failure only.
+            if (_keyboardMouseFailureLogged) return;
+            _keyboardMouseFailureLogged = true;
             SharedDiagnosticLogger.Warn($"[MultiplayerConfig] background input: keyboard/mouse switch failed: {e.GetType().Name}: {e.Message}");
         }
     }

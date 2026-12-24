@@ -23,4 +23,4 @@ Open issues and deferred work: [BACKLOG.md](BACKLOG.md). Working rules: [RULES.m
 
 ## Suggested opening for the next session
 
-> Continue from `docs/devdocs/HANDOFF.md`. Here are the results for B25 (and anything else tested).
+> Continue from `docs/devdocs/HANDOFF.md` (first time in a new workspace: `MIGRATION.md`). Here are the results for B25 (and anything else tested).

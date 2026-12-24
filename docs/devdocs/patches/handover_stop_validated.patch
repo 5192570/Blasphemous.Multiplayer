@@ -1,0 +1,121 @@
+diff --git a/Blasphemous.Multiplayer.Client/ProgressSync/CrossCrawlerEnemySyncHandler.cs b/Blasphemous.Multiplayer.Client/ProgressSync/CrossCrawlerEnemySyncHandler.cs
+index 71817a7..000fe7c 100644
+--- a/Blasphemous.Multiplayer.Client/ProgressSync/CrossCrawlerEnemySyncHandler.cs
++++ b/Blasphemous.Multiplayer.Client/ProgressSync/CrossCrawlerEnemySyncHandler.cs
+@@ -42,6 +42,7 @@ public sealed class CrossCrawlerEnemySyncHandler : EnemySyncHandler
+ {
+     private CrossCrawler _crawler;
+     private CrossCrawlerBehaviour _behaviour;
++    private bool _wasFollower;
+     private bool _replayingRemoteAttack;
+ 
+     protected override void OnAttach()
+@@ -61,8 +62,15 @@ public sealed class CrossCrawlerEnemySyncHandler : EnemySyncHandler
+     {
+         if (_crawler == null || _behaviour == null) return;
+ 
++        if (authority && _wasFollower && !IsDead)
++        {
++            // A former follower keeps the snapshots' last walk until its AI wakes (in range).
++            _wasFollower = false;
++            _behaviour.StopMovement();
++        }
+         if (!authority)
+         {
++            _wasFollower = true;
+             _behaviour.StopBehaviour();
+             _behaviour.StopMovement();
+             if (Core.Logic.Penitent != null) _crawler.Target = Core.Logic.Penitent.gameObject;
+diff --git a/Blasphemous.Multiplayer.Client/ProgressSync/FirethrowerEnemySyncHandler.cs b/Blasphemous.Multiplayer.Client/ProgressSync/FirethrowerEnemySyncHandler.cs
+index 45cd5e7..c49c2a7 100644
+--- a/Blasphemous.Multiplayer.Client/ProgressSync/FirethrowerEnemySyncHandler.cs
++++ b/Blasphemous.Multiplayer.Client/ProgressSync/FirethrowerEnemySyncHandler.cs
+@@ -103,7 +103,13 @@ public sealed class FirethrowerEnemySyncHandler : EnemySyncHandler
+     internal override void SetAuthority(bool authority)
+     {
+         if (_firethrower == null || _behaviour == null) return;
++        bool wasFollower = !_isAuthority;
+         _isAuthority = authority;
++        if (authority && wasFollower && !IsDead)
++        {
++            // A former follower keeps the snapshots' last walk until its AI wakes (in range).
++            _behaviour.StopMovement();
++        }
+         Animator animator = _firethrower.Animator;
+ 
+         if (authority)
+diff --git a/Blasphemous.Multiplayer.Client/ProgressSync/NunEnemySyncHandler.cs b/Blasphemous.Multiplayer.Client/ProgressSync/NunEnemySyncHandler.cs
+index 836bccb..345e70a 100644
+--- a/Blasphemous.Multiplayer.Client/ProgressSync/NunEnemySyncHandler.cs
++++ b/Blasphemous.Multiplayer.Client/ProgressSync/NunEnemySyncHandler.cs
+@@ -55,7 +55,13 @@ public sealed class NunEnemySyncHandler : EnemySyncHandler
+     internal override void SetAuthority(bool authority)
+     {
+         if (_nun == null || _behaviour == null) return;
++        bool wasFollower = !_isAuthority;
+         _isAuthority = authority;
++        if (authority && wasFollower && !IsDead)
++        {
++            // A former follower keeps the snapshots' last walk until its AI wakes (in range).
++            _behaviour.StopMovement();
++        }
+ 
+         if (!authority)
+         {
+diff --git a/Blasphemous.Multiplayer.Client/ProgressSync/ReekEnemySyncHandler.cs b/Blasphemous.Multiplayer.Client/ProgressSync/ReekEnemySyncHandler.cs
+index 569b9d3..c2798f1 100644
+--- a/Blasphemous.Multiplayer.Client/ProgressSync/ReekEnemySyncHandler.cs
++++ b/Blasphemous.Multiplayer.Client/ProgressSync/ReekEnemySyncHandler.cs
+@@ -57,7 +57,13 @@ public sealed class ReekEnemySyncHandler : EnemySyncHandler
+     internal override void SetAuthority(bool authority)
+     {
+         if (_reek == null || _behaviour == null) return;
++        bool wasFollower = !_isAuthority;
+         _isAuthority = authority;
++        if (authority && wasFollower && !IsDead)
++        {
++            // A former follower keeps the snapshots' last walk until its AI wakes (in range).
++            _behaviour.StopMovement();
++        }
+         _behaviour.EnableBehaviourOnLoad = authority;
+         if (!authority)
+         {
+diff --git a/Blasphemous.Multiplayer.Client/ProgressSync/RunnerEnemySyncHandler.cs b/Blasphemous.Multiplayer.Client/ProgressSync/RunnerEnemySyncHandler.cs
+index 1884710..15cbc8b 100644
+--- a/Blasphemous.Multiplayer.Client/ProgressSync/RunnerEnemySyncHandler.cs
++++ b/Blasphemous.Multiplayer.Client/ProgressSync/RunnerEnemySyncHandler.cs
+@@ -81,7 +81,16 @@ public sealed class RunnerEnemySyncHandler : EnemySyncHandler
+     internal override void SetAuthority(bool authority)
+     {
+         if (_runner == null) return;
++        bool wasFollower = !_isAuthority;
+         _isAuthority = authority;
++        if (authority && wasFollower && !IsDead)
++        {
++            // A former follower keeps the mirrored run and heavy contact damage until its AI next
++            // enters its idle state, which it may already be in: lower them, as vanilla StopMovement.
++            StopMovement();
++            SetContactDamage(heavy: false);
++            if (_runner.AnimatorInjector != null) _runner.AnimatorInjector.Run(false);
++        }
+         if (!authority)
+         {
+             _appliedState = PresentationIdle;
+diff --git a/Blasphemous.Multiplayer.Client/ProgressSync/ShieldMaidenEnemySyncHandler.cs b/Blasphemous.Multiplayer.Client/ProgressSync/ShieldMaidenEnemySyncHandler.cs
+index 2fcd189..426a09a 100644
+--- a/Blasphemous.Multiplayer.Client/ProgressSync/ShieldMaidenEnemySyncHandler.cs
++++ b/Blasphemous.Multiplayer.Client/ProgressSync/ShieldMaidenEnemySyncHandler.cs
+@@ -82,7 +82,13 @@ public sealed class ShieldMaidenEnemySyncHandler : EnemySyncHandler
+     internal override void SetAuthority(bool authority)
+     {
+         if (_maiden == null || _behaviour == null) return;
++        bool wasFollower = !_isAuthority;
+         _isAuthority = authority;
++        if (authority && wasFollower && !IsDead)
++        {
++            // A former follower keeps the snapshots' last walk until its AI wakes (in range).
++            _behaviour.StopMovement();
++        }
+         _localParryRemaining = 0f;
+ 
+         if (authority)

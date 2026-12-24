@@ -4,7 +4,7 @@ Start here. Player-facing docs (`../README.md`, `../SETTINGS.md`, `../PVP_BALANC
 
 ## Reading order for a new session
 
-1. [HANDOFF.md](HANDOFF.md): where work stands and what comes next (one page).
+1. [HANDOFF.md](HANDOFF.md): where work stands and what comes next (one page). Moving to a new workspace? [MIGRATION.md](MIGRATION.md) first.
 2. [RULES.md](RULES.md): working agreements with the user, design intent, hard rules.
 3. [TESTING.md](TESTING.md): the open test items.
 4. The topic you are working on, from the map below.
@@ -16,6 +16,8 @@ Start here. Player-facing docs (`../README.md`, `../SETTINGS.md`, `../PVP_BALANC
 | [HANDOFF.md](HANDOFF.md) | Current state and next steps. Replaced each session, never appended. |
 | [RULES.md](RULES.md) | Working agreements, design intent and triage, hard rules, policies (vanilla quirks, debug tools). |
 | [TESTING.md](TESTING.md) | How to test, the **open** test items (by ID), what to send back. Passed items move to the enemy or topic page. |
+| [MIGRATION.md](MIGRATION.md) | Moving the work to a local Claude Desktop project: where everything is, what changes. Temporary. |
+| [patches/](patches/README.md) | Drafted code patches waiting for a go-ahead. |
 | [BACKLOG.md](BACKLOG.md) | Known open issues, deferred work, diagnostics to remove before a release. |
 | [architecture/ENEMY_SYNC.md](architecture/ENEMY_SYNC.md) | How enemy sync works: authority, snapshots, targeting, perception, shared helpers, adding an enemy. |
 | [architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md) | The shared parry core, the execution stage plan and its decisions. |
@@ -78,7 +80,7 @@ dotnet publish Blasphemous.Multiplayer.Server/Blasphemous.Multiplayer.Server.csp
 
 Results: `publish/BlasClient.zip` and `publish/BlasServer-linux-x64/blas1mpserver` (also zipped as `publish/BlasServer-linux-x64.zip`). Run the server with `./blas1mpserver -p 27051`.
 
-Cloud sessions use a scratch compile harness against the real game DLLs. It prints `ACCESS` lines for direct calls to members that were not public in the original game: those throw at runtime and need reflection. It checks **methods only**: a private **field** read compiles and then throws `FieldAccessException` at runtime (this broke the old flagellant once, `49ceabe`). Read private fields through `AccessTools.FieldRefAccess`, held in a nested class touched only from guarded code.
+After a client build, run the access checker ([`tools/access-check/check.sh`](../../tools/access-check/check.sh), usage in [MIGRATION.md](MIGRATION.md)). It prints `ACCESS` lines for direct calls to members that were not public in the original game: those throw at runtime and need reflection. It checks **methods only**: a private **field** read compiles and then throws `FieldAccessException` at runtime (this broke the old flagellant once, `49ceabe`). Read private fields through `AccessTools.FieldRefAccess`, held in a nested class touched only from guarded code.
 
 ## Tooling and references
 

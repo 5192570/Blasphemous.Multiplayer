@@ -14,4 +14,4 @@ Suggested order: FlyingPortrait, then LanceAngel, then GhostKnight. All three ar
 
 ## Others not synced
 
-Flyers and floaters (BellGhost, ChainedAngel, PatrollingFlyingEnemy), enemies that need room objects (ChimeRinger, GoldenCorpse, CauldronNun, MeltedLady/InkLady, ReekLeader, WallEnemy, Swimmers, HomingTurret, ShooterProcessioner), and the excluded set (bosses, scripted variants, demake): see the tiers table. Read each one's setup code before adding it, one at a time.
+Flyers and floaters (ChainedAngel, PatrollingFlyingEnemy), enemies that need room objects (ChimeRinger, GoldenCorpse, CauldronNun, MeltedLady/InkLady, ReekLeader, WallEnemy, Swimmers, HomingTurret, ShooterProcessioner), and the excluded set (bosses, scripted variants, demake): see the tiers table. Read each one's setup code before adding it, one at a time.

@@ -237,6 +237,12 @@ public class CoopDeathManager
         }
         if (!BossRooms.IsLive(door.targetScene)) return true;
         KeepOutside(door);
+        if (BossRooms.IsClosed(door.targetScene) && Time.unscaledTime >= _nextRefusal)
+        {
+            _nextRefusal = Time.unscaledTime + RefusalRepeatSeconds;
+            Log($"door to {door.targetScene} refused: this boss is not synced yet");
+            Main.Multiplayer.NotificationManager.DisplayNotification(Main.Multiplayer.LocalizationHandler.Localize("bossclosed"));
+        }
         return false;
     }
 
@@ -270,7 +276,7 @@ public class CoopDeathManager
             }
         }
 
-        PromptReady = PromptDoor != null && EveryoneReady(PromptDoor.targetScene);
+        PromptReady = PromptDoor != null && !BossRooms.IsClosed(PromptDoor.targetScene) && EveryoneReady(PromptDoor.targetScene);
         if (PromptReady && IsHost && InteractHeld() && Time.timeScale > 0f && Time.unscaledTime >= _nextEntry)
             EnterProgress += Time.unscaledDeltaTime / EnterHoldSeconds;
         else

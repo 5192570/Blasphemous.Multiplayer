@@ -98,6 +98,16 @@ These waited for a second person. With the one-PC setup and T2 passing, you can 
   - [ ] **Guest parries, then leaves the room** before it recovers: on the host's screen it recovers within about half a second; host log `parry mirror ended: the parriers left the room`.
 - B11 Menina, B7 boomerang thrower: hand-over (the host leaves mid-fight) needs an **authored** enemy; a debug enemy does not outlive its spawner leaving.
 
+## Open: bell ghost and the closed boss door ([enemies/bellghost.md](enemies/bellghost.md))
+
+Try `spawn bellghost` anywhere first; the authored ones are in Mercy Dreams.
+
+- [ ] G.1 It fades in, floats and fades out the same on both screens.
+- [ ] G.2 It goes after whoever is nearer, and its shot flies on both screens and hurts only the player it hits.
+- [ ] G.3 Hits from either player count; it dies once on both screens.
+- [ ] G.4 The host leaves the room: the other player's copy takes over and keeps moving.
+- [ ] G.5 Ten Piedad's doors (from Mercy Dreams and from the other side) stay shut and show the message.
+
 ## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
 
 Protocol 23: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.

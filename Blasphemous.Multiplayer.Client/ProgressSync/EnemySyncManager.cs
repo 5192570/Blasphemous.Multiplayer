@@ -36,6 +36,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.WheelCarrier.WheelCarrier), typeof(WheelCarrierEnemySyncHandler) },
         // First boss (Warden of the Silent Sorrow): identified by BossSyncIdentity, not a spawn point.
         { typeof(Gameplay.GameControllers.Bosses.ElderBrother.ElderBrother), typeof(ElderBrotherEnemySyncHandler) },
+        // Floating wraith (BellGhostVariant_B, EV03): fade as SpecialState, shots replayed per copy.
+        { typeof(Gameplay.GameControllers.Enemies.BellGhost.BellGhost), typeof(BellGhostEnemySyncHandler) },
         // WaxCrawler also backs the mud crawler prefab variants (MudCrawlerAudio).
         { typeof(Gameplay.GameControllers.Enemies.WaxCrawler.WaxCrawler), typeof(WaxCrawlerEnemySyncHandler) },
         // Stone thrower (Stoners prefab, EN05): stationary, rise + rock throws.

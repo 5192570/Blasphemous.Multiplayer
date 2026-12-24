@@ -10,17 +10,17 @@ namespace Blasphemous.Multiplayer.Client.Coop;
 /// <summary>Which scenes are boss rooms (docs/devdocs/plans/COOP_RULES.md).</summary>
 internal static class BossRooms
 {
-    // Scene -> the flag the game sets once its boss is dead. The scene names are the game's flag
-    // names; the Warden's flag names only its zone, so its scene is the one entry that needs the
-    // in-game check. A fight in a scene missing here is logged.
+    // Scene -> the flag the game sets once its boss is dead. The scenes are the levels of the game's
+    // data that hold a BossFightManager; several flags are NOT named after their arena. A fight in a
+    // scene missing here is logged.
     private static readonly Dictionary<string, string> Rooms = new()
     {
         { "D17Z01S11", "D17Z01_BOSSDEAD" },         // Warden of the Silent Sorrow
-        { "D01Z06S01", "D01Z06S01_BOSSDEAD" },      // Ten Piedad
-        { "D02Z05S01", "D02Z05S01_BOSSDEAD" },      // Our Lady of the Charred Visage
-        { "D03Z04S01", "D03Z04S01_BOSSDEAD" },      // Tres Angustias
-        { "D04Z04S01", "D04Z04S01_BOSSDEAD" },      // Melquiades
-        { "D05Z01S13", "D05Z01S13_BOSSDEAD" },      // Exposito
+        { "D01Z04S18", "D01Z06S01_BOSSDEAD" },      // Ten Piedad
+        { "D02Z03S20", "D02Z05S01_BOSSDEAD" },      // Our Lady of the Charred Visage
+        { "D03BZ01S01", "D03Z04S01_BOSSDEAD" },      // Tres Angustias
+        { "D04Z02S22", "D04Z04S01_BOSSDEAD" },      // Melquiades
+        { "D05Z02S14", "D05Z01S13_BOSSDEAD" },      // Exposito
         { "D06Z01S25", "D06Z01S25_BOSSDEAD" },      // Crisanta
         { "D07Z01S02", "D07Z01S02_BOSSDEAD" },      // Escribar
         { "D08Z01S01", "D08Z01S01_BOSSDEAD" },      // Esdras
@@ -34,6 +34,11 @@ internal static class BossRooms
     /// <summary>A boss room whose boss is alive. A beaten boss's room is an ordinary room.</summary>
     internal static bool IsLive(string scene) =>
         !string.IsNullOrEmpty(scene) && Rooms.TryGetValue(scene, out string flag) && !Core.Events.GetFlag(flag);
+
+    // Bosses that are not synced yet: their door stays shut in co-op, with a message.
+    private static readonly HashSet<string> Closed = new() { "D01Z04S18" }; // Ten Piedad
+
+    internal static bool IsClosed(string scene) => IsLive(scene) && Closed.Contains(scene);
 
     internal static bool IsKnown(string scene) => scene != null && Rooms.ContainsKey(scene);
 

@@ -70,7 +70,7 @@ Limits:
 
 | Tier | Prefabs | Status |
 | --- | --- | --- |
-| 2. Flyers and floaters | BellGhost ×2, ChainedAngel ×2, FlyingPortrait, GhostKnight, LanceAngel, PatrollingFlyingEnemy ×2 (+ `_Cannon`) (ChasingHead and ExplodingHead are synced as the head thrower's heads) | Not added. Check patrol routes (`FlyingPatrollingEnemySpawnConfigurator`), skip the floor search. |
+| 2. Flyers and floaters | ChainedAngel ×2, FlyingPortrait, GhostKnight, LanceAngel, PatrollingFlyingEnemy ×2 (+ `_Cannon`) (ChasingHead and ExplodingHead are synced as the head thrower's heads) | Not added. Check patrol routes (`FlyingPatrollingEnemySpawnConfigurator`), skip the floor search. |
 | 3. Need room objects | ChimeRinger (scene `TriggerTrapManager`; removed after NREs, user-observed), GoldenCorpse (`GoldenCorpseAwakener`), CauldronNun (`CauldronTrap`s), MeltedLady/InkLady (teleport points), ReekLeader (`ReekSpawnPoint`s), WallEnemy ×6, Swimmers ×2, HomingTurret, ShooterProcessioner ×2 | Not added. One at a time after reading setup code. |
 | 4. Excluded | CollectibleCherubCaptor, Isabel, LionHead, Menina_Prison (scripted Menina variants: the `Menina` class syncs in their own scenes, untested), Legionary_Special, OldFlagellant (no ID), Demake variants, TrinityMinion, Pontiff husks, bosses | Out of scope |
 

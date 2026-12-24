@@ -10,6 +10,7 @@ All 34 debug spawn targets are synced and spawn offline and online (user). "Vali
 | --- | --- | --- | --- | --- | --- |
 | [Acolyte](acolyte.md) | `acolyte`, `acolyteb` | R X / H X | core | Validated; parry core validated for `acolyte` | `acolyteb` parry, log item, reach checks |
 | [Axe roller](axeroller.md) | `axeroller` | X | — | Validated | — |
+| [Bell ghost](bellghost.md) | `bellghost` | — | — | Untested | [../TESTING.md](../TESTING.md) G.1 to G.4 |
 | [Bell carrier](bellcarrier.md) | `bellcarrier` | front guard | — | Validated | wall crash retest |
 | [Bishop](bishop.md) | `bishop` | X | — | Validated | — |
 | [Boomerang thrower](rangedboomerang.md) | `rangedboomerang`, `rangedboomerangb` | — / X | — | Validated | EV22 killing hit online |

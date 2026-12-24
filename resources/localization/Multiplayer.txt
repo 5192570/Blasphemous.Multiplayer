@@ -107,3 +107,4 @@ bosswait: Waiting for all players before the boss
 bossenter: Hold Interact to start the boss fight
 bosshost: The boss fight is started by
 bossfight: No leaving during a boss fight
+bossclosed: Ten Piedad reached! This boss is not synced yet, so the door stays shut

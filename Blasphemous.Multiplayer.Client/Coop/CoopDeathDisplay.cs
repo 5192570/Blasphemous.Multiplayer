@@ -20,7 +20,8 @@ internal class CoopDeathDisplay : MonoBehaviour
         float y = Screen.height * 0.68f;
         if (death.PromptDoor != null)
         {
-            Line(ref y, !death.PromptReady ? Text("bosswait") :
+            Line(ref y, BossRooms.IsClosed(death.PromptDoor.targetScene) ? Text("bossclosed") :
+                !death.PromptReady ? Text("bosswait") :
                 death.IsHost ? Text("bossenter") : $"{Text("bosshost")} {death.HostName}");
             if (death.EnterProgress > 0f) Bar(ref y, death.EnterProgress);
         }

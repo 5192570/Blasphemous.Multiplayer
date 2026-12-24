@@ -78,6 +78,8 @@ internal static class DebugEnemySpawner
         new Target("acolyteb", "AcolyteVariant_B", "EV02", Placement.AboveFloor),
         new Target("axeroller", "AxeRoller", "EN201", Placement.AboveFloor),
         new Target("bellcarrier", "Bell Carrier", "EN03", Placement.AboveFloor),
+        // Flyer: it floats from where it is put.
+        new Target("bellghost", "BellGhostVariant_B", "EV03", Placement.AboveFloor),
         new Target("bishop", "Bishop", "EN14", Placement.AboveFloor),
         new Target("cowardtrapper", "CowardTrapper", "EN29", Placement.AboveFloor),
         new Target("crosscrawler", "CrossCrawler", "EN13", Placement.AboveFloor),

@@ -20,6 +20,7 @@ public class ConnectionDisplay : MonoBehaviour
 
     private bool _attemptingConnection = false;
     private bool _firstShowing = true;
+    private bool _autoConnectChecked = false;
 
     private ConnectionInfo _connection = new();
 
@@ -41,6 +42,39 @@ public class ConnectionDisplay : MonoBehaviour
 
         _open = open;
         Core.Input.SetBlocker("MULTIPLAYER", _open);
+    }
+
+    private void Update()
+    {
+        if (!_autoConnectChecked)
+            TryAutoConnect();
+    }
+
+    /// <summary>
+    /// Presses Connect once for the player, with the last connection info, when the first save is loaded.
+    /// Not in the main menu: progress received there would have no save to go into.
+    /// </summary>
+    private void TryAutoConnect()
+    {
+        if (!Main.AutoConnect)
+        {
+            _autoConnectChecked = true;
+            return;
+        }
+
+        if (!SceneHelper.GameSceneLoaded || !Main.Multiplayer.CurrentlyInLevel || Core.Logic.Penitent == null)
+            return;
+
+        _autoConnectChecked = true;
+        ConnectionInfo last = Main.Multiplayer.LastConnectionInfo;
+
+        // The player was faster, or has never connected before
+        if (Main.Multiplayer.NetworkManager.IsConnected || _attemptingConnection || string.IsNullOrEmpty(last.PlayerName))
+            return;
+
+        ModLog.Info("Connecting automatically to the last used server");
+        _connection = last;
+        ValidateAndConnect();
     }
 
     private void OnGUI()

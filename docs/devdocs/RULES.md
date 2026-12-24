@@ -8,6 +8,7 @@ Standing agreements with the user, the design intent, and the hard rules learned
 - **Never call something tested** unless the user saw that exact case in game. Write "untested" otherwise.
 - **Evidence, not guesses.** Investigate with decompiled code, the prefab export, logs and `dbg enemies` dumps. When stuck, add evidence (a dump field, a log line) rather than trying another guess.
 - **Budget.** The user's time and usage are limited: bundle related changes into one build, avoid separate builds for small follow-ups, keep test rounds short.
+- **Delegation** (user). Judge a task before spawning a thread for it and pick a model that fits. Prefer agy (Antigravity on the user's PC, generous quota) for self-contained work: `gemini-pro-orchestrator` for initial planning, everyday models for the rest, `gemini-4-neon-medium` at most for hard tasks. It cannot see the chat or this repository's checkout (only the ClaudeHome folder), so give it full context, send nothing private, and review its result before committing.
 - **The guest runs on a low-power VM.** Avoid per-frame work on followers; cache, throttle, or run on the authority only.
 - **Assets.** Keep extracted game assets out of this public repository. Load prefabs from the installed game at runtime. The private prefab repo is read-only reference.
 - **GitHub.** No pull requests unless asked. The user relays reviews from another assistant (CGPT) in chat; both reviewers share one GitHub account, so do not infer authorship from it.

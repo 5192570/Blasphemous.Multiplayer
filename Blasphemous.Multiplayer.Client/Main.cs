@@ -20,6 +20,12 @@ internal class Main : BaseUnityPlugin
     // flag there resolves before it exists and Unity is left with the wrong value.
     private ConfigEntry<bool> _runInBackground;
     private ConfigEntry<bool> _acceptInputInBackground;
+    private ConfigEntry<bool> _autoConnect;
+
+    /// <summary>
+    /// Whether to connect to the last used server once the first save is loaded
+    /// </summary>
+    internal static bool AutoConnect => Instance != null && Instance._autoConnect != null && Instance._autoConnect.Value;
 
     private void Start()
     {
@@ -68,6 +74,10 @@ internal class Main : BaseUnityPlugin
             "can each be played with their own controller. Keyboard and mouse are switched off while " +
             "unfocused. Needs RunInBackground. Which copy sees which controller is set up outside the mod.");
         SharedDiagnosticLogger.Info($"[MultiplayerConfig] acceptInputInBackground configured={_acceptInputInBackground.Value} (applied once Rewired is ready), localPlayer={Multiplayer?.PlayerName}, time={Time.realtimeSinceStartup:0.000}");
+
+        _autoConnect = pluginConfig.Bind("General", "AutoConnect", false,
+            "Connect to the last used server, with the last used name and team, as soon as the first save " +
+            "is loaded. Tried once each time the game starts.");
     }
 
     private const int MaxBackgroundCorrectionsLogged = 10;

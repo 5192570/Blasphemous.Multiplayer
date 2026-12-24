@@ -7,6 +7,8 @@
 #   --no-launch  stop after copying the mod
 #
 # The server stays in this terminal: press Esc here to stop it. The games keep running.
+# Its output is also kept in publish/server.log, until the next run.
+# Both copies get AcceptInputInBackground and AutoConnect switched on in their mod config.
 # Every path below can be overridden with an environment variable of the same name.
 set -euo pipefail
 
@@ -68,11 +70,15 @@ main() {
 
     step "Copying the mod to player 1 (player 2 copies it from there when it starts)"
     cp -r "$repo/publish/BlasClient/." "$GAME_DIR/Modding/"
+    # Player 2 has no config before its first start; it then gets a copy of player 1's.
     local copy config
     for copy in "$GAME_DIR" "$(dirname "$PLAYER2_START")/player2/game"; do
         config="$copy/BepInEx/config/Blasphemous.Multiplayer.Client.cfg"
-        if ! grep -qs '^AcceptInputInBackground = true' "$config"; then
-            echo "Note: AcceptInputInBackground is not on in $config, so that copy ignores its controller while unfocused."
+        if [[ -f "$config" ]]; then
+            turn_on "$config" AcceptInputInBackground
+            turn_on "$config" AutoConnect
+        else
+            echo "Note: no mod config yet, so controllers in the background and automatic connection stay off: $config"
         fi
     done
 
@@ -84,7 +90,7 @@ main() {
     # The server reads its keys from this terminal, so it runs in front and the games start behind it.
     start_games &
     step "Starting the server on port $PORT (Esc stops it)"
-    "$server_dir/blas1mpserver" -p "$PORT"
+    "$server_dir/blas1mpserver" -p "$PORT" | tee "$repo/publish/server.log"
 }
 
 start_games() {
@@ -107,6 +113,18 @@ start_games() {
         sleep 1
     done
     die "player 1 did not load its mods within $PLAYER1_TIMEOUT s: player 2 not started (run $PLAYER2_START by hand)"
+}
+
+# Sets a [General] on/off setting of a BepInEx config to true, adding it if the mod has not yet.
+turn_on() {
+    local config="$1" key="$2"
+    if grep -q "^$key = true" "$config"; then return; fi
+    if grep -q "^$key = " "$config"; then
+        sed -i "s/^$key = .*/$key = true/" "$config"
+    else
+        sed -i "/^\[General\]/a $key = true" "$config"
+    fi
+    echo "Switched on $key in $config"
 }
 
 port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }

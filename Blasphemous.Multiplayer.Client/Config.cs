@@ -38,7 +38,7 @@
             public float reviveHoldSeconds;
             public float reviveDecayPerSecond;
             public int selfResurrectCharges;
-            public float giveUpHoldSeconds;
+            public float giveUpSeconds;
 
             // Default co-op death settings
             public DeathSettings()
@@ -49,7 +49,7 @@
                 reviveHoldSeconds = 3f;
                 reviveDecayPerSecond = 0.2f;
                 selfResurrectCharges = 1;
-                giveUpHoldSeconds = 2f;
+                giveUpSeconds = 5f;
             }
         }
 

@@ -351,7 +351,7 @@ public class CoopDeathManager
         bool held = InteractHeld();
         if (!held) _giveUpArmed = true;
         if (held && _giveUpArmed && CanGiveUp && Time.timeScale > 0f)
-            GiveUpProgress += Time.unscaledDeltaTime / Mathf.Max(0.1f, Settings.giveUpHoldSeconds);
+            GiveUpProgress += Time.unscaledDeltaTime / Mathf.Max(0.1f, Settings.giveUpSeconds);
         else
             GiveUpProgress = 0f;
         if (GiveUpProgress >= 1f) GiveUp();

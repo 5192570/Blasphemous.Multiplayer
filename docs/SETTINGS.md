@@ -29,4 +29,4 @@
 | deathSettings.reviveHoldSeconds | How long interrupted revive progress holds | 3 |
 | deathSettings.reviveDecayPerSecond | Then the fraction of the bar lost per second | 0.2 |
 | deathSettings.selfResurrectCharges | Self-resurrections between world resets | 1 |
-| deathSettings.giveUpHoldSeconds | Time to hold Interact to give up | 2 |
+| deathSettings.giveUpSeconds | Time to hold Interact to give up | 5 |

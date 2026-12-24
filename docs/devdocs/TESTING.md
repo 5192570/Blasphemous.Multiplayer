@@ -105,7 +105,7 @@ Protocol 22: rebuild the server. `dbg immortal off` first. The console command `
 - [ ] D.1 One player dies with the other alive: the body stays down on both screens, no death screen, enemies go for the other player.
 - [ ] D.2 Revive: hold Interact by the body for 5 s; it gets up with half HP. Letting go holds the bar, then drains it.
 - [ ] D.3 Both down: both get the death screen and respawn at their own shrine.
-- [ ] D.4 Give up (hold Interact 2 s): respawns at the shrine, the other world untouched, flasks not refilled, Tears come back from the guilt fragment.
+- [ ] D.4 Give up (hold Interact 5 s): respawns at the shrine, the other world untouched, flasks not refilled, Tears come back from the guilt fragment.
 - [ ] D.5 Give up again with no charge: waits on a black screen; a Prie Dieu rest by the other player releases it.
 - [ ] D.6 Spikes or a pit: self-resurrects without being downed.
 - [ ] D.7 Warden: no give-up; a downed player gets up when the boss dies; both down is a game over.

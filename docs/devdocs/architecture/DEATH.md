@@ -15,7 +15,7 @@
 
 ## Choices made while implementing (change if wrong)
 
-- Give up: hold Interact for 2 s (release it first). No extra key binding.
+- Give up: hold Interact for 5 s (release it first; user). No extra key binding. Never in a boss fight (user).
 - Boss arenas: besides the global rule, everyone **in the arena** being down is a game over for them, even with a teammate alive elsewhere. Without it they could be locked in with no give-up.
 - A menu reset in a boss fight downs the player instead of giving up.
 - Revive hold 3 s, then drains 20% of the bar per second. All values are in `deathSettings`.

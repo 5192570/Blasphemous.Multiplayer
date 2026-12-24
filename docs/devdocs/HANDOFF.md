@@ -12,7 +12,8 @@ One page: where work stands and what comes next. Replace it each session; never 
 - **Test setup changed:** one Linux PC running two copies of the game and the server (details in [TESTING.md](TESTING.md#setup)). The two-player items can now be run alone once `AcceptInputInBackground` (T2) passes.
 - **Since the migration** (both untested in game): a copy that loses focus while loading now switches its keyboard and mouse off (`5911d54`, T2); the published server no longer crashes when started with arguments such as `-p 27051` (`88ed522`, checked with a plain TCP connection).
 - **Local build works:** .NET 8 SDK in `~/.dotnet` on the user's PC (not on `PATH`); 88ed522 built with no errors and the access check showed only the known harmless lines. Zips in `publish/88ed522/` of the user's checkout.
-- **Blocks T2 and T3:** player 1's `Modding/plugins` is empty (no co-op mod, ModdingAPI or CheatConsole), seen 24 December.
+- **First one-PC session worked** (user, 24 December): `tools/coop-test/coop-test.sh` starts everything, both copies connect and see each other. No enemy spawned yet (rest of T3), T2 not reported yet.
+- **Implemented, untested in game:** `AutoConnect` (joins the last server when the first save loads) and the window placement in the script.
 - **Docs:** rebuilt into this folder (`docs/devdocs/`); the old `docs/dev/` is deleted (in git history).
 
 ## Next steps, in order

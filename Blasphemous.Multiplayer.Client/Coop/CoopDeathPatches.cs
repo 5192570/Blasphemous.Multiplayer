@@ -60,9 +60,11 @@ internal static class CoopDeathBodylessPatch
     }
 
     [HarmonyFinalizer]
-    private static void Finalizer()
+    private static void Finalizer(object __instance)
     {
-        if (CoopDeathAccess.Manager != null) CoopDeathAccess.Manager.BodylessKill = false;
+        if (CoopDeathAccess.Manager == null) return;
+        CoopDeathAccess.Manager.BodylessKill = false;
+        CoopDeathAccess.Manager.RecoverBody(__instance);
     }
 }
 
@@ -134,6 +136,18 @@ internal static class CoopDeathTearsPatch
         if (Core.GuiltManager.DropTearsAlongWithGuilt || Core.GuiltManager.DroppedTears <= 0f) return;
         Core.Logic.Penitent.Stats.Purge.Current += Core.GuiltManager.DroppedTears;
         Core.GuiltManager.DroppedTears = 0f;
+    }
+}
+
+[HarmonyPatch(typeof(BossFightManager), nameof(BossFightManager.StartBossFight), new[] { typeof(bool) })]
+internal static class CoopDeathBossStartPatch
+{
+    [HarmonyPostfix]
+    private static void Postfix()
+    {
+        string scene = BossRooms.CurrentScene;
+        Network.SharedDiagnosticLogger.Info($"[BossRoom] fight started in {scene}, known={BossRooms.IsKnown(scene)}");
+        CoopDeathAccess.Manager?.OnBossFightStarted();
     }
 }
 

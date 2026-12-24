@@ -103,3 +103,7 @@ reviving: is reviving you
 revive: Hold Interact to revive
 giveup: Hold Interact to give up
 charges: charges
+bosswait: Waiting for all players before the boss
+bossenter: Hold Interact to start the boss fight
+bosshost: The boss fight is started by
+bossfight: No leaving during a boss fight

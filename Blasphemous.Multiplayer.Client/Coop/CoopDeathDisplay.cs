@@ -18,7 +18,13 @@ internal class CoopDeathDisplay : MonoBehaviour
         _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 20 };
 
         float y = Screen.height * 0.68f;
-        if (death.Downed)
+        if (death.PromptDoor != null)
+        {
+            Line(ref y, !death.PromptReady ? Text("bosswait") :
+                death.IsHost ? Text("bossenter") : $"{Text("bosshost")} {death.HostName}");
+            if (death.EnterProgress > 0f) Bar(ref y, death.EnterProgress);
+        }
+        else if (death.Downed)
         {
             string reviver = death.ReviverName;
             Line(ref y, reviver == null ? Text("youdown") : $"{reviver} {Text("reviving")}");

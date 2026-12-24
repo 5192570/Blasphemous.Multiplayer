@@ -1,11 +1,14 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using Blasphemous.Multiplayer.Client.Network;
 using Blasphemous.Multiplayer.Client.Players;
 using Blasphemous.Multiplayer.Common.Enums;
+using Framework.FrameworkCore;
 using Framework.Managers;
-using Gameplay.GameControllers.Bosses.BossFight;
+using HarmonyLib;
 using Rewired;
+using Tools.Level.Interactables;
 using UnityEngine;
 using PenitentEntity = Gameplay.GameControllers.Penitent.Penitent;
 
@@ -62,6 +65,19 @@ public class CoopDeathManager
 
     public float GiveUpProgress { get; private set; }
 
+    private const float RefusalRepeatSeconds = 3f;
+    private float _nextRefusal;
+
+    // Following a teammate into a boss room.
+    private string _followScene;
+    private string _followTarget;
+    private bool _following;
+
+    // Where to put a player who fell during a boss fight: nobody leaves the room by dying.
+    private Vector3 _safePosition;
+    private bool _hasSafePosition;
+    private bool _recover;
+
     private Config.DeathSettings Settings => Main.Multiplayer.config.deathSettings;
     public int ChargesLeft => Mathf.Max(0, Settings.selfResurrectCharges - _chargesUsed);
     public bool CanGiveUp => Downed && !_bossFight;
@@ -106,6 +122,12 @@ public class CoopDeathManager
         string route = BodylessKill ? "no body" : IntentionalKill ? "menu reset" : "damage";
         if (Downed)
         {
+            if (BodylessKill && _bossFight && _hasSafePosition)
+            {
+                _recover = true;
+                penitent.Stats.Life.Current = 1f;
+                return false;
+            }
             if (!BodylessKill && !(IntentionalKill && !_bossFight))
             {
                 penitent.Stats.Life.Current = 1f;
@@ -120,8 +142,13 @@ public class CoopDeathManager
 
         if (!RulesApply()) return true;
 
-        _bossFight = IsBossFightRunning();
-        if (BodylessKill || (IntentionalKill && !_bossFight))
+        _bossFight = IsInBossRoom();
+        if (BodylessKill && _bossFight && _hasSafePosition)
+        {
+            // In a boss room there is no leaving: the body is brought back and waits for a revive.
+            _recover = true;
+        }
+        else if (BodylessKill || (IntentionalKill && !_bossFight))
         {
             Log($"death ({route}), charges={ChargesLeft}");
             BeginSelfResurrection();
@@ -132,6 +159,164 @@ public class CoopDeathManager
         Log($"downed ({route}), bossFight={_bossFight}, grounded={penitent.Status.IsGrounded}");
         return false;
     }
+
+    /// <summary>After a trap that killed in a boss room: undo what the trap did around the kill.</summary>
+    internal void RecoverBody(object trap)
+    {
+        if (!_recover) return;
+        _recover = false;
+        PenitentEntity penitent = Core.Logic.Penitent;
+        if (penitent == null) return;
+        penitent.IsImpaled = false;
+        if (penitent.PlatformCharacterController != null) penitent.PlatformCharacterController.enabled = true;
+        penitent.Teleport(_safePosition);
+        Core.Logic.CameraManager.ProCamera2D.FollowVertical = true;
+        if (trap is FreeFallSensor sensor) sensor.enabled = true;
+        else if (trap is Gameplay.GameControllers.Entities.CheckTrap check)
+        {
+            Traverse.Create(check).Property("DeathBySpike").SetValue(false);
+            Traverse.Create(check).Property("DeathByFall").SetValue(false);
+        }
+        Log("body recovered from a pit or spikes in a boss room");
+    }
+
+    private static bool IsInBossRoom() => BossRooms.IsFightRunning() || BossRooms.IsLive(BossRooms.CurrentScene);
+
+    #region Boss room entry
+
+    private const float DoorRangeX = 3f;
+    private const float DoorRangeY = 2f;
+    private const float EnterHoldSeconds = 1.5f;
+    private const float FollowDelaySeconds = 1.5f;
+
+    // The player connected longest, as the server says. Only they start a boss fight.
+    private string _hostName;
+    private Door[] _bossDoors = new Door[0];
+    private float _nextDoorScan;
+    private float _nextEntry;
+    private float _followAfter;
+
+    public string HostName => _hostName;
+    public bool IsHost => _hostName == Main.Multiplayer.PlayerName;
+    /// <summary>The boss door the player is standing at, or null.</summary>
+    public Door PromptDoor { get; private set; }
+    public bool PromptReady { get; private set; }
+    public float EnterProgress { get; private set; }
+
+    private bool LockApplies() =>
+        RulesApply() && !_following && Core.LevelManager.currentLevel != null;
+
+    // Everyone in the game is standing here, or already in the boss room.
+    private static bool EveryoneReady(string target)
+    {
+        string here = BossRooms.CurrentScene;
+        foreach (PlayerStatus player in Main.Multiplayer.OtherPlayerManager.AllConnectedPlayers)
+        {
+            if (player.LifeState == PlayerLifeState.Absent) continue;
+            if (player.LifeState != PlayerLifeState.Alive) return false;
+            if (player.CurrentScene != here && player.CurrentScene != target) return false;
+        }
+        return true;
+    }
+
+    /// <summary>A live boss door never opens by itself: the host starts the fight from the prompt.</summary>
+    internal bool AllowDoor(Door door)
+    {
+        if (!LockApplies() || door == null || string.IsNullOrEmpty(door.targetScene)) return true;
+
+        // No walking out of a fight.
+        if (BossRooms.IsFightRunning() && door.targetScene != BossRooms.CurrentScene)
+        {
+            KeepOutside(door);
+            if (Time.unscaledTime >= _nextRefusal)
+            {
+                _nextRefusal = Time.unscaledTime + RefusalRepeatSeconds;
+                Main.Multiplayer.NotificationManager.DisplayNotification(Main.Multiplayer.LocalizationHandler.Localize("bossfight"));
+            }
+            return false;
+        }
+        if (!BossRooms.IsLive(door.targetScene)) return true;
+        KeepOutside(door);
+        return false;
+    }
+
+    // A walk-through edge asks every frame: keep the player on the near side of it.
+    private static void KeepOutside(Door door)
+    {
+        if (door.autoEnter && door.spawnPoint != null && Core.Logic.Penitent != null)
+            Core.Logic.Penitent.Teleport(door.spawnPoint.position);
+    }
+
+    private void UpdatePrompt(PenitentEntity penitent)
+    {
+        if (Time.unscaledTime >= _nextDoorScan)
+        {
+            _nextDoorScan = Time.unscaledTime + 1f;
+            List<Door> doors = new();
+            foreach (Door door in Object.FindObjectsOfType<Door>())
+                if (BossRooms.IsLive(door.targetScene)) doors.Add(door);
+            _bossDoors = doors.ToArray();
+        }
+
+        PromptDoor = null;
+        if (LockApplies() && !Downed && !penitent.Status.Dead)
+        {
+            foreach (Door door in _bossDoors)
+            {
+                if (door == null) continue;
+                Vector3 at = door.spawnPoint != null ? door.spawnPoint.position : door.transform.position;
+                Vector2 delta = at - penitent.transform.position;
+                if (Mathf.Abs(delta.x) <= DoorRangeX && Mathf.Abs(delta.y) <= DoorRangeY) PromptDoor = door;
+            }
+        }
+
+        PromptReady = PromptDoor != null && EveryoneReady(PromptDoor.targetScene);
+        if (PromptReady && IsHost && InteractHeld() && Time.timeScale > 0f && Time.unscaledTime >= _nextEntry)
+            EnterProgress += Time.unscaledDeltaTime / EnterHoldSeconds;
+        else
+            EnterProgress = 0f;
+        if (EnterProgress < 1f) return;
+
+        EnterProgress = 0f;
+        _nextEntry = Time.unscaledTime + RefusalRepeatSeconds;
+        using MemoryStream stream = new MemoryStream();
+        using BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8);
+        writer.Write(PromptDoor.targetScene ?? string.Empty);
+        writer.Write(PromptDoor.targetDoor ?? string.Empty);
+        Send(LifeOp.BossEntry, stream.ToArray());
+        Log($"host starts the fight in {PromptDoor.targetScene}");
+    }
+
+    // From the server: everyone goes in, or a latecomer joins a running fight.
+    private void ReceiveBossEntry(byte[] data, int start)
+    {
+        using MemoryStream stream = new MemoryStream(data, start, data.Length - start);
+        using BinaryReader reader = new BinaryReader(stream, Encoding.UTF8);
+        string scene = reader.ReadString();
+        string door = reader.ReadString();
+        if (!Main.Multiplayer.CurrentlyInLevel || BossRooms.CurrentScene == scene || Downed || Stuck) return;
+        _followScene = scene;
+        _followTarget = door;
+        _followAfter = Mathf.Max(_followAfter, Time.unscaledTime);
+        Log($"going into {scene}");
+    }
+
+    // Waits out a level load, a pause or a menu.
+    private void UpdateFollow()
+    {
+        if (_followScene == null || _following || Time.unscaledTime < _followAfter || Time.timeScale <= 0f ||
+            Core.Input.HasBlocker("DOOR") || Core.Logic.Penitent.Status.Dead) return;
+        _following = true;
+        Core.SpawnManager.SpawnFromDoor(_followScene, _followTarget, true);
+    }
+
+    internal void OnBossFightStarted()
+    {
+        _bossFight = true;
+        SendState();
+    }
+
+    #endregion Boss room lock
 
     private void GoDown(PenitentEntity penitent)
     {
@@ -312,6 +497,7 @@ public class CoopDeathManager
     {
         _bossFight = false;
         if (Downed) GetUp("boss defeated");
+        SendState();
     }
 
     #region Updates
@@ -327,6 +513,14 @@ public class CoopDeathManager
             if (!Downed) penitent.Status.Invulnerable = false;
         }
 
+        if (!Downed && !penitent.Status.Dead && penitent.Status.IsGrounded)
+        {
+            _safePosition = penitent.transform.position;
+            _hasSafePosition = true;
+        }
+        UpdateFollow();
+        UpdatePrompt(penitent);
+
         if (Downed) UpdateDowned(penitent);
         else UpdateReviving(penitent);
     }
@@ -339,7 +533,7 @@ public class CoopDeathManager
         if (Time.unscaledTime >= _nextBossCheck)
         {
             _nextBossCheck = Time.unscaledTime + 0.5f;
-            bool bossFight = IsBossFightRunning();
+            bool bossFight = IsInBossRoom();
             if (bossFight != _bossFight)
             {
                 _bossFight = bossFight;
@@ -441,13 +635,6 @@ public class CoopDeathManager
 
     private static bool InteractHeld() => ReInput.isReady && ReInput.players.GetPlayer(0).GetButton(InteractAction);
 
-    private static bool IsBossFightRunning()
-    {
-        foreach (BossFightManager fight in Object.FindObjectsOfType<BossFightManager>())
-            if (fight.IsFightStarted) return true;
-        return false;
-    }
-
     #endregion Updates
 
     #region Session and network
@@ -463,13 +650,23 @@ public class CoopDeathManager
         _bossFight = false;
         _graceUntil = 0f;
         _incomingUntil = 0f;
+        _followScene = null;
+        _following = _recover = _hasSafePosition = false;
+        _followAfter = Time.unscaledTime + FollowDelaySeconds;
+        _bossDoors = new Door[0];
+        _nextDoorScan = Time.unscaledTime + 0.5f;
+        PromptDoor = null;
         SendState(inLevel);
+        if (inLevel && BossRooms.IsFightRunning() && !BossRooms.IsKnown(BossRooms.CurrentScene))
+            Log($"boss fight in a scene the boss room table lacks: {BossRooms.CurrentScene}");
     }
 
     public void Disconnected()
     {
         ReleaseToVanilla("disconnected");
         _chargesUsed = 0;
+        _hostName = null;
+        PromptDoor = null;
         ResetRevive();
     }
 
@@ -501,6 +698,12 @@ public class CoopDeathManager
                 break;
             case LifeOp.Revive:
                 GetUp("revived by " + playerName);
+                break;
+            case LifeOp.BossEntry:
+                ReceiveBossEntry(data, start);
+                break;
+            case LifeOp.Host:
+                _hostName = playerName;
                 break;
             case LifeOp.Rest:
                 OnWorldRest();

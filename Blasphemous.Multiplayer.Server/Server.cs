@@ -4,6 +4,7 @@ using Blasphemous.Multiplayer.Server.Models;
 using SimpleTCP;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -55,6 +56,8 @@ public class Server
     {
         connectedPlayers = new Dictionary<string, PlayerInfo>();
         _connectionOrder.Clear();
+        _bossScene = null;
+        _bossEntry = null;
         _sceneAuthority = new SceneAuthorityManager();
         _diagnosticSessionId = Guid.NewGuid().ToString("N");
         _diagnosticCollectorIp = null;
@@ -179,6 +182,7 @@ public class Server
         ApplySceneAuthorityUpdates(sceneUpdates);
         // The last living player may have just left.
         CheckGameOver();
+        BroadcastHost();
 
         if (collectorDisconnected)
             AssignDiagnosticCollector();
@@ -634,6 +638,7 @@ public class Server
 
         sendPlayerConnection(playerIp, true);
         sendPlayerIntro(playerIp, RefusalType.Accepted);
+        BroadcastHost();
         BroadcastDiagnosticCollectorAssignment();
         if (collectorAssigned)
             ReplayDiagnosticHistory();
@@ -1474,6 +1479,12 @@ public class Server
                 current.inBossFight = data[2] != 0;
                 SetLifeState(playerIp, (PlayerLifeState)data[1]);
                 CheckGameOver();
+                BroadcastHost();
+                PullIntoRunningFight(playerIp);
+                break;
+
+            case LifeOp.BossEntry:
+                EnterBossRoom(playerIp, data);
                 break;
 
             case LifeOp.ReviveProgress:
@@ -1499,6 +1510,67 @@ public class Server
                         Send(ip, getLifePacket(current, LifeOp.Rest), NetworkType.PlayerLife);
                 }
                 break;
+        }
+    }
+
+    // The scene and request of the last boss room entry, for players who arrive during the fight.
+    private string _bossScene;
+    private byte[] _bossEntry;
+
+    // Longest connected among those in the game: a player sitting in the main menu cannot press anything.
+    private string HostIp => _connectionOrder.FirstOrDefault(ip =>
+        connectedPlayers.TryGetValue(ip, out PlayerInfo player) && player.lifeState != PlayerLifeState.Absent)
+        ?? _connectionOrder.FirstOrDefault();
+
+    private void BroadcastHost()
+    {
+        if (HostIp == null || !connectedPlayers.TryGetValue(HostIp, out PlayerInfo host)) return;
+        foreach (string ip in connectedPlayers.Keys)
+            Send(ip, getLifePacket(host, LifeOp.Host), NetworkType.PlayerLife);
+    }
+
+    // Only the host, and only with every player alive and in the room before the boss (or in it).
+    private void EnterBossRoom(string playerIp, byte[] data)
+    {
+        if (playerIp != HostIp || data.Length < 2) return;
+        PlayerInfo host = connectedPlayers[playerIp];
+
+        byte[] entry = new byte[data.Length - 1];
+        Array.Copy(data, 1, entry, 0, entry.Length);
+        string scene;
+        using (MemoryStream stream = new MemoryStream(entry))
+        using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+            scene = reader.ReadString();
+
+        foreach (PlayerInfo player in connectedPlayers.Values)
+        {
+            if (player.lifeState == PlayerLifeState.Absent) continue;
+            if (player.lifeState != PlayerLifeState.Alive || (!host.isInSameScene(player) && player.sceneName != scene))
+                return;
+        }
+
+        _bossScene = scene;
+        _bossEntry = entry;
+        Logger.Info($"{host.name} starts the boss fight in {scene}");
+        foreach (KeyValuePair<string, PlayerInfo> pair in connectedPlayers)
+        {
+            if (pair.Value.lifeState != PlayerLifeState.Absent && pair.Value.sceneName != scene)
+                Send(pair.Key, getLifePacket(host, LifeOp.BossEntry, entry), NetworkType.PlayerLife);
+        }
+    }
+
+    // A player who joins or reconnects while a fight runs is brought to it.
+    private void PullIntoRunningFight(string playerIp)
+    {
+        PlayerInfo current = connectedPlayers[playerIp];
+        if (_bossEntry == null || current.lifeState != PlayerLifeState.Alive || current.sceneName == _bossScene) return;
+        foreach (PlayerInfo other in connectedPlayers.Values)
+        {
+            if (other != current && other.inBossFight && other.sceneName == _bossScene)
+            {
+                Send(playerIp, getLifePacket(other, LifeOp.BossEntry, _bossEntry), NetworkType.PlayerLife);
+                return;
+            }
         }
     }
 

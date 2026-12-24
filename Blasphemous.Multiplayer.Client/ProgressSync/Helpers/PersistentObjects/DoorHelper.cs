@@ -9,8 +9,10 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync.Helpers.PersistentObjects
     [HarmonyPatch(typeof(Door), "EnterDoor")]
     class DoorUse_Patch
     {
-        public static void Postfix(Door __instance)
+        public static void Postfix(Door __instance, bool __runOriginal)
         {
+            // A refused boss door was not opened.
+            if (!__runOriginal) return;
             if (Main.Multiplayer.ProgressManager.CurrentlyUpdatingProgress) return;
 
             string persistentId = __instance.GetPersistenID();

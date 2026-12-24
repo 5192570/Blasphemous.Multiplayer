@@ -21,6 +21,18 @@
 - Revive hold 3 s, then drains 20% of the bar per second. All values are in `deathSettings`.
 - Charges are not saved: reconnecting restores them.
 
+## Boss rooms (user)
+
+Nobody may be anywhere but the boss room while its fight runs. Code: `Coop/BossRooms.cs`, the "Boss room entry" region of `CoopDeathManager.cs`.
+
+- A door into a live boss room never opens by itself while a teammate is in the game. At it, a prompt shows: the **host** (the player connected longest who is in the game; the server says who) holds Interact once every player is alive and in that room (or already inside), and everyone goes through that door (`LifeOp.BossEntry`, checked by the server).
+- A player who joins or reconnects while the fight runs is pulled in.
+- While a fight runs, doors out of the room refuse.
+- A pit or spikes in a boss room downs the player at their last standing position instead of self-resurrecting them.
+- A room whose boss is dead is an ordinary room.
+- The scene table is read from the game's flag names. **The Warden's room, `D17Z01S11`, is unconfirmed**; the log line `[BossRoom] fight started in <scene>, known=...` shows the real one.
+- Not covered: Amanecidas, Laudes, Perpetva and Confessor arenas are not in the table (their fights still forbid giving up and leaving).
+
 ## Known limits
 
 - A boss that is not synced only dies on the killer's screen, so it does not get a downed teammate up.

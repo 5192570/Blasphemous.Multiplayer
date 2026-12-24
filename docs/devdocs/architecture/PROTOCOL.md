@@ -1,6 +1,6 @@
 # Protocol
 
-Current version: **22** (`Blasphemous.Multiplayer.Common/Protocol.cs`). Client and server must match: **rebuild the server after pulling a version bump.**
+Current version: **23** (`Blasphemous.Multiplayer.Common/Protocol.cs`). Client and server must match: **rebuild the server after pulling a version bump.**
 
 ## Message types (`Enums/NetworkType.cs`)
 
@@ -23,7 +23,7 @@ Base mod messages (0–13: position, animation, direction, scenes, skin, team, c
 | 27 | `BreakableBroken` | any → scene | decor breakable broken ([WORLD_SYNC.md](WORLD_SYNC.md)) |
 | 28 | `EnemyHeadSpawn` | authority → scene | a head thrower's head, with its ID |
 | 29 | `EnemyPropEvent` | both | enemy-dropped objects: op 0 spawned (authority), 1 broken (anyone), 2 guarded (legionary spin) |
-| 30 | `PlayerLife` | both | co-op death: life state, revive progress, revive, Prie Dieu rest, game over ([DEATH.md](DEATH.md)) |
+| 30 | `PlayerLife` | both | co-op death: life state, revive progress, revive, Prie Dieu rest, game over, boss room entry, host ([DEATH.md](DEATH.md)) |
 
 Every enemy message identifies the enemy by scene, a spawn ID string, generation, epoch and revision. The server never interprets the spawn ID; it checks scene, authority and epoch.
 
@@ -38,3 +38,4 @@ Every enemy message identifies the enemy by scene, a spawn ID string, generation
 | 20 | SpecialState cap removed (the jar thrower used phases up to 11) |
 | 21 | `EnemyPropEvent` op 2: a guest's guard of the legionary's spin |
 | 22 | `PlayerLife` (30): co-op death |
+| 23 | `PlayerLife` ops 5 and 6: boss room entry and the host |

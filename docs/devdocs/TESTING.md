@@ -100,7 +100,7 @@ These waited for a second person. With the one-PC setup and T2 passing, you can 
 
 ## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
 
-Protocol 22: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.
+Protocol 23: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.
 
 - [ ] D.1 One player dies with the other alive: the body stays down on both screens, no death screen, enemies go for the other player.
 - [ ] D.2 Revive: hold Interact by the body for 5 s; it gets up with half HP. Letting go holds the bar, then drains it.
@@ -108,6 +108,8 @@ Protocol 22: rebuild the server. `dbg immortal off` first. The console command `
 - [ ] D.4 Give up (hold Interact 5 s): respawns at the shrine, the other world untouched, flasks not refilled, Tears come back from the guilt fragment.
 - [ ] D.5 Give up again with no charge: waits on a black screen; a Prie Dieu rest by the other player releases it.
 - [ ] D.6 Spikes or a pit: self-resurrects without being downed.
+- [ ] D.9 Warden door: with the other player a room behind, the prompt says to wait. With both there, only the host (P-ONE) can hold Interact, and both arrive and see the intro. Send the `[BossRoom]` log line, above all if no prompt shows.
+- [ ] D.10 Reconnect the guest during the fight: it is brought into the room, alive, with the fight still in step. If this fails or misbehaves, say so: the agreed fallback is to refuse new connections while a boss fight runs.
 - [ ] D.7 Warden: no give-up; a downed player gets up when the boss dies; both down is a game over.
 - [ ] D.8 The teammate quits to the menu while you are down: you get the death screen.
 

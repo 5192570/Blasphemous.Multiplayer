@@ -50,6 +50,8 @@ Collect logs of both players while it happens.
 - **R2, lock-in:** once any player is in a boss scene with the boss alive, every other door refuses for every player, except a boss entry door. Prie Dieu travel is already blocked in that state (players are in different rooms).
 - **R3, release:** the lock lifts when the boss's `_BOSSDEAD` flag is set (already synced between players by `FlagStates`), at a game over (see [DEATH_SYNC.md](DEATH_SYNC.md)), or when the players who had entered the boss scene leave it (disconnect, quit to menu).
 
+**Implemented, untested (user chose the host prompt):** entry by a host-only prompt once everyone is there, and doors refusing during a fight ([../architecture/DEATH.md](../architecture/DEATH.md#boss-rooms-user)). This replaces R1 and R2 above.
+
 **Answers (user):**
 - Confessor arenas follow the same lock (the R0 probe also has to show how they start and end).
 - A boss room whose boss is dead is free: vanilla turns it into an ordinary room (the first boss's arena becomes a plain passage).

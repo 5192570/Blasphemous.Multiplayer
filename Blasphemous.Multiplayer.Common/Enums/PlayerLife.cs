@@ -25,4 +25,8 @@ public enum LifeOp
     Rest = 3,
     // Server only: every player is down, die as in vanilla.
     GameOver = 4,
+    // Client (host only): scene, door of the boss room to enter. Server: go in.
+    BossEntry = 5,
+    // Server only: the named player is the host.
+    Host = 6,
 }

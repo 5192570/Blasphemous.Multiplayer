@@ -5,7 +5,15 @@ Only **open** items live here. When an item passes, tick it, and at the next tid
 ## Setup
 
 - **Build:** the branch head (`claude/exciting-babbage-t7cn3q`). Rebuild the server after a protocol bump ([architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
-- **Players:** host = Astroprof (main PC; enters rooms first, so scene authority), guest = Cracky (a low-power VM, follower).
+- **Players:** host = Astroprof (enters rooms first, so scene authority), guest = Cracky (follower). The two players need different names.
+- **One PC, two copies** (current setup, since the move to Linux; the old Windows main PC plus VM pair is retired):
+  - Nobara 44, RTX 3060, main screen 2560x1080 with an ultrawide mod. The native Linux game (`Blasphemous.x86_64`, not Proton) at `/mnt/garage/Games/Steam Library Linux/steamapps/common/Blasphemous` (path with spaces, NTFS drive).
+  - Mods load through BepInEx 5.4.23.4 for Linux, started by `start_blas1_modded.sh`. Never ship loader files with the mod: Windows BepInEx files (`winhttp.dll`) do not work there and overwrite the Linux loader.
+  - Player 1 runs from Steam. Player 2 runs without Steam from its own folder (own saves, settings and mod files) and copies the mods from player 1's install at each start.
+  - Both copies and the server run on the same PC over `127.0.0.1`, default port 27051. The server's duplicate-IP check should pass, since SimpleTCP identifies a client by IP and port together (not yet seen in a session).
+  - Each copy is started so it sees only its own controller (set up outside the mod; passed with simulated controllers, not yet with the real ones).
+  - Mod config (`BepInEx/config`, section `General`): `RunInBackground = true` (default) keeps the unfocused copy running; `AcceptInputInBackground = true` (default false) keeps its controller working (item T2). Both copies need it.
+  - Building on Linux: [README.md](README.md#building).
 - **Tools:** `spawn <target>` (one shared enemy for both), `spawn clear`, `dbg immortal on` (hits land, damage zeroed), `dbg enemies` (state dump for the enemy you are next to). See [architecture/DEBUG_TOOLS.md](architecture/DEBUG_TOOLS.md).
 
 ## How to test one enemy (same steps for all)
@@ -64,11 +72,13 @@ A ground enemy that sees a player it cannot walk to (ledge, gap, more than 4 uni
 
 ### Tools
 
+- [ ] T2 **Controller in the unfocused copy** (`AcceptInputInBackground = true` in both copies): the copy without focus moves and attacks with its own controller. Its log shows `acceptInputInBackground applied: ignoreInputWhenAppNotInFocus=False` once, then `background input: focus=False, keyboard=False, mouse=False` on focus loss. Keys typed in another window (a text editor) do not reach it; on focus return its keyboard works again (`focus=True, keyboard=True`). If the controller still does nothing, send the `linuxInputSource=` value from that line.
+- [ ] T3 **First session on the one-PC setup:** both copies connect to the local server with different names; spawn an enemy; both see it.
 - [ ] T1 `dbg execution heavy` / `any` offline on an executable enemy: a killing heavy hit (`heavy`) or any hit (`any`) opens its execution. Implemented, never tested ([architecture/DEBUG_TOOLS.md](architecture/DEBUG_TOOLS.md)).
 
-## Open: two-person sessions (someone on each screen at once)
+## Open: two-player items (input on both sides at once)
 
-Fold into the next session where a second person can play.
+These waited for a second person. With the one-PC setup and T2 passing, you can run them alone (one controller per copy). Items that need three players (two guests in one parry) still wait.
 
 - B19 Legionary, B20 vicious dasher, B21 new flagellant, B22 old flagellant, B23 shield maiden, B24 acolyte:
   - [ ] **Host parries while the guest hits** during the stagger (B19 and B20 also lack this).

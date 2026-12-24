@@ -46,15 +46,18 @@
       <Resources Include="$(SolutionDir)\resources\**\*.*" />
     </ItemGroup>
 
-    <!-- Get export directories -->
+    <!-- Get export directories. DevFolder is the game's Modding folder; override it with
+         -p:DevFolder=... or a DevFolder environment variable. The copy is skipped when the folder
+         does not exist (other machines, Linux, CI). -->
     <PropertyGroup>
-      <DevFolder>C:\Program Files (x86)\Steam\steamapps\common\Blasphemous\Modding\</DevFolder>
+      <DevFolder Condition="'$(DevFolder)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Blasphemous\Modding\</DevFolder>
       <PublishFolder>$(SolutionDir)\publish\$(TargetName)</PublishFolder>
     </PropertyGroup>
 
     <!-- Export to dev folder -->
-    <Copy SourceFiles="@(Resources)" DestinationFolder="$(DevFolder)\%(RecursiveDir)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(PluginDll)" DestinationFolder="$(DevFolder)\plugins" SkipUnchangedFiles="true" />
+    <Message Importance="high" Condition="!Exists('$(DevFolder)')" Text="DevFolder '$(DevFolder)' not found: skipping the copy to the game." />
+    <Copy Condition="Exists('$(DevFolder)')" SourceFiles="@(Resources)" DestinationFolder="$(DevFolder)\%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Copy Condition="Exists('$(DevFolder)')" SourceFiles="@(PluginDll)" DestinationFolder="$(DevFolder)\plugins" SkipUnchangedFiles="true" />
 
     <!-- Export to publish folder -->
     <RemoveDir Directories="$(PublishFolder)" />

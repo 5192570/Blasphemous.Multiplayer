@@ -67,7 +67,16 @@ Build the **solution**, not the client project alone; the post-build copy uses `
 dotnet build Blasphemous.Multiplayer.sln -c Debug
 ```
 
-Output is copied to `C:\Program Files (x86)\Steam\steamapps\common\Blasphemous\Modding\` (`DevFolder` in the client `.csproj`). Packages come from nuget.org and `nuget.bepinex.dev` (`NuGet.Config`); cloud sandboxes may not reach the latter.
+The client's post-build step copies the mod into `DevFolder` (default `C:\Program Files (x86)\Steam\steamapps\common\Blasphemous\Modding\`) and skips that copy, with a message, when the folder does not exist. Override it with `-p:DevFolder=...` or a `DevFolder` environment variable; quote paths with spaces and end them with `/`. It always writes `publish/BlasClient/` and `publish/BlasClient.zip` (plugin plus `resources/`, never loader files) and refreshes `resources/data/Blasphemous.Multiplayer.Common.dll`, a tracked file, so `git status` shows it changed after a build. Packages come from nuget.org and `nuget.bepinex.dev` (`NuGet.Config`); cloud sandboxes may not reach the latter.
+
+On Linux (.NET 8 SDK), client and linux-x64 server from one commit, as CI does (`.github/workflows/build.yml`):
+
+```bash
+dotnet build Blasphemous.Multiplayer.sln -c Release "-p:DevFolder=/mnt/garage/Games/Steam Library Linux/steamapps/common/Blasphemous/Modding/"
+dotnet publish Blasphemous.Multiplayer.Server/Blasphemous.Multiplayer.Server.csproj -c Release -r linux-x64 -o publish/BlasServer-linux-x64
+```
+
+Results: `publish/BlasClient.zip` and `publish/BlasServer-linux-x64/blas1mpserver` (also zipped as `publish/BlasServer-linux-x64.zip`). Run the server with `./blas1mpserver -p 27051`.
 
 Cloud sessions use a scratch compile harness against the real game DLLs. It prints `ACCESS` lines for direct calls to members that were not public in the original game: those throw at runtime and need reflection. It checks **methods only**: a private **field** read compiles and then throws `FieldAccessException` at runtime (this broke the old flagellant once, `49ceabe`). Read private fields through `AccessTools.FieldRefAccess`, held in a nested class touched only from guarded code.
 

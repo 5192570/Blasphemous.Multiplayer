@@ -170,6 +170,7 @@ Swimmers: Where Olive Trees Wither (`D02Z01S03`). Wall enemies: Graveyard of the
 - [ ] SW.1 A swimmer surfaces, swims and leaps at the same time on both screens, and can target the guest.
 - [ ] SW.2 Its leap projectiles appear on both screens and hit only the player they touch.
 - [ ] SW.3 Hits from either player count; it dies once on both screens.
+- [ ] SW.4 Retest of the wrong-platform digging: after several leaps between platforms, both screens show it digging on the same one.
 - [ ] WE.1 A wall enemy attacks when only the guest is in reach, and the attack shows on both screens.
 - [ ] WE.2 The ranged one's projectile hits only the player it touches.
 - [ ] WE.3 It dies once on both screens and its wall becomes climbable for both.

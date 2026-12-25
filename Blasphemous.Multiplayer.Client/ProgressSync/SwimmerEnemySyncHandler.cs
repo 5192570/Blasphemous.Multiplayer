@@ -13,7 +13,7 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// Gameplay adapter for the burrowing swimmers (<see cref="SwimmerEnemy"/>, EN28).
 ///
 /// The authority runs vanilla: it surfaces and swims toward its target, then leaps out. A follower's
-/// behaviour update is skipped and its controller is off, so snapshots move it. SpecialState carries
+/// behaviour update is skipped and its controller and platform collision are off, so snapshots move it. SpecialState carries
 /// what drives its clips: bit 0 surfaced, bit 1 on the ground, bit 2 falling, bit 3 attacking. The
 /// leap's clip events then fire the follower's own projectiles, which hurt only its own Penitent.
 /// </summary>
@@ -69,6 +69,9 @@ public sealed class SwimmerEnemySyncHandler : EnemySyncHandler
             if (_swimmer.Controller != null) _swimmer.Behaviour.StopMovement();
         }
         if (_swimmer.Controller != null && !IsDead && (wasFollower || !authority)) _swimmer.Controller.enabled = authority;
+        // Its platform collider solves collisions on its own, apart from the controller. Left on, it
+        // stops the snapshot movement at platforms the authority leapt up through.
+        if (_swimmer.Collider != null && !IsDead && (wasFollower || !authority)) _swimmer.Behaviour.EnableCollision = authority;
         if (authority && wasFollower && _swimmer.Input != null)
         {
             _swimmer.Input.Jump = false;

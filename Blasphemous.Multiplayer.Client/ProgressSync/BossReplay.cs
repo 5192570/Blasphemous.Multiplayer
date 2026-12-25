@@ -92,6 +92,12 @@ public abstract class BossReplayHandler : EnemySyncHandler
     /// <summary>Vanilla's reaction to a hit (phase checks), for hits made by other players.</summary>
     protected virtual void ReactToHit() { }
 
+    /// <summary>An answer to a player that cuts the running attack short, so it does not wait for it.</summary>
+    protected virtual bool Interrupts(int kind) => false;
+
+    /// <summary>Authority: an attack was just announced.</summary>
+    protected virtual void OnAnnounced(int kind) { }
+
     /// <summary>Two numbers sent with each attack. Default: where the boss stands.</summary>
     protected virtual Vector2 AttackData => Enemy.transform.position;
 
@@ -150,7 +156,8 @@ public abstract class BossReplayHandler : EnemySyncHandler
     }
 
     internal int Seed => _seed;
-    internal GameObject AimTarget => _target;
+    /// <summary>Null after its death: what follows (executions, dialogue) is about the local player.</summary>
+    internal GameObject AimTarget => _deathPlayed ? null : _target;
 
     // ---- Target ----
 
@@ -210,6 +217,7 @@ public abstract class BossReplayHandler : EnemySyncHandler
         if (_candidate != null) _target = _candidate;
         ApplyTarget();
         Send(kind, AttackData);
+        OnAnnounced(kind);
         return true;
     }
 
@@ -281,7 +289,7 @@ public abstract class BossReplayHandler : EnemySyncHandler
                 continue;
             }
             bool forced = Time.time - next.ReceivedAt > (_replayedAny ? ForceAfter : ForceFirstAfter);
-            if ((IsBusy || !IntroPlayed) && !forced) return;
+            if (((IsBusy && !Interrupts(next.Kind)) || !IntroPlayed) && !forced) return;
             _queue.RemoveAt(0);
             _replayedAny = true;
             TakeTarget(next.TargetHash);

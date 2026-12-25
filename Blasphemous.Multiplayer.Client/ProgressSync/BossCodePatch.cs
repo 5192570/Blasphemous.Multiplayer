@@ -44,9 +44,21 @@ internal static class BossCodePatch
         // Quirce
         { typeof(Gameplay.GameControllers.Bosses.Quirce.QuirceBehaviour), 0 },
         { typeof(Gameplay.GameControllers.Bosses.Quirce.QuirceBossFightPoints), 0 },
+        // Crisanta
+        { typeof(Gameplay.GameControllers.Bosses.Crisanta.CrisantaBehaviour), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.Crisanta.Animator.CrisantaAnimatorInyector), 0 },
+        // Escribar
+        { typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldmanBehaviour), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldmanBossfightPoints), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.Generic.Attacks.BossMachinegunShooter), 0 },
+        // Last Son of the Miracle
+        { typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiantBehaviour), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.PontiffSword.PontiffSwordBehaviour), 0 },
         // Attack parts several bosses share
         { typeof(Gameplay.GameControllers.Bosses.Quirce.Attack.BossAreaSummonAttack), 0 },
     };
+
+    internal static IEnumerable<Type> Classes => BossTypes.Keys;
 
     private static readonly MethodInfo GetTransform = AccessTools.PropertyGetter(typeof(Component), nameof(Component.transform));
     private static readonly MethodInfo GetPosition = AccessTools.Method(typeof(Penitent), nameof(Penitent.GetPosition));
@@ -178,6 +190,35 @@ internal static class BossCodePatch
 }
 
 /// <summary>
+/// Followers do not even pick an attack: picking takes from vanilla's queue, and combos look at
+/// what is left there. Tres Angustias has her own version of this patch.
+/// </summary>
+[HarmonyPatch]
+internal static class BossFollowerChoicePatch
+{
+    [HarmonyTargetMethods]
+    private static IEnumerable<MethodBase> TargetMethods()
+    {
+        foreach (Type type in BossCodePatch.Classes)
+        {
+            if (type == typeof(Gameplay.GameControllers.Bosses.TresAngustias.TresAngustiasMasterBehaviour)) continue;
+            foreach (string name in new[] { "LaunchRandomAction", "LaunchAutomaticAction" })
+            {
+                MethodInfo method = type.GetMethod(name, AccessTools.allDeclared, null, Type.EmptyTypes, null);
+                if (method != null) yield return method;
+            }
+        }
+    }
+
+    [HarmonyPrefix]
+    private static bool Prefix(MonoBehaviour __instance)
+    {
+        BossReplayHandler handler = __instance.GetComponent<BossReplayHandler>();
+        return handler == null || !handler.IsFollowerCopy;
+    }
+}
+
+/// <summary>
 /// Vanilla's death method of a replayed boss runs once per copy, whether a local hit or the
 /// authority's report starts it.
 /// </summary>
@@ -193,6 +234,9 @@ internal static class BossDeathOncePatch
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Esdras.EsdrasBehaviour), "Death");
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.BlindBaby.WickerWurmBehaviour), "Death");
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.Quirce.QuirceBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.Crisanta.CrisantaBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldmanBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiantBehaviour), "Death");
     }
 
     [HarmonyPrefix]

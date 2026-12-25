@@ -46,6 +46,9 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Bosses.BejeweledSaint.BejeweledSaintHead), typeof(BejeweledSaintEnemySyncHandler) },
         { typeof(Gameplay.GameControllers.Bosses.BlindBaby.WickerWurm), typeof(WickerWurmEnemySyncHandler) },
         { typeof(Gameplay.GameControllers.Bosses.Quirce.Quirce), typeof(QuirceEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.Crisanta.Crisanta), typeof(CrisantaEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldman), typeof(PontiffOldmanEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiant), typeof(PontiffGiantEnemySyncHandler) },
         // Floating wraith (BellGhostVariant_B, EV03): fade as SpecialState, shots replayed per copy.
         { typeof(Gameplay.GameControllers.Enemies.BellGhost.BellGhost), typeof(BellGhostEnemySyncHandler) },
         // WaxCrawler also backs the mud crawler prefab variants (MudCrawlerAudio).

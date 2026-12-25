@@ -37,6 +37,12 @@ All 34 debug spawn targets are synced and spawn offline and online (user). "Vali
 | [Bell ringer](chimeringer.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) CR.1 |
 | [Floating ladies](floatinglady.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) FL.1 to FL.3 |
 | [Shooting processioner](processioner.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) SP.1 to SP.3 |
+| [Ghost knight](ghostknight.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) GK.1 to GK.3 |
+| [Flying portrait](flyingportrait.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) FP.1 to FP.3 |
+| [Golden corpse](goldencorpse.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) GC.1 to GC.2 |
+| [Lance angel](lanceangel.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) LA.1 to LA.3 |
+| [Chained angel](chainedangel.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) CA.1 to CA.2 |
+| [Homing turret](homingturret.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) HT.1 to HT.2 |
 | [Roller](roller.md) | `roller` | X | — | Validated | shot start lag (deferred) |
 | [Runner](runner.md) | `runner` | X | — | Validated | — |
 | [Shield maiden](shieldmaiden.md) | `shieldmaiden` | R G X | core | Validated | two-person items |

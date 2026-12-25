@@ -151,6 +151,19 @@ Floating ladies: Convent (`D02Z03S06`). Ringer: Jondo (`D03Z02S01`). Processione
 - [ ] SP.2 Walking into it hurts each player, host and guest.
 - [ ] SP.3 It dies once on both screens.
 
+## Open: later-area enemies (ghost knight, portrait, corpse, angels, turret)
+
+Ghost knight: Graveyard of the Peaks (`D03Z03`). Portrait and golden corpse: Library (`D05Z02`). Angels: Ferrous Tree (`D06Z01`). Turret: `D20`.
+
+- [ ] GK.1 The knight appears, lunges and fades at the same times on both screens, beside either player.
+- [ ] GK.2 Its sword hurts only the player it touches. GK.3 It dies once on both screens.
+- [ ] FP.1 The portrait drops for either player and can then be hit by both.
+- [ ] FP.2 Its attacks show on both screens and it faces the guest when chasing the guest. FP.3 It dies once; no execution prompt.
+- [ ] GC.1 A hit by either player puts the corpse to sleep on both screens. GC.2 Both screens show the same corpses awake.
+- [ ] LA.1 It hovers and dashes on both screens. LA.2 The dash hurts only the player it crosses. LA.3 It dies once.
+- [ ] CA.1 The chain lunges at about the same moment on both screens, toward either player. CA.2 It dies once.
+- [ ] HT.1 The turret appears and fires for either player on both screens. HT.2 It dies once and its barrier goes on both.
+
 ## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
 
 Protocol 23: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.

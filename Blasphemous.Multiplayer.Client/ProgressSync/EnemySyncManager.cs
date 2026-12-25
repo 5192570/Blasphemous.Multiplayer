@@ -96,6 +96,18 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.MeltedLady.FloatingLady), typeof(FloatingLadyEnemySyncHandler) },
         // Shooting processioner (EN16, EV23): pacing by snapshots, shots replayed.
         { typeof(Gameplay.GameControllers.Enemies.Processioner.ShooterProcessioner), typeof(ShooterProcessionerEnemySyncHandler) },
+        // Ghost knight: visibility and lunge mirrored from the authority.
+        { typeof(Gameplay.GameControllers.Enemies.GhostKnight.GhostKnight), typeof(GhostKnightEnemySyncHandler) },
+        // Flying portrait: authority also senses puppets; attacks relayed, execution off.
+        { typeof(Gameplay.GameControllers.Enemies.FlyingPortrait.FlyingPortrait), typeof(FlyingPortraitEnemySyncHandler) },
+        // Golden corpses: cannot die; follower hits are sent to the authority.
+        { typeof(Gameplay.GameControllers.Enemies.GoldenCorpse.GoldenCorpse), typeof(GoldenCorpseEnemySyncHandler) },
+        // Lance angels: dashes relayed.
+        { typeof(Gameplay.GameControllers.Enemies.LanceAngel.LanceAngel), typeof(LanceAngelEnemySyncHandler) },
+        // Chained angels: lunges relayed and aimed per copy.
+        { typeof(Gameplay.GameControllers.Enemies.ChainedAngel.ChainedAngel), typeof(ChainedAngelEnemySyncHandler) },
+        // Homing turrets: aimed at the chosen player; charge mirrored.
+        { typeof(Gameplay.GameControllers.Enemies.HomingTurret.HomingTurret), typeof(HomingTurretEnemySyncHandler) },
         // Swimmers (EN28): surface, swim and leap mirrored from the authority.
         { typeof(Gameplay.GameControllers.Enemies.Swimmer.Swimmer), typeof(SwimmerEnemySyncHandler) },
         // Wall enemies (melee, ranged, snow): the authority also senses puppets and relays attacks.

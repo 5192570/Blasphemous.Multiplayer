@@ -91,10 +91,17 @@ main() {
 
     # A copy started without its controller gets every input device (player 1) or none (player 2).
     step "Checking the controllers"
-    # Without this the pads are passed through as they are, with numbered button prompts.
-    [[ -w /dev/uinput ]] || echo "Warning: no write access to /dev/uinput, so the Xbox 360 stand-in cannot start. Try: sudo modprobe uinput"
-    "$here/pad360.py" --wait 1
-    "$here/pad360.py" --wait 2
+    local conf n name
+    conf="$(dirname "$PLAYER2_START")/pads.conf"
+    for n in 1 2; do
+        name="$(sed -n "s/^PLAYER${n}_PAD=//p" "$conf")"
+        if [[ -e "/dev/input/by-id/usb-$name-event-joystick" ]]; then
+            echo "Player $n's controller: $name"
+        else
+            echo "Warning: player $n's controller ($name, in pads.conf) is not there. Connected now:"
+            ls /dev/input/by-id/ 2>/dev/null | grep -- '-event-joystick$' || echo "  none"
+        fi
+    done
 
     # The server reads its keys from this terminal, so it runs in front and the games start behind it.
     local terminal

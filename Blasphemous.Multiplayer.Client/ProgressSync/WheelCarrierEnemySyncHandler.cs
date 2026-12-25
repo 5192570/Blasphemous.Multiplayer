@@ -1319,7 +1319,7 @@ internal static class WheelCarrierExecutionStartPatch
     {
         if (!(__instance is Execution execution) || execution.ExecutedEntity == null) return;
         if (!(execution.ExecutedEntity is WheelCarrier wheelCarrier)) return;
-        EnemyDeathSyncManager.ReportWheelCarrierExecutionStarted(wheelCarrier, execution);
+        EnemyDeathSyncManager.ReportExecutionStarted(wheelCarrier, execution);
     }
 }
 

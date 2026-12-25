@@ -7,7 +7,7 @@
 | Status | Validated (user, B1): chase of the guest, contact damage on both, turn-around, scream and frenzy |
 | Combat | X |
 | Parry | none |
-| Execution | disabled online |
+| Execution | disabled online by default; opt-in window untested ([PARRY_AND_EXECUTION.md](../architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs)) |
 | Reach rule | no |
 
 ## Vanilla

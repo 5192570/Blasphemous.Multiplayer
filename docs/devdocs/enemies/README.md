@@ -46,5 +46,5 @@ From the prefabs' `IsExecutable` and the decompiled classes; not all observed in
 - **R**: reacts to a parry; the riposte opens it up. Without R, a parry just bounces you back.
 - **H**: its attack is Heavy. A parry turns a heavy hit into a guard slide and never opens a riposte (vanilla `Penitent.Damage`), so its R is never reached. User-observed on `crosscrawler` and `acolyteb`.
 - **G**: guards ordinary hits on one side (prefab `Guard`): the front for the legionary and the shield maiden, the back for the walking tomb.
-- **X**: executable: a lethal heavy hit, a charged attack or lunge landing while it attacks, a stun hit, or a triggered riposte stuns it for the finisher. Online, every synced X enemy has execution disabled (the killing hit kills) until the execution stage, except the WheelCarrier.
+- **X**: executable: a lethal heavy hit, a charged attack or lunge landing while it attacks, a stun hit, or a triggered riposte stuns it for the finisher. Online, every synced X enemy has execution disabled (the killing hit kills) unless the player turned `coopExecutions` on (untested), except the WheelCarrier.
 - **Parry**: `core` = the shared two-way core ([../architecture/PARRY_AND_EXECUTION.md](../architecture/PARRY_AND_EXECUTION.md)); `own` = its own code.

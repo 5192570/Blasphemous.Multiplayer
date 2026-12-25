@@ -123,6 +123,22 @@ Protocol 23: rebuild the server. `dbg immortal off` first. The console command `
 - [ ] D.7 Warden: no give-up; a downed player gets up when the boss dies; both down is a game over.
 - [ ] D.8 The teammate quits to the menu while you are down: you get the death screen.
 
+## Open: co-op executions ([architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs))
+
+Off by default. Set `"coopExecutions": true` in **both** copies' `Modding/config/Multiplayer.cfg`, then restart both. `dbg execution heavy` lets every killing heavy hit open one. Run E.1 to E.6 once with the guest as the attacker and once with the host. Start with `spawn acolyte`.
+
+- [ ] E.0 Setting off in both: a killing heavy hit or a riposte just hits or kills, as before.
+- [ ] E.1 It opens: the attacker gets the prompt, the other player sees the enemy stunned at the same spot.
+- [ ] E.2 Finisher: the other player sees the clip once, without a second Penitent, and keeps their own controls, camera and speed. The enemy is gone on both screens and stays gone.
+- [ ] E.3 The attacker hits it instead after half a second: normal death on both screens.
+- [ ] E.4 Nobody does anything for 5 s: it gets up on both screens with half its life and fights again.
+- [ ] E.5 The other player hits it while it is stunned: nothing happens.
+- [ ] E.6 Parry, then riposte (acolyte, `flagellantb`, `newflagellant`, `viciousdasher`, `shieldmaiden`): the riposte opens it; the parry pose does not come back.
+- [ ] E.7 The guest opens it and leaves the room: it gets up on the host's screen within about half a second.
+- [ ] E.8 On in one copy, off in the other: only the first player's hits open executions, and both see them.
+- [ ] E.9 One finisher on each other enemy: `axeroller`, `roller`, `bishop`, `crosscrawler`, `menina`, `nun`, `rangedboomerangb`, `runner`, `walkingtomb`.
+- If something is off: send the `[ExecutionSync]` lines of both logs.
+
 ## Watch (report when it happens)
 
 - **Sensor range** (`2caedfd`): a puppet is tested with the Penitent's own collider boxes. If an enemy reacts to the guest *earlier* than to the host, or from too far, say which (send the host's `[Footprint]` lines).

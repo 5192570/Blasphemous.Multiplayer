@@ -7,7 +7,7 @@
 | Status | Validated (user): B12 (first port), B22 (parry core and two-player targeting), except the guest-leave item |
 | Combat | R X |
 | Parry | two-way core (`b928dbe`) |
-| Execution | disabled online |
+| Execution | disabled online by default; opt-in window untested ([PARRY_AND_EXECUTION.md](../architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs)) |
 | Reach rule | yes |
 
 The excluded `OldFlagellant` prefab (no ID) shares this class. The newer `flagellant`/`newflagellant` are [newflagellant.md](newflagellant.md).

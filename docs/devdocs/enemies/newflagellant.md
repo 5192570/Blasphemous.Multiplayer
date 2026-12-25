@@ -7,7 +7,7 @@
 | Status | Validated (user, B10: patrol, perception of the guest, self-harm, attacks, parry). Parry core (B21): partly validated |
 | Combat | R X |
 | Parry | two-way core (`a1ff0e4`) |
-| Execution | disabled online |
+| Execution | disabled online by default; opt-in window untested ([PARRY_AND_EXECUTION.md](../architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs)) |
 | Reach rule | yes (its own vanilla rule is the source of `EnemyReach`) |
 
 Two prefabs, one class and ID: `flagellant` has life 50 and strength 20, `newflagellant` 100 and 10. The older `flagellantb` is a different class: [flagellantb.md](flagellantb.md).

@@ -7,7 +7,7 @@
 | Status | Validated (user, B18), shared axe destruction and equal notice range included |
 | Combat | X |
 | Parry | none |
-| Execution | disabled online |
+| Execution | disabled online by default; opt-in window untested ([PARRY_AND_EXECUTION.md](../architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs)) |
 | Reach rule | no |
 
 ## Vanilla

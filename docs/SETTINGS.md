@@ -21,6 +21,7 @@
 | showOtherTeamOnMap | Display a map icon for players on a different team | false |
 | enablePvP | Allow players to attack and damage each other | true |
 | enableFriendlyFire | Allow players on the same team to damage each other | false |
+| coopExecutions | Your hits can open executions online; off, a killing hit just kills. Untested | false |
 | team | The id of the team to play on (1-10) | 1 |
 | syncSettings | Which types of progression will be sent & received to & from the server | All enabled |
 | deathSettings.enabled | Co-op death: downed, revive and self-resurrection | true |

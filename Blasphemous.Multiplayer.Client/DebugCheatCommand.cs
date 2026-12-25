@@ -226,7 +226,7 @@ internal static class DebugAttackMultiplier_Patch
 /// </list>
 /// The enemy must still be executable, and not on a platform the game marks as non-execution.
 /// While connected, enemies whose sync handler disables execution online still refuse it
-/// (<c>EnemyNoExecutionOnlinePatch</c> skips the method).
+/// (<c>EnemyNoExecutionOnlinePatch</c> skips the method) unless coopExecutions is on.
 /// </summary>
 [HarmonyPatch(typeof(Enemy), nameof(Enemy.Execution))]
 internal static class DebugExecution_Patch

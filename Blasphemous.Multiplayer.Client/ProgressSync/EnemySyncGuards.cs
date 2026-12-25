@@ -14,19 +14,31 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 
 /// <summary>
 /// Online, enemies whose handler sets <see cref="EnemySyncHandler.DisableExecutionOnline"/> are
-/// never executed: the killing hit kills. Offline is unchanged.
+/// never executed: the killing hit kills. Offline is unchanged. The exception is a player who turned
+/// co-op executions on, for enemies on the shared window (<see cref="EnemyExecutionSync"/>). There the
+/// method also deals the opening hit's damage, before any EnemyDamageArea sees the hit, so it is captured here.
 /// </summary>
 [HarmonyPatch(typeof(Enemy), nameof(Enemy.Execution), typeof(Hit))]
 internal static class EnemyNoExecutionOnlinePatch
 {
     [HarmonyPrefix]
-    private static bool Prefix(Enemy __instance, ref bool __result)
+    private static bool Prefix(Enemy __instance, Hit hit, ref bool __result, out EnemyDamageContext __state)
     {
+        __state = null;
         if (!EnemySyncManager.IsConnected || !EnemySyncManager.TryGetHandler(__instance, out EnemySyncHandler handler) ||
             !handler.DisableExecutionOnline) return true;
+        EnemyExecutionSync execution = EnemyExecutionSync.Find(__instance);
+        if (execution != null && execution.AllowsOpening)
+        {
+            if (EnemyDeathSyncManager.TryCaptureLocalHit(__instance, hit, out __state)) __state.OpensExecution = true;
+            return true;
+        }
         __result = false;
         return false;
     }
+
+    [HarmonyPostfix]
+    private static void Postfix(EnemyDamageContext __state) => EnemyDeathSyncManager.CompleteLocalHit(__state);
 }
 
 /// <summary>

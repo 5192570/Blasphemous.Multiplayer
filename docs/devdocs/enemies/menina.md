@@ -7,7 +7,7 @@
 | Status | Validated (user, B11): guest-alone wake and attack, steps, animations, death |
 | Combat | X |
 | Parry | none |
-| Execution | disabled online |
+| Execution | disabled online by default; opt-in window untested ([PARRY_AND_EXECUTION.md](../architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs)) |
 | Reach rule | no |
 
 The class also backs Isabel (EV26), LionHead (EV19), the prison Menina and the demake Menina: registering it syncs them in their own scenes (untested, not debug-spawnable; Isabel goes from Idle straight to Attack).

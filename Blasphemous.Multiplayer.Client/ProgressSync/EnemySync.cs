@@ -34,6 +34,9 @@ public sealed class EnemySync : MonoBehaviour
     // True only once authority has been decided and it is not this client.
     internal bool IsFollower => _authorityInitialized && !_isAuthority;
     internal Enemy Enemy => _enemy;
+    /// <summary>The shared execution window; null for enemies that are not on it.</summary>
+    internal EnemyExecutionSync Execution { get; private set; }
+    private bool IsExecutionWindowOpen => Execution != null && Execution.IsWindowOpen;
     private bool _hasSnapshot;
     private long _authorityEpoch = -1;
     private long _lastSnapshotRevision = -1;
@@ -62,9 +65,12 @@ public sealed class EnemySync : MonoBehaviour
     {
         if (handler == null || handler.Enemy == null) return;
         _handler = handler;
+        if (_enemy != handler.Enemy) Execution = EnemyExecutionSync.Create(this, handler);
         _enemy = handler.Enemy;
         RefreshIdentity();
     }
+
+    private void OnDestroy() => Execution?.OnDestroy();
 
     private void Update()
     {
@@ -81,6 +87,7 @@ public sealed class EnemySync : MonoBehaviour
         }
 
         _handler.OnSyncUpdate();
+        Execution?.Tick();
         if (Main.Multiplayer == null || Main.Multiplayer.NetworkManager == null || !Main.Multiplayer.NetworkManager.IsConnected)
         {
             SetAuthority(true);
@@ -112,11 +119,15 @@ public sealed class EnemySync : MonoBehaviour
         SetAuthority(string.Equals(Main.Multiplayer.PlayerName, hostName, StringComparison.Ordinal));
         if (epochChanged && !_isAuthority) ResetFollowerSnapshotBaseline("authority epoch changed");
         // A new authority namespace invalidates presentation copied from the previous one.
-        if (epochChanged) _handler.OnAuthorityContextChanged("authority epoch changed");
+        if (epochChanged)
+        {
+            _handler.OnAuthorityContextChanged("authority epoch changed");
+            Execution?.OnEpochChanged();
+        }
         LogAuthorityContextIfChanged();
         if (_isAuthority)
         {
-            UpdateTarget();
+            if (!IsExecutionWindowOpen) UpdateTarget();
             if (Time.unscaledTime >= _nextSnapshot)
             {
                 _nextSnapshot = Time.unscaledTime + SnapshotInterval;
@@ -124,7 +135,7 @@ public sealed class EnemySync : MonoBehaviour
                 Vector3 position = _enemy.transform.position;
                 byte orientation = (byte)_enemy.Status.Orientation;
                 byte state = (byte)_enemy.entityCurrentState;
-                byte specialState = _handler.SpecialState;
+                byte specialState = IsExecutionWindowOpen ? EnemyExecutionSync.WindowSpecialState : _handler.SpecialState;
                 bool walking = _handler.IsWalking;
                 float currentHealth = _enemy.Stats.Life.Current;
 
@@ -202,8 +213,11 @@ public sealed class EnemySync : MonoBehaviour
         bool verboseSnapshot = EnemyDiagnostics.IsVerbose(_enemy);
         if (verboseSnapshot)
             SharedDiagnosticLogger.Info($"[EnemySnapshotDiag] Receive/apply enemy={_enemy.GetType().Name}, scene={_sceneName}, spawn={_spawnPointId}, generation={_generation}, epoch={_authorityEpoch}, revision={_lastSnapshotRevision}, incomingSpecialState={specialState}, localSpecialStateBefore={_handler.SpecialState}, time={Time.realtimeSinceStartup:0.000}");
-        _handler.ApplySnapshot(orientation, state, walking);
-        _handler.ApplySpecialState(specialState, GetPreferredAuthorityName());
+        if (Execution == null || !Execution.FilterSnapshot(specialState))
+        {
+            _handler.ApplySnapshot(orientation, state, walking);
+            _handler.ApplySpecialState(specialState, GetPreferredAuthorityName());
+        }
         if (verboseSnapshot)
             SharedDiagnosticLogger.Info($"[EnemySnapshotDiag] Applied enemy={_enemy.GetType().Name}, scene={_sceneName}, spawn={_spawnPointId}, generation={_generation}, epoch={_authorityEpoch}, revision={_lastSnapshotRevision}, incomingSpecialState={specialState}, localSpecialStateAfter={_handler.SpecialState}, time={Time.realtimeSinceStartup:0.000}");
         ApplyHealth(currentHealth);
@@ -285,7 +299,9 @@ public sealed class EnemySync : MonoBehaviour
         if (_authorityInitialized && _isAuthority == authority) return;
         _authorityInitialized = true;
         _isAuthority = authority;
+        Execution?.OnAuthorityChanging();
         _handler.SetAuthority(authority);
+        Execution?.OnAuthorityChanged();
         _committedTarget = null;
         _targetCommitmentUntil = 0f;
         if (authority)

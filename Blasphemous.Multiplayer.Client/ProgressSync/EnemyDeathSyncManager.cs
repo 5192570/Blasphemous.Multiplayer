@@ -95,8 +95,8 @@ public static class EnemyDeathSyncManager
     /// leftover that still publishes snapshots (frozen AI, unhittable enemy).
     ///
     /// The hook is deliberately narrow: <see cref="EnemySyncHandler.OwnsUnattributedDeath"/>
-    /// is only true for a WheelCarrier that is being executed, so no other enemy type
-    /// and no other death cause changes behaviour.
+    /// is only true for a WheelCarrier that is being executed, and the shared execution window
+    /// (<see cref="EnemyExecutionSync"/>) only while it is open, so no other death cause changes behaviour.
     /// </summary>
     internal static void ReportUnattributedLocalDeath(Entity entity)
     {
@@ -107,7 +107,8 @@ public static class EnemyDeathSyncManager
             return;
         if (applyingRemoteDeath || applyingRemoteDamage)
             return;
-        if (!EnemySyncManager.TryGetHandler(enemy, out EnemySyncHandler handler) || !handler.OwnsUnattributedDeath)
+        if (!EnemySyncManager.TryGetHandler(enemy, out EnemySyncHandler handler) ||
+            !(handler.OwnsUnattributedDeath || (EnemyExecutionSync.Find(enemy)?.OwnsUnattributedDeath ?? false)))
             return;
         // A death produced by a local hit is already reported by CompleteLocalHit.
         if (activeLocalHitContext != null && activeLocalHitContext.Enemy == enemy)
@@ -195,7 +196,7 @@ public static class EnemyDeathSyncManager
         if (context.Enemy.Status.Dead)
             SharedDiagnosticLogger.Warn($"[EnemyDamageSync] Follower unexpectedly committed local death before reconciliation scene={context.SceneName}, spawn={context.SpawnPointId}, generation={current}");
 
-        string hitId = Guid.NewGuid().ToString("N");
+        string hitId = (context.OpensExecution ? EnemyExecutionSync.OpeningHitPrefix : string.Empty) + Guid.NewGuid().ToString("N");
         SharedDiagnosticLogger.Info($"[EnemyDamageSync] Reporting resolved hit scene={context.SceneName}, spawn={context.SpawnPointId}, generation={current}, damage={context.ResolvedDamage:0.###}, hit={hitId}");
         Main.Multiplayer.NetworkManager.SendEnemyDamageReport(context.SceneName, context.SpawnPointId, current,
             context.Epoch, GetRevision(context.SceneName, context.SpawnPointId, current, context.Epoch), hitId, context.ResolvedDamage, context.ImpactAudioId, (byte)context.DamageType, (byte)context.Enemy.Status.Orientation);
@@ -358,6 +359,15 @@ public static class EnemyDeathSyncManager
             EnemySyncManager.TryGetHandler(enemy, out handler);
         }
         if (handler == null) return;
+        EnemyExecutionSync execution = EnemyExecutionSync.Find(enemy);
+        if (execution != null && execution.RefusesHitFrom(sourcePlayerName))
+        {
+            SharedDiagnosticLogger.Info($"[ExecutionSync] Host refused hit during an execution window scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, damage={resolvedDamage:0.###}, hit={hitId}");
+            return;
+        }
+        // The hit that opens an execution leaves at least 1 life, on the host's count too.
+        if (hitId.StartsWith(EnemyExecutionSync.OpeningHitPrefix, StringComparison.Ordinal))
+            resolvedDamage = Mathf.Clamp(resolvedDamage, 0f, Mathf.Max(enemy.Stats.Life.Current - 1f, 0f));
         applyingRemoteDamage = true;
         try
         {
@@ -370,7 +380,7 @@ public static class EnemyDeathSyncManager
                 enemy.entityCurrentState = EntityStates.Hurt;
                 enteredHurtState = true;
             }
-            handler.ApplyAuthoritativeDamageReaction(dead, orientation);
+            if (!dead || execution == null || !execution.OnRemoteDeath()) handler.ApplyAuthoritativeDamageReaction(dead, orientation);
             if (dead)
             {
                 EnemyDamageArea[] damageAreas = enemy.GetComponentsInChildren<EnemyDamageArea>(true);
@@ -488,6 +498,9 @@ public static class EnemyDeathSyncManager
             return;
         }
 
+        // An attack that crossed the opening of an execution window.
+        if (sync.Execution != null && sync.Execution.IsWindowOpen) return;
+
         SharedDiagnosticLogger.Info($"[EnemyAttackSyncDiag] Applying attack type={enemy.GetType().Name}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, orientation={orientation}, enemyInstance={enemy.GetInstanceID()}, localPlayer={Main.Multiplayer?.PlayerName}");
         if (!handler.ApplyRemoteAttack(orientation))
             SharedDiagnosticLogger.Warn($"[EnemyAttackSyncDiag] Attack not replayed by handler type={handler.GetType().Name}, scene={sceneName}, spawn={spawnPointId}, generation={generation}, enemyInstance={enemy.GetInstanceID()}");
@@ -502,6 +515,7 @@ public static class EnemyDeathSyncManager
             !TryGetSpawnedEnemy(sceneName, spawnPointId, generation, out Enemy enemy) ||
             !EnemySyncManager.TryGetHandler(enemy, out EnemySyncHandler handler)) return;
         if (string.Equals(hitSourcePlayerName, Main.Multiplayer?.PlayerName, StringComparison.Ordinal)) return;
+        if (EnemyExecutionSync.Find(enemy)?.IsWindowOpen ?? false) return;
         handler.ApplyRemoteHit(orientation);
     }
 
@@ -509,7 +523,7 @@ public static class EnemyDeathSyncManager
     /// The local player's parry or execution changed this enemy's combat state (0 normal, 1 parried,
     /// 2 executable; <see cref="EnemySyncHandler.CombatState"/>). The scene host only advances the
     /// revision; a guest reports it so the host can mirror it. Generic since step 0 of
-    /// docs/devdocs/architecture/PARRY_AND_EXECUTION.md; the WheelCarrier is the only caller so far.
+    /// docs/devdocs/architecture/PARRY_AND_EXECUTION.md.
     /// </summary>
     internal static void ReportCombatStateChange(Enemy enemy, byte state, string source)
     {
@@ -586,6 +600,12 @@ public static class EnemyDeathSyncManager
 
         EnemySyncManager.Attach(resolved);
         EnemySyncHandler handler = resolved.GetComponent<EnemySyncHandler>();
+        EnemyExecutionSync execution = EnemyExecutionSync.Find(resolved);
+        if (execution != null && execution.ApplyReport(state, sourcePlayerName))
+        {
+            AdvanceRevision(sceneName, spawnPointId, generation, epoch, $"{resolved.GetType().Name} execution window report");
+            return;
+        }
         if (handler == null || !handler.SupportsCombatStateSync)
         {
             // Not an error: enemies without two-way parry keep the guest's parry on the guest's screen.
@@ -625,11 +645,11 @@ public static class EnemyDeathSyncManager
     /// death report, even though the owner's kill happens at the same instant: the observer has
     /// to start the clip, and a lone death cannot be told apart from an interrupted execution.
     /// </summary>
-    internal static void ReportWheelCarrierExecutionStarted(WheelCarrier wheelCarrier, Execution execution)
+    internal static void ReportExecutionStarted(Enemy enemy, Execution execution)
     {
-        if (wheelCarrier == null || execution == null || Main.Multiplayer == null ||
+        if (enemy == null || execution == null || Main.Multiplayer == null ||
             Main.Multiplayer.NetworkManager == null || !Main.Multiplayer.NetworkManager.IsConnected ||
-            !TryGetSyncIdentity(wheelCarrier, out string sceneName, out string spawnPointId, out int generation) ||
+            !TryGetSyncIdentity(enemy, out string sceneName, out string spawnPointId, out int generation) ||
             !SceneAuthorityState.TryGet(sceneName, out string hostName, out long epoch) || string.IsNullOrEmpty(hostName))
             return;
 
@@ -637,7 +657,7 @@ public static class EnemyDeathSyncManager
         // client that can answer this: PlayerDirection is measured against the local Penitent,
         // and an observer's Penitent is not the one performing the finisher.
         byte side = (byte)execution.PlayerDirection;
-        if (EnemyDiagnostics.EnableWheelCarrierExecutionDiagnostics) SharedDiagnosticLogger.Info($"[WheelCarrierExecutionDiag] Report send scene={sceneName}, spawn={spawnPointId}, generation={generation}, epoch={epoch}, side={side}, enemyInstance={wheelCarrier.GetInstanceID()}, localPlayer={Main.Multiplayer?.PlayerName}, time={Time.realtimeSinceStartup:0.000}");
+        if (EnemyDiagnostics.EnableWheelCarrierExecutionDiagnostics) SharedDiagnosticLogger.Info($"[WheelCarrierExecutionDiag] Report send scene={sceneName}, spawn={spawnPointId}, generation={generation}, epoch={epoch}, side={side}, enemyInstance={enemy.GetInstanceID()}, localPlayer={Main.Multiplayer?.PlayerName}, time={Time.realtimeSinceStartup:0.000}");
         Main.Multiplayer.NetworkManager.SendEnemyExecutionStarted(sceneName, spawnPointId, generation, epoch, side);
     }
 
@@ -663,6 +683,14 @@ public static class EnemyDeathSyncManager
         if (rejection != null)
         {
             if (EnemyDiagnostics.EnableWheelCarrierExecutionDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierExecutionDiag] Report rejected scene={sceneName}, spawn={spawnPointId}, generation={generation}, source={sourcePlayerName}, side={side}, reason={rejection}, time={Time.realtimeSinceStartup:0.000}");
+            return;
+        }
+
+        if (resolved != null) EnemySyncManager.Attach(resolved);
+        EnemyExecutionSync window = EnemyExecutionSync.Find(resolved);
+        if (window != null)
+        {
+            window.OnRemoteFinisher(sourcePlayerName, side);
             return;
         }
 
@@ -824,7 +852,8 @@ public static class EnemyDeathSyncManager
 
             if (EnemySyncManager.TryGetHandler(enemy, out EnemySyncHandler handler))
             {
-                handler.ApplyDeath();
+                EnemyExecutionSync execution = EnemyExecutionSync.Find(enemy);
+                if (execution == null || !execution.OnRemoteDeath()) handler.ApplyDeath();
                 SharedDiagnosticLogger.Info($"[EnemyDeathSync] Started {enemy.GetType().Name} death presentation; disabledColliders={disabledColliders}");
             }
             else
@@ -1124,6 +1153,8 @@ internal sealed class EnemyDamageContext
     internal readonly string ImpactAudioId;
     internal readonly DamageArea.DamageType DamageType;
     internal float ResolvedDamage;
+    /// <summary>The damage Enemy.Execution(hit) deals when it opens an execution; it must not kill.</summary>
+    internal bool OpensExecution;
     internal readonly bool Valid;
 
     internal EnemyDamageContext(Enemy enemy, string sceneName, string spawnPointId, int generation, long epoch, bool isAuthority,
@@ -1170,6 +1201,7 @@ internal static class EnemyPredictedDeathSuppression_Patch
     {
         if (!EnemyDeathSyncManager.ShouldSuppressPredictedDeath(__instance)) return true;
         __instance.SetHealth(1f);
+        EnemyExecutionSync.NotePredictedDeath(__instance as Enemy);
         return false;
     }
 

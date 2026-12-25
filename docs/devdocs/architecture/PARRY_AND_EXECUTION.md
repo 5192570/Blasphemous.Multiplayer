@@ -1,6 +1,6 @@
 # Parry and execution
 
-The shared two-way parry core, how the game's parry and execution work, and the plan for the execution stage. Per-enemy parry details (flags, timers, riposte effect) are on each enemy's page. Hard rules: [../RULES.md](../RULES.md#hard-rules).
+The shared two-way parry core, how the game's parry and execution work, and the shared execution window. Per-enemy parry details (flags, timers, riposte effect) are on each enemy's page. Hard rules: [../RULES.md](../RULES.md#hard-rules).
 
 ## Status
 
@@ -10,7 +10,7 @@ The shared two-way parry core, how the game's parry and execution work, and the 
 | 1 | Core (`EnemyParrySync`) plus the legionary | Validated (user, B19), two-person items open |
 | 2 | Vicious dasher onto the core (`fb505d5`) | Validated (user, B20), two-person items open |
 | 3 | New flagellant (`a1ff0e4`), old flagellant (`b928dbe`), shield maiden (`3f85819`), acolyte (`8413bd0`) | Old flagellant, shield maiden, acolyte validated (B22–B24); new flagellant partly (B21) |
-| 4 | **Execution window (state 2)** on one executable enemy | Plan: next after the parry ports settle |
+| 4 | **Execution window (state 2)**, all ported executable enemies, off by default | Implemented, untested |
 | 5 | WheelCarrier onto the core | Plan: last |
 
 ## How the game does it (decompiled code)
@@ -76,7 +76,7 @@ Mechanics:
 - **Recovery suppression:** `EnemyParryRecoveryPatch` skips `ParryBehaviour.OnStateUpdate` while the host mirrors, and on a follower that does not own the stagger. Behaviour-timer enemies (new flagellant, shield maiden) have their own small patch.
 - **Follower `Alive` guard:** `Alive` overrides that rewrite life to half base keep the authority's life on a follower (dasher, acolyte, old flagellant). Where one still runs on a follower's own copy after its own unriposted parry, the next snapshot (every 0.08 s, health included) puts the host's life back: harmless.
 - **A parry on the host's copy** reaches followers through the handler's SpecialState.
-- **Riposte online:** execution is off online (`DisableExecutionOnline`), so a riposte is a plain hit on the parried copy: normal damage report, the host's `ApplyParriedHit`, the owner's poll reports 0. No new message.
+- **Riposte online:** unless the player turned [co-op executions](#execution-window-enemyexecutionsynccs) on, execution is off online (`DisableExecutionOnline`), so a riposte is a plain hit on the parried copy: normal damage report, the host's `ApplyParriedHit`, the owner's poll reports 0. No new message.
 
 Core fixes from review (`4e84c47`): `Attach` no longer re-runs `OnAttach` for the same enemy (each report reset the core); native recovery runs only on the owner's copy; host owners are dropped when they leave the room; a guest's own stagger ends when the authority's hit cue arrives (`OnRemoteHit`), then takes the authority's latest state; `OwnsLocalParry` is exposed for ports whose stagger is not `GotParry`.
 
@@ -102,11 +102,30 @@ Not synced yet, parryable: FlyingPortrait, GhostKnight, LanceAngel ([../enemies/
 - **No separate riposte experiment:** before porting an enemy, read what a riposte does to it in the decompiled code, note it on its page, and test against that note.
 - **Order:** parry ports first, then the execution stage, then the WheelCarrier onto the core.
 
-## Execution stage (plan)
+## Execution window (`EnemyExecutionSync.cs`)
 
-1. **One executable enemy first** (from the ported set): the owner's `GetStun`/`Execution` hook reports 2; the adapter gets `MirrorExecutable()`/`EndExecutable()`; observers show the stripped execution clone generalised from the WheelCarrier's (move `WheelCarrierVisualProbe.DescribeClip` to a neutral helper then); the finisher goes through `EnemyExecutionStarted` and the normal death; owner-only window as decided above. Remove that enemy's `DisableExecutionOnline`.
-2. **Other routes** (heavy finishing blow, lunge, charged, stun): same report and presentation; test with `dbg execution`.
-3. **Roll out** per enemy, one commit and one test each.
-4. **WheelCarrier onto the core**, regression-tested with its existing checks.
+**Status:** implemented, untested in game. **Off by default** (user, 25 December): `coopExecutions` in `Multiplayer.cfg`. With it off, a killing hit kills, as before.
 
-Open questions: how the riposte damage from `Execution(hit)` reaches the host for the WheelCarrier and whether that is reusable; `Execution(hit)` already deals damage on the owner, so it must not be counted again through the normal damage report.
+- **The setting is per player:** it decides whether *your* hits open executions. A teammate's window is always mirrored, so mixed settings are safe.
+- **Enemies:** the table in `EnemyExecutionSync.cs` (acolyte, both rollers, bishop, cross crawler, both flagellants, Menina, Nun, boomerang thrower, runner, shield maiden, vicious dasher, walking tomb). No handler code: a new enemy needs a row there, `DisableExecutionOnline`, and a handler whose `SetAuthority(false)` makes the copy inert. The WheelCarrier keeps its own code and ignores the setting.
+- **All routes** (riposte, heavy finishing blow, lunge, charged attack, stun) go through the same path: the opening is read from `Enemy.IsStunt`, which the native `Execution` sets and `Alive` clears.
+
+| Moment | Owner's copy | Everyone else's copy |
+| --- | --- | --- |
+| Opens | native; a guest reports its damage, then state 2 | AI off (`SetAuthority(false)`), enemy and its colliders off, stun loop of the stripped prefab (`ExecutionPresentation.cs`) |
+| Finisher | native; `EnemyExecutionStarted` | the clone plays the clip, the executor's avatar is hidden, then the enemy object goes, as in vanilla |
+| Quick kill (a hit after 0.5 s) | native | the enemy reappears and plays its normal death |
+| Stun runs out | native `Alive`; a guest reports 0 | the host sets half base life (Nun: keeps it) and resumes the AI |
+| Owner leaves the room | — | same as running out (host checks every 0.5 s) |
+
+Rules in the code:
+
+- **Damage of the opening hit:** `Enemy.Execution(hit)` deals it before any `EnemyDamageArea` sees the hit, so `EnemyNoExecutionOnlinePatch` captures that call. Its hit ID starts with `execution-opening:` and the host never lets it kill. (This answers the old open question; the WheelCarrier captures its whole `Damage`.)
+- **While a window is open** the host refuses hits from anyone but its owners.
+- **Two openers at the same moment** both own the window (owner set, like the parry). The first kill wins: the other's prompt goes away, unless they already started their own finisher, which plays out.
+- **Followers** learn the window from snapshots: SpecialState `254`, reserved for every handler. No new message, no protocol bump.
+- **The owner's hidden enemy has its animator off.** Vanilla culls it; `EnemySync` forces `AlwaysAnimate`, which would let `ParryBehaviour` call `Alive` under the prompt.
+- **New authority:** the owner reports 2 again; mirrors of the old authority end.
+- **No kill after a finisher** (its report was sent under an older authority): the host commits the death when the clip ends.
+
+**Next:** test items E.1 to E.9 ([../TESTING.md](../TESTING.md)), then decide the default, then the WheelCarrier onto both cores.

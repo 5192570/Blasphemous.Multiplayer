@@ -122,13 +122,26 @@ start_games() {
             local first
             first="$(game_windows | head -n 1)"
             step "Starting player 2"
+            : >"$started"
             setsid "$PLAYER2_START" >"${TMPDIR:-/tmp}/blas-player2.log" 2>&1 </dev/null &
+            wait_for_player2 "$started"
             place_windows "$first" || echo "Note: the windows were not placed."
             return
         fi
         sleep 1
     done
     die "player 1 did not load its mods within $PLAYER1_TIMEOUT s: player 2 not started (run $PLAYER2_START by hand)"
+}
+
+# Player 2 takes longer to start, and its window settles only once it has loaded.
+wait_for_player2() {
+    local marker="$1" i log
+    log="$(dirname "$PLAYER2_START")/player2/game/BepInEx/LogOutput.log"
+    for (( i = 0; i < PLAYER1_TIMEOUT; i++ )); do
+        if [[ "$log" -nt "$marker" ]] && grep -qs 'Chainloader startup complete' "$log"; then return; fi
+        sleep 1
+    done
+    echo "Note: player 2 did not report that it loaded."
 }
 
 # IDs of the game's windows (the server's terminal has a longer title).
@@ -156,12 +169,17 @@ place_windows() {
 
     # Positions are the game area without the frame: a 1 px border, and 35 px with the title bar.
     local border=1 title=35 width height
-    for (( i = 0; i < 15; i++ )); do
+    for (( i = 0; i < 30; i++ )); do
+        # The game can replace its window while it loads.
+        second="$(game_windows | grep -vx "$first" | tail -n 1 || true)"
+        [[ -n "$second" ]] || { sleep 2; continue; }
         read -r width height < <(wmctrl -lG | awk -v id="$second" '$1 == id { print $5, $6 }') || return 0
         wmctrl -ir "$first" -e "0,$(( left + border )),$(( top + title )),-1,-1" || return 0
         wmctrl -ir "$second" -e "0,$(( right - width - border )),$(( bottom - height - border )),-1,-1" || return 0
         sleep 2
     done
+    # For diagnosing a window that ended up elsewhere.
+    { echo "area left=$left top=$top right=$right bottom=$bottom"; wmctrl -lG; } >"$repo/publish/windows.log" || true
 }
 
 # Sets a [General] on/off setting of a BepInEx config to true, adding it if the mod has not yet.

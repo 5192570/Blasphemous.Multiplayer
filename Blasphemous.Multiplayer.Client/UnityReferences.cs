@@ -1,4 +1,5 @@
-﻿using Framework.Managers;
+﻿using Blasphemous.ModdingAPI;
+using Framework.Managers;
 using Gameplay.UI.Others.UIGameLogic;
 using UnityEngine;
 
@@ -98,10 +99,29 @@ public static class UnityReferences
         {
             if (m_playerMaterial == null)
             {
-                m_playerMaterial = Core.Logic.Penitent?.SpriteRenderer.material;
+                Material source = Core.Logic.Penitent?.SpriteRenderer.material;
+                if (source == null) return null;
+                // The hurt flash swaps the whole material for a moment: use it once, but don't keep it.
+                if (source.shader.name.Contains("ColorFlash")) return source;
+
+                ModLog.Info($"Player material: shader={source.shader.name}, keywords={string.Join(",", source.shaderKeywords)}");
+                m_playerMaterial = CopyWithoutEffects(source);
             }
             return m_playerMaterial;
         }
     }
     private static Material m_playerMaterial;
+
+    // The local player's material carries whatever effect is running at that moment (tint, damage
+    // blink, colorize). Kept, it would draw every other player that way for the rest of the session.
+    private static Material CopyWithoutEffects(Material source)
+    {
+        Material copy = new Material(source);
+        copy.DisableKeyword("COLOR_LERP_ON");
+        copy.DisableKeyword("DAMAGE_EFFECT_ON");
+        copy.DisableKeyword("COLORIZE_ON");
+        copy.SetFloat("_LerpAmount", 0f);
+        copy.SetFloat("_ColorizeStrength", 0f);
+        return copy;
+    }
 }

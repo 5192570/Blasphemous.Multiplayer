@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using Blasphemous.Multiplayer.Client.Coop;
 using Blasphemous.Multiplayer.Client.Players;
 using Framework.FrameworkCore;
 using Framework.Managers;
@@ -47,7 +48,8 @@ internal static class EnemyPlayerTargets
 
         void Consider(GameObject player)
         {
-            if (player == null || !player.activeInHierarchy) return;
+            // Downed players are not targets.
+            if (player == null || !player.activeInHierarchy || !CoopDeathManager.IsTargetable(player)) return;
             Vector3 position = player.transform.position;
             float distance = Vector2.Distance(origin, position);
             if (distance < bestAnyDistance)

@@ -139,6 +139,8 @@ namespace Blasphemous.Multiplayer.Client.Players
         public void ApplySkinTexture()
         {
             CharacterRenderer.enabled = !presentationHidden;
+            // Again here, in case the material could not be taken cleanly when this avatar was made.
+            CharacterRenderer.material = UnityReferences.PlayerMaterial;
             CharacterRenderer.material.SetTexture("_PaletteTex", playerStatus.SkinTexture);
         }
 

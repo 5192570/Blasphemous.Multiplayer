@@ -33,6 +33,8 @@ public sealed class BellGhostEnemySyncHandler : EnemySyncHandler
     private bool _isAuthority = true;
     private bool _replayingRemoteAttack;
     private bool _deathPlayed;
+    // The way the authority faced when the attack began; every copy picks the shot's aim from it.
+    private EntityOrientation _shotFacing;
 
     protected override void OnAttach()
     {
@@ -130,6 +132,7 @@ public sealed class BellGhostEnemySyncHandler : EnemySyncHandler
     {
         if (_ghost == null || _behaviour == null || _behaviour.AnimatorInyector == null || IsDead) return false;
         Face((EntityOrientation)orientation);
+        _shotFacing = (EntityOrientation)orientation;
         _replayingRemoteAttack = true;
         try
         {
@@ -148,6 +151,23 @@ public sealed class BellGhostEnemySyncHandler : EnemySyncHandler
         if (_ghost == null) return null;
         if (_isAuthority && _ghost.Target != null && _ghost.Target.activeInHierarchy) return _ghost.Target.transform;
         GameObject nearest = EnemyPlayerTargets.NearestPreferringFacing(_ghost.transform.position, _ghost.Status.Orientation);
+        return nearest != null ? nearest.transform : null;
+    }
+
+    internal void RememberShotFacing()
+    {
+        if (_ghost != null && _isAuthority) _shotFacing = _ghost.Status.Orientation;
+    }
+
+    /// <summary>
+    /// Who the projectile flies at. Every client fires its own, so all of them must choose alike:
+    /// the nearest player on the side the authority faced. The committed target is known only to the
+    /// authority, and with a player on each side the copies split.
+    /// </summary>
+    internal Transform ResolveShotAim()
+    {
+        if (_ghost == null) return null;
+        GameObject nearest = EnemyPlayerTargets.NearestPreferringFacing(_ghost.transform.position, _shotFacing);
         return nearest != null ? nearest.transform : null;
     }
 
@@ -192,7 +212,11 @@ public sealed class BellGhostEnemySyncHandler : EnemySyncHandler
 internal static class BellGhostAttackSyncPatch
 {
     [HarmonyPostfix]
-    private static void Postfix(BellGhostAnimatorInyector __instance) => EnemyAttackRelay.NotifyIfAuthority(__instance);
+    private static void Postfix(BellGhostAnimatorInyector __instance)
+    {
+        BellGhostEnemySyncHandler.Of(__instance)?.RememberShotFacing();
+        EnemyAttackRelay.NotifyIfAuthority(__instance);
+    }
 }
 
 /// <summary>A follower's copy is moved and turned by snapshots only.</summary>
@@ -218,7 +242,6 @@ internal static class BellGhostLiveTargetPatch
     {
         yield return AccessTools.Method(typeof(BellGhostBehaviour), nameof(BellGhostBehaviour.Chase));
         yield return AccessTools.Method(typeof(BellGhostBehaviour), nameof(BellGhostBehaviour.Attack));
-        yield return AccessTools.Method(typeof(BellGhostBehaviour), nameof(BellGhostBehaviour.Shoot));
         yield return AccessTools.Method(typeof(BellGhostBehaviour), nameof(BellGhostBehaviour.Ramming));
         // Runs during the shot clip; without this it follows a player who has just left the room.
         yield return AccessTools.Method(typeof(BellGhostBehaviour), "MoveWhileAttacking");
@@ -230,6 +253,20 @@ internal static class BellGhostLiveTargetPatch
         BellGhostEnemySyncHandler handler = BellGhostEnemySyncHandler.Of(__instance);
         if (handler == null) return;
         Transform aim = handler.ResolveAim();
+        if (aim != null) CachedTarget(__instance) = aim;
+    }
+}
+
+[HarmonyPatch(typeof(BellGhostBehaviour), nameof(BellGhostBehaviour.Shoot))]
+internal static class BellGhostShotAimPatch
+{
+    private static readonly AccessTools.FieldRef<BellGhostBehaviour, Transform> CachedTarget =
+        AccessTools.FieldRefAccess<BellGhostBehaviour, Transform>("_target");
+
+    [HarmonyPrefix]
+    private static void Prefix(BellGhostBehaviour __instance)
+    {
+        Transform aim = BellGhostEnemySyncHandler.Of(__instance)?.ResolveShotAim();
         if (aim != null) CachedTarget(__instance) = aim;
     }
 }

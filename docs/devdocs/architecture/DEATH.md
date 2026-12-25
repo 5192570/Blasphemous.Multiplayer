@@ -31,7 +31,7 @@ Nobody may be anywhere but the boss room while its fight runs. Code: `Coop/BossR
 - A pit or spikes in a boss room downs the player at their last standing position instead of self-resurrecting them.
 - A room whose boss is dead is an ordinary room.
 - The scene table lists the levels of the game data that hold a `BossFightManager`. Several death flags are not named after their arena (Ten Piedad: scene `D01Z04S18`, flag `D01Z06S01_BOSSDEAD`). Untested in game; the log line `[BossRoom] fight started in <scene>, known=...` shows the real one.
-- A boss that is not synced yet keeps its doors shut, with a message (`BossRooms.Closed`; now Ten Piedad).
+- A boss whose sync is missing or untested keeps its doors shut, with a message (`BossRooms.Closed`; now Ten Piedad). The client setting `openClosedBosses` (default false) opens them for testing.
 - Not covered: Amanecidas, Laudes, Perpetva and Confessor arenas are not in the table (their fights still forbid giving up and leaving).
 
 ## Known limits

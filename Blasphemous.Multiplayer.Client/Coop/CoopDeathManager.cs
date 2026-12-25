@@ -240,7 +240,7 @@ public class CoopDeathManager
         if (BossRooms.IsClosed(door.targetScene) && Time.unscaledTime >= _nextRefusal)
         {
             _nextRefusal = Time.unscaledTime + RefusalRepeatSeconds;
-            Log($"door to {door.targetScene} refused: this boss is not synced yet");
+            Log($"door to {door.targetScene} refused: this boss is closed (openClosedBosses)");
             Main.Multiplayer.NotificationManager.DisplayNotification(Main.Multiplayer.LocalizationHandler.Localize("bossclosed"));
         }
         return false;

@@ -11,6 +11,7 @@
         public bool enablePvP;
         public bool enableFriendlyFire;
         public bool runInBackground;
+        public bool openClosedBosses;
         public SyncSettings syncSettings;
         public DeathSettings deathSettings;
 
@@ -25,6 +26,7 @@
             enablePvP = true;
             enableFriendlyFire = false;
             runInBackground = false;
+            openClosedBosses = false;
             syncSettings = new SyncSettings();
             deathSettings = new DeathSettings();
         }

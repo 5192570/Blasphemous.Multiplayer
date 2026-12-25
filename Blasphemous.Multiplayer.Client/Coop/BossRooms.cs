@@ -35,10 +35,11 @@ internal static class BossRooms
     internal static bool IsLive(string scene) =>
         !string.IsNullOrEmpty(scene) && Rooms.TryGetValue(scene, out string flag) && !Core.Events.GetFlag(flag);
 
-    // Bosses that are not synced yet: their door stays shut in co-op, with a message.
+    // Bosses whose sync is missing or untested: their door stays shut in co-op, with a message.
+    // The setting openClosedBosses opens them for testing.
     private static readonly HashSet<string> Closed = new() { "D01Z04S18" }; // Ten Piedad
 
-    internal static bool IsClosed(string scene) => IsLive(scene) && Closed.Contains(scene);
+    internal static bool IsClosed(string scene) => IsLive(scene) && Closed.Contains(scene) && !Main.Multiplayer.config.openClosedBosses;
 
     internal static bool IsKnown(string scene) => scene != null && Rooms.ContainsKey(scene);
 

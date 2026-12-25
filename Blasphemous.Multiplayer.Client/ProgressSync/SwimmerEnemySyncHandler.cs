@@ -26,6 +26,9 @@ public sealed class SwimmerEnemySyncHandler : EnemySyncHandler
     private static readonly int DeathTrigger = Animator.StringToHash("DEATH");
     private static readonly int GroundedBool = Animator.StringToHash("GROUNDED");
 
+    private static readonly System.Reflection.MethodInfo VisibleSetter =
+        AccessTools.PropertySetter(typeof(SwimmerBehaviour), "IsVisible");
+
     private SwimmerEnemy _swimmer;
     private bool _isAuthority = true;
     private byte _mirrored = Grounded;
@@ -61,6 +64,7 @@ public sealed class SwimmerEnemySyncHandler : EnemySyncHandler
         _isAuthority = authority;
         if (!authority)
         {
+            _mirrored = SpecialState;
             _swimmer.Behaviour.StopAllCoroutines();
             if (_swimmer.Controller != null) _swimmer.Behaviour.StopMovement();
         }
@@ -69,6 +73,9 @@ public sealed class SwimmerEnemySyncHandler : EnemySyncHandler
         {
             _swimmer.Input.Jump = false;
             _swimmer.Behaviour.IsTriggerAttack = false;
+            // The behaviour only fades when this flag disagrees with what it wants.
+            if (_swimmer.SpriteRenderer != null)
+                VisibleSetter?.Invoke(_swimmer.Behaviour, new object[] { _swimmer.SpriteRenderer.color.a > 0.5f });
         }
     }
 
@@ -160,6 +167,18 @@ internal static class SwimmerFollowerGroundedPatch
         if (handler == null) return true;
         handler.Enemy.Status.IsGrounded = handler.MirroredGrounded;
         return false;
+    }
+}
+
+/// <summary>The enemy copies its stopped controller's grounded flag every frame; put the authority's back.</summary>
+[HarmonyPatch(typeof(SwimmerEnemy), "OnUpdate")]
+internal static class SwimmerFollowerFlagPatch
+{
+    [HarmonyPostfix]
+    private static void Postfix(SwimmerEnemy __instance)
+    {
+        SwimmerEnemySyncHandler handler = SwimmerEnemySyncHandler.FollowerOf(__instance);
+        if (handler != null) __instance.Status.IsGrounded = handler.MirroredGrounded;
     }
 }
 

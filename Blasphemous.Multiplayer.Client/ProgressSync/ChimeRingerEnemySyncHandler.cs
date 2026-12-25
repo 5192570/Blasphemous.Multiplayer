@@ -25,7 +25,12 @@ public sealed class ChimeRingerEnemySyncHandler : EnemySyncHandler
     private bool _replaying;
     private bool _deathPlayed;
 
-    protected override void OnAttach() => _ringer = Enemy as RingerEnemy;
+    protected override void OnAttach()
+    {
+        _ringer = Enemy as RingerEnemy;
+        // Online nothing is the authority until it is decided.
+        _isAuthority = !EnemySyncManager.IsConnected;
+    }
 
     internal override bool IsWalking => false;
     // HURT is a trigger, not EntityStates.Hurt, so followers need the hit cue.

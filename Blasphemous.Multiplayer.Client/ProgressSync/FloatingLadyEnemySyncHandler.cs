@@ -51,9 +51,14 @@ public sealed class FloatingLadyEnemySyncHandler : EnemySyncHandler
         if (_lady == null) return;
         bool wasFollower = !_isAuthority;
         _isAuthority = authority;
+        if (authority && !IsDead && _lady.StateMachine != null) _lady.StateMachine.enabled = true;
         if (!authority)
         {
             if (_lady.Behaviour != null) _lady.Behaviour.StopAllCoroutines();
+            // The attack state teleports on its own timer.
+            if (_lady.StateMachine != null) _lady.StateMachine.enabled = false;
+            // A teleport cut short here still shows as away, so the next state brings it back.
+            _mirrored = IsAway ? Away : Present;
         }
         else if (wasFollower && !IsDead && _mirrored == Away)
         {

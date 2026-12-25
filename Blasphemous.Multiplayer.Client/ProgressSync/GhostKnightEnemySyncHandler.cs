@@ -39,6 +39,8 @@ public sealed class GhostKnightEnemySyncHandler : EnemySyncHandler
         if (_knight == null) return;
         bool wasFollower = !_isAuthority;
         _isAuthority = authority;
+        // Whatever was mirrored before may no longer match the copy.
+        _known = false;
         if (!authority)
         {
             if (_knight.EnemyBehaviour != null) _knight.EnemyBehaviour.StopBehaviour();

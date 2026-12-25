@@ -24,7 +24,12 @@ public sealed class CauldronNunEnemySyncHandler : EnemySyncHandler
     private bool _replaying;
     private bool _deathPlayed;
 
-    protected override void OnAttach() => _nun = Enemy as NunEnemy;
+    protected override void OnAttach()
+    {
+        _nun = Enemy as NunEnemy;
+        // Online nothing is the authority until it is decided, or the first frame pulls the chain.
+        _isAuthority = !EnemySyncManager.IsConnected;
+    }
 
     internal override bool IsWalking => false;
     // No hurt state (Hurt() is empty in vanilla), so followers need the hit cue for the flash.

@@ -38,7 +38,9 @@ public sealed class HomingTurretEnemySyncHandler : EnemySyncHandler
         if (_turret == null) return;
         bool wasFollower = !_isAuthority;
         _isAuthority = authority;
-        _mirrored = 0;
+        _mirrored = authority ? (byte)0 : SpecialState;
+        if (authority && wasFollower && !IsDead && _turret.Animator != null && _turret.Animator.GetBool(HoldBool) &&
+            _turret.AnimationInyector != null) _turret.AnimationInyector.ReleaseAttack();
         StateMachine machine = _turret.GetComponentInChildren<StateMachine>();
         if (machine != null) machine.enabled = authority && !IsDead;
     }

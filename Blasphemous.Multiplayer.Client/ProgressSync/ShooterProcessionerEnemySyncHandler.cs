@@ -60,7 +60,14 @@ public sealed class ShooterProcessionerEnemySyncHandler : EnemySyncHandler
 
     internal override void SetAuthority(bool authority)
     {
+        bool wasFollower = !_isAuthority;
         _isAuthority = authority;
+        if (authority && wasFollower && !IsDead)
+        {
+            // A replayed shot waits for the shooting coroutine, which only ran on the old authority.
+            if (_walker.Animator != null) _walker.Animator.SetBool(ChargingBool, false);
+            _walker.IsAttacking = false;
+        }
         if (authority || _walker == null || _walker.Behaviour == null) return;
         _walker.Behaviour.StopAllCoroutines();
         if (_walker.Input != null) _walker.Input.HorizontalInput = 0f;

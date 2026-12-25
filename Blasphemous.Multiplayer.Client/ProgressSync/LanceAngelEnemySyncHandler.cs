@@ -40,11 +40,18 @@ public sealed class LanceAngelEnemySyncHandler : EnemySyncHandler
         bool wasFollower = !_isAuthority;
         _isAuthority = authority;
         _mirrored = 0;
+        _dashEnd = 0f;
+        // A dash or wind-up under the previous role must not carry over.
+        if (_angel.IsAttacking && _angel.DashAttack != null) _angel.DashAttack.StopDash(_angel.transform);
+        if (!IsDead && _angel.Animator != null && _angel.Animator.GetBool(AttackingBool) && _angel.AnimatorInjector != null)
+        {
+            _angel.AnimatorInjector.StopAttack();
+            if (_angel.GhostSprites != null) _angel.GhostSprites.EnableGhostTrail = false;
+        }
         if (_angel.StateMachine != null) _angel.StateMachine.enabled = authority && !IsDead;
         if (authority && wasFollower && _angel.Behaviour != null)
         {
             _angel.Behaviour.IsRepositioning = false;
-            _dashEnd = 0f;
         }
         else if (!authority && _angel.Behaviour != null)
         {

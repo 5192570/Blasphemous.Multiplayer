@@ -33,6 +33,8 @@ public sealed class ReekLeaderEnemySyncHandler : EnemySyncHandler
 
     protected override void OnAttach()
     {
+        // Online nothing is the authority until it is decided, or it could summon unannounced.
+        _isAuthority = !EnemySyncManager.IsConnected;
         _leader = Enemy as ReekLeaderEnemy;
         if (_leader != null) _behaviour = _leader.GetComponentInChildren<ReekLeaderBehaviour>();
     }
@@ -128,11 +130,15 @@ internal static class ReekSpawnSync
         // point holds it.
         ReekSpawnPoint nearest = null;
         float best = float.MaxValue;
+        bool nearestFree = false;
         foreach (ReekSpawnPoint point in spawner.ReekSpawnPoints)
         {
             if (point == null) continue;
+            // An earlier Reek may still hold a point; overwriting its ID would make its disposal throw.
+            bool free = point.SpawnedEntityId == 0;
+            if (nearestFree && !free) continue;
             float distance = Vector2.Distance(point.transform.position, position);
-            if (distance < best) { best = distance; nearest = point; }
+            if ((free && !nearestFree) || distance < best) { best = distance; nearest = point; nearestFree = free; }
         }
         if (nearest != null) nearest.SpawnedEntityId = reekObject.GetInstanceID();
         if (leader.AnimatorInyector != null) leader.AnimatorInyector.Spawn();

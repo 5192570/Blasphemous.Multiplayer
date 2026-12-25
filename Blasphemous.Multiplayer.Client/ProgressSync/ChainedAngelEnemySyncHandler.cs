@@ -35,7 +35,7 @@ public sealed class ChainedAngelEnemySyncHandler : EnemySyncHandler
         bool wasFollower = !_isAuthority;
         _isAuthority = authority;
         if (_angel.StateMachine != null) _angel.StateMachine.enabled = authority && !IsDead;
-        if (!authority && _angel.BodyChainMaster != null) _angel.BodyChainMaster.ForceStopAttack();
+        if (!authority) StopLunge();
     }
 
     internal override void SetTarget(GameObject target)
@@ -52,6 +52,16 @@ public sealed class ChainedAngelEnemySyncHandler : EnemySyncHandler
     }
 
     internal override bool IsReplayingRemoteAttack => _replaying;
+    internal override bool HoldsFollowerPosition =>
+        _angel != null && _angel.BodyChainMaster != null && _angel.BodyChainMaster.IsAttacking;
+
+    private void StopLunge()
+    {
+        if (_angel.BodyChainMaster == null) return;
+        _angel.BodyChainMaster.ForceStopAttack();
+        // The lunge tweens target the transform, which the game's own stop does not kill.
+        DOTween.Kill(_angel.BodyChainMaster.transform);
+    }
 
     internal override byte SpecialState =>
         _angel != null && _angel.FloatingMotion != null && _angel.FloatingMotion.IsFloating ? (byte)1 : (byte)0;
@@ -118,7 +128,7 @@ public sealed class ChainedAngelEnemySyncHandler : EnemySyncHandler
         if (_angel == null || _deathPlayed) return;
         _deathPlayed = true;
         if (_angel.StateMachine != null) _angel.StateMachine.enabled = false;
-        if (_angel.BodyChainMaster != null) _angel.BodyChainMaster.ForceStopAttack();
+        StopLunge();
         if (_angel.DamageArea != null && _angel.DamageArea.DamageAreaCollider != null)
             _angel.DamageArea.DamageAreaCollider.enabled = false;
         if (_angel.AnimatorInjector != null) _angel.AnimatorInjector.Death();

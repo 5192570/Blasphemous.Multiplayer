@@ -19,6 +19,11 @@ public class Server
     private SimpleTcpServer server;
     private Dictionary<string, PlayerInfo> connectedPlayers;
     private readonly List<string> _connectionOrder = new List<string>();
+    // SimpleTCP listens on every local address with a thread of its own, so a player on localhost and one on the
+    // LAN arrive on different threads. Everything they bring in is handled one at a time.
+    private readonly object _receiveLock = new object();
+    // Per client: the start of a message whose rest has not arrived yet.
+    private readonly Dictionary<string, List<byte>> _receiveBuffers = new Dictionary<string, List<byte>>();
     // Debug enemy IDs are assigned here so every client in a room uses the same one; never reused in a session.
     private long _debugSpawnSequence;
     private SceneAuthorityManager _sceneAuthority = new SceneAuthorityManager();
@@ -56,6 +61,7 @@ public class Server
     {
         connectedPlayers = new Dictionary<string, PlayerInfo>();
         _connectionOrder.Clear();
+        _receiveBuffers.Clear();
         _bossScene = null;
         _bossEntry = null;
         _sceneAuthority = new SceneAuthorityManager();
@@ -104,19 +110,36 @@ public class Server
     // Data should be formatted as length length type data
     private void Receive(object sender, SimpleTCP.DataReceivedEventArgs e)
     {
-        int startIdx = 0;
-        while (startIdx < e.data.Length - 3)
+        lock (_receiveLock)
         {
-            ushort length = BitConverter.ToUInt16(e.data, startIdx);
-            NetworkType type = (NetworkType)e.data[startIdx + 2];
-            byte[] messageData = e.data[(startIdx + 3)..(startIdx + 3 + length)];
+            // TCP is a stream: a message can arrive in pieces. An incomplete one waits for the rest.
+            if (!_receiveBuffers.TryGetValue(e.ip, out List<byte> buffer))
+                _receiveBuffers[e.ip] = buffer = new List<byte>();
+            buffer.AddRange(e.data);
 
-            //Logger.Info($"Received {type} packet: {length} bytes");
-            processDataReceived(type, messageData);
-            startIdx += 3 + length;
+            int startIdx = 0;
+            while (buffer.Count - startIdx >= 3)
+            {
+                int length = buffer[startIdx] | (buffer[startIdx + 1] << 8);
+                if (buffer.Count - startIdx < 3 + length)
+                    break;
+
+                NetworkType type = (NetworkType)buffer[startIdx + 2];
+                byte[] messageData = buffer.GetRange(startIdx + 3, length).ToArray();
+                startIdx += 3 + length;
+
+                //Logger.Info($"Received {type} packet: {length} bytes");
+                try
+                {
+                    processDataReceived(type, messageData);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error($"Failed to process a {type} message from {e.ip}: {ex}");
+                }
+            }
+            buffer.RemoveRange(0, startIdx);
         }
-        if (startIdx != e.data.Length)
-            Logger.Error("Received data was formatted incorrectly");
 
         // Determines which received function to call based on the type
         void processDataReceived(NetworkType type, byte[] data)
@@ -160,11 +183,20 @@ public class Server
     private void clientConnected(object sender, ClientConnectionEventArgs e)
     {
         Logger.Info("Client connected at " + e.ip);
+        lock (_receiveLock)
+            _receiveBuffers.Remove(e.ip);
     }
 
     private void clientDisconnected(object sender, ClientConnectionEventArgs e)
     {
+        lock (_receiveLock)
+            RemoveClient(e);
+    }
+
+    private void RemoveClient(ClientConnectionEventArgs e)
+    {
         Logger.Info("Client disconnected at " + e.ip);
+        _receiveBuffers.Remove(e.ip);
 
         // Make sure this client was actually connected, not just rejected from server
         if (!connectedPlayers.ContainsKey(e.ip))

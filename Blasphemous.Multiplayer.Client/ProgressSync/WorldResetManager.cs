@@ -64,3 +64,15 @@ internal static class RespawnDeadEnemiesSync_Patch
         ModLog.Info("Sent shared Prie Dieu enemy reset");
     }
 }
+
+/// <summary>
+/// A game over (and loading a save) also forgets which enemies were killed, without going through
+/// RespawnDeadEnemies. Deaths another player reported from other rooms are forgotten with them; otherwise
+/// those enemies would stay away on this screen only. Getting up from a co-op death does not come here.
+/// </summary>
+[HarmonyPatch(typeof(EnemySpawner), nameof(EnemySpawner.Reset))]
+internal static class EnemySpawnerResetSync_Patch
+{
+    [HarmonyPostfix]
+    private static void Postfix() => EnemyDeathSyncManager.ClearPendingDeathsForWorldReset();
+}

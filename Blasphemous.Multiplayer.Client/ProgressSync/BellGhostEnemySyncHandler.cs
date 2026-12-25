@@ -220,6 +220,8 @@ internal static class BellGhostLiveTargetPatch
         yield return AccessTools.Method(typeof(BellGhostBehaviour), nameof(BellGhostBehaviour.Attack));
         yield return AccessTools.Method(typeof(BellGhostBehaviour), nameof(BellGhostBehaviour.Shoot));
         yield return AccessTools.Method(typeof(BellGhostBehaviour), nameof(BellGhostBehaviour.Ramming));
+        // Runs during the shot clip; without this it follows a player who has just left the room.
+        yield return AccessTools.Method(typeof(BellGhostBehaviour), "MoveWhileAttacking");
     }
 
     [HarmonyPrefix]

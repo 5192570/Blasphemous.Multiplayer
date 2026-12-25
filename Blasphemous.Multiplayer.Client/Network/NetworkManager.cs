@@ -35,6 +35,9 @@ namespace Blasphemous.Multiplayer.Client.Network
             if (_connectionStatus != ConnectionStatus.Disconnected)
                 return false;
 
+            // A late packet of the previous connection would shift every message of this one.
+            lock (datalock) receivingQueue.Clear();
+
             try
             {
                 _client = new SimpleTcpClient();
@@ -76,7 +79,7 @@ namespace Blasphemous.Multiplayer.Client.Network
             _serverIp = string.Empty;
             _client = null;
             sendingQueue.Clear();
-            receivingQueue.Clear();
+            lock (datalock) receivingQueue.Clear();
             SharedDiagnosticLogger.ResetSession();
             SceneAuthorityState.ResetSession();
 
@@ -89,6 +92,13 @@ namespace Blasphemous.Multiplayer.Client.Network
         private void QueueMesssage(byte[] data, NetworkType type)
         {
             if (data == null || data.Length == 0 || _connectionStatus == ConnectionStatus.Disconnected) return;
+
+            // The length would wrap around, and the receiver would misread everything after it.
+            if (data.Length > ushort.MaxValue)
+            {
+                ModLog.Error($"Not sending a {type} message of {data.Length} bytes: too long");
+                return;
+            }
 
             List<byte> bytes = new();
             bytes.AddRange(BitConverter.GetBytes((ushort)data.Length));
@@ -168,64 +178,80 @@ namespace Blasphemous.Multiplayer.Client.Network
         {
             lock (datalock)
             {
+                if (sender != _client) return;
                 receivingQueue.AddRange(message.data);
+            }
+        }
+
+        // TCP is a stream: a message can arrive in pieces. An incomplete one stays queued for the next frame.
+        private bool TryTakeMessage(out NetworkType type, out byte[] data)
+        {
+            type = default;
+            data = null;
+            lock (datalock)
+            {
+                if (receivingQueue.Count < 3) return false;
+
+                int length = receivingQueue[0] | (receivingQueue[1] << 8);
+                if (receivingQueue.Count < 3 + length) return false;
+
+                type = (NetworkType)receivingQueue[2];
+                data = receivingQueue.GetRange(3, length).ToArray();
+                receivingQueue.RemoveRange(0, 3 + length);
+                return true;
             }
         }
 
         public void ProcessQueue()
         {
-            lock (datalock)
+            // Each message is taken off the queue before it is handled, so a handler that throws loses only its own.
+            while (TryTakeMessage(out NetworkType type, out byte[] data))
             {
-                if (receivingQueue.Count == 0) return;
-
-                int startIdx = 0;
-                while (startIdx < receivingQueue.Count - 3)
+                try
                 {
-                    ushort length = BitConverter.ToUInt16(receivingQueue.GetRange(startIdx, 2).ToArray(), 0);
-                    byte type = receivingQueue[startIdx + 2];
-                    byte[] messageData = new byte[length];
-                    for (int i = 0; i < length; i++)
-                        messageData[i] = receivingQueue[startIdx + 3 + i];
-
-                    switch ((NetworkType)type)
-                    {
-                        case NetworkType.Position: ReceivePosition(messageData); break;
-                        case NetworkType.Animation: ReceiveAnimation(messageData); break;
-                        case NetworkType.Direction: ReceiveDirection(messageData); break;
-                        case NetworkType.EnterScene: ReceiveEnterScene(messageData); break;
-                        case NetworkType.LeaveScene: ReceiveLeaveScene(messageData); break;
-                        case NetworkType.Skin: ReceiveSkin(messageData); break;
-                        case NetworkType.Team: ReceiveTeam(messageData); break;
-                        case NetworkType.Connection: ReceiveConnection(messageData); break;
-                        case NetworkType.Intro: ReceiveIntro(messageData); break;
-                        case NetworkType.Progress: ReceiveProgress(messageData); break;
-                        case NetworkType.Attack: ReceiveAttack(messageData); break;
-                        case NetworkType.Effect: ReceiveEffect(messageData); break;
-                        case NetworkType.Ping: ReceivePing(messageData); break;
-                        case NetworkType.WorldReset: ReceiveWorldReset(messageData); break;
-                        case NetworkType.BreakableBroken: ReceiveBreakableBroken(messageData); break;
-                        case NetworkType.EnemyDeath: ReceiveEnemyDeath(messageData); break;
-                        case NetworkType.EnemyDamageReport: ReceiveEnemyDamageReport(messageData); break;
-                        case NetworkType.EnemyStateReport: ReceiveEnemyStateReport(messageData); break;
-                        case NetworkType.EnemyHit: ReceiveEnemyHit(messageData); break;
-                        case NetworkType.EnemyPosition: ReceiveEnemyPosition(messageData); break;
-                        case NetworkType.PlayerImpact: ReceivePlayerImpact(messageData); break;
-                        case NetworkType.EnemyAttack: ReceiveEnemyAttack(messageData); break;
-                        case NetworkType.EnemyExecutionStarted: ReceiveEnemyExecutionStarted(messageData); break;
-                        case NetworkType.EnemyDebugSpawn: ReceiveEnemyDebugSpawn(messageData); break;
-                        case NetworkType.EnemyHeadSpawn: ReceiveEnemyHeadSpawn(messageData); break;
-                        case NetworkType.EnemyPropEvent: ReceiveEnemyPropEvent(messageData); break;
-                        case NetworkType.DiagnosticControl: ReceiveDiagnosticControl(messageData); break;
-                        case NetworkType.DiagnosticBatch: SharedDiagnosticLogger.ReceiveMergedBatch(messageData); break;
-                        case NetworkType.SceneAuthority: ReceiveSceneAuthority(messageData); break;
-                        case NetworkType.PlayerLife: ReceivePlayerLife(messageData); break;
-                    }
-                    startIdx += 3 + length;
+                    ProcessMessage(type, data);
                 }
-                if (startIdx != receivingQueue.Count)
-                    ModLog.Error("Received data was formatted incorrectly");
+                catch (Exception ex)
+                {
+                    ModLog.Error($"Failed to process a {type} message: {ex}");
+                }
+            }
+        }
 
-                receivingQueue.Clear();
+        private void ProcessMessage(NetworkType type, byte[] messageData)
+        {
+            switch (type)
+            {
+                case NetworkType.Position: ReceivePosition(messageData); break;
+                case NetworkType.Animation: ReceiveAnimation(messageData); break;
+                case NetworkType.Direction: ReceiveDirection(messageData); break;
+                case NetworkType.EnterScene: ReceiveEnterScene(messageData); break;
+                case NetworkType.LeaveScene: ReceiveLeaveScene(messageData); break;
+                case NetworkType.Skin: ReceiveSkin(messageData); break;
+                case NetworkType.Team: ReceiveTeam(messageData); break;
+                case NetworkType.Connection: ReceiveConnection(messageData); break;
+                case NetworkType.Intro: ReceiveIntro(messageData); break;
+                case NetworkType.Progress: ReceiveProgress(messageData); break;
+                case NetworkType.Attack: ReceiveAttack(messageData); break;
+                case NetworkType.Effect: ReceiveEffect(messageData); break;
+                case NetworkType.Ping: ReceivePing(messageData); break;
+                case NetworkType.WorldReset: ReceiveWorldReset(messageData); break;
+                case NetworkType.BreakableBroken: ReceiveBreakableBroken(messageData); break;
+                case NetworkType.EnemyDeath: ReceiveEnemyDeath(messageData); break;
+                case NetworkType.EnemyDamageReport: ReceiveEnemyDamageReport(messageData); break;
+                case NetworkType.EnemyStateReport: ReceiveEnemyStateReport(messageData); break;
+                case NetworkType.EnemyHit: ReceiveEnemyHit(messageData); break;
+                case NetworkType.EnemyPosition: ReceiveEnemyPosition(messageData); break;
+                case NetworkType.PlayerImpact: ReceivePlayerImpact(messageData); break;
+                case NetworkType.EnemyAttack: ReceiveEnemyAttack(messageData); break;
+                case NetworkType.EnemyExecutionStarted: ReceiveEnemyExecutionStarted(messageData); break;
+                case NetworkType.EnemyDebugSpawn: ReceiveEnemyDebugSpawn(messageData); break;
+                case NetworkType.EnemyHeadSpawn: ReceiveEnemyHeadSpawn(messageData); break;
+                case NetworkType.EnemyPropEvent: ReceiveEnemyPropEvent(messageData); break;
+                case NetworkType.DiagnosticControl: ReceiveDiagnosticControl(messageData); break;
+                case NetworkType.DiagnosticBatch: SharedDiagnosticLogger.ReceiveMergedBatch(messageData); break;
+                case NetworkType.SceneAuthority: ReceiveSceneAuthority(messageData); break;
+                case NetworkType.PlayerLife: ReceivePlayerLife(messageData); break;
             }
         }
 

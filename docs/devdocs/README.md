@@ -4,7 +4,7 @@ Start here. Player-facing docs (`../README.md`, `../SETTINGS.md`, `../PVP_BALANC
 
 ## Reading order for a new session
 
-1. [HANDOFF.md](HANDOFF.md): where work stands and what comes next (one page). Moving to a new workspace? [MIGRATION.md](MIGRATION.md) first.
+1. [HANDOFF.md](HANDOFF.md): where work stands and what comes next (one page).
 2. [RULES.md](RULES.md): working agreements with the user, design intent, hard rules.
 3. [TESTING.md](TESTING.md): the open test items.
 4. The topic you are working on, from the map below.
@@ -16,7 +16,6 @@ Start here. Player-facing docs (`../README.md`, `../SETTINGS.md`, `../PVP_BALANC
 | [HANDOFF.md](HANDOFF.md) | Current state and next steps. Replaced each session, never appended. |
 | [RULES.md](RULES.md) | Working agreements, design intent and triage, hard rules, policies (vanilla quirks, debug tools). |
 | [TESTING.md](TESTING.md) | How to test, the **open** test items (by ID), what to send back. Passed items move to the enemy or topic page. |
-| [MIGRATION.md](MIGRATION.md) | Moving the work to a local Claude Desktop project: where everything is, what changes. Temporary. |
 | [patches/](patches/README.md) | Drafted code patches waiting for a go-ahead. |
 | [BACKLOG.md](BACKLOG.md) | Known open issues, deferred work, diagnostics to remove before a release. |
 | [architecture/ENEMY_SYNC.md](architecture/ENEMY_SYNC.md) | How enemy sync works: authority, snapshots, targeting, perception, shared helpers, adding an enemy. |
@@ -82,7 +81,14 @@ dotnet publish Blasphemous.Multiplayer.Server/Blasphemous.Multiplayer.Server.csp
 
 Results: `publish/BlasClient.zip` and `publish/BlasServer-linux-x64/blas1mpserver` (also zipped as `publish/BlasServer-linux-x64.zip`). Run the server with `./blas1mpserver -p 27051`.
 
-After a client build, run the access checker ([`tools/access-check/check.sh`](../../tools/access-check/check.sh), usage in [MIGRATION.md](MIGRATION.md)). It prints `ACCESS` lines for direct calls to members that were not public in the original game: those throw at runtime and need reflection. It checks **methods only**: a private **field** read compiles and then throws `FieldAccessException` at runtime (this broke the old flagellant once, `49ceabe`). Read private fields through `AccessTools.FieldRefAccess`, held in a nested class touched only from guarded code.
+After a client build, run the access checker ([`tools/access-check/check.sh`](../../tools/access-check/check.sh), usage below). It prints `ACCESS` lines for direct calls to members that were not public in the original game: those throw at runtime and need reflection. It checks **methods only**: a private **field** read compiles and then throws `FieldAccessException` at runtime (this broke the old flagellant once, `49ceabe`). Read private fields through `AccessTools.FieldRefAccess`, held in a nested class touched only from guarded code.
+
+```bash
+pip install dnfile
+BLAS_DECOMPILED=<decompiled>/Blasphemous tools/access-check/check.sh Blasphemous.Multiplayer.Client/bin/Release/BlasClient.dll
+```
+
+Known harmless output: `ACCESS: UNKNOWN` for `HeadThrowerBehaviour get_SpawnedHeadAmount`, `Entity get_EntityDamageArea` and `StateMachine get_GetCurrentState`.
 
 ## Tooling and references
 
@@ -95,4 +101,6 @@ After a client build, run the access checker ([`tools/access-check/check.sh`](..
 
 Rebuilt from the old `docs/dev/` folder, which repeated facts across HANDOFF, ENEMY_SYNC, the test checklist and the parry plan. The old folder is intact at commit `76db7a7` (removed in `3e46a12`). The old test checklist's full passed-test lines are in its git history before `0bb4b29`.
 
-Earlier sessions ran on hash-named `arena/*` branches (snapshots, not places to continue). Pull requests [#4](https://github.com/5192570/Blasphemous.Multiplayer/pull/4) (enemy sync handler refactor) and [#5](https://github.com/5192570/Blasphemous.Multiplayer/pull/5) (handoff) are merged into `main`; [#6](https://github.com/5192570/Blasphemous.Multiplayer/pull/6) (offline debug spawner) was continued on `claude/exciting-babbage-t7cn3q`, the current work branch.
+Earlier sessions ran on hash-named `arena/*` branches (snapshots, not places to continue). Pull requests [#4](https://github.com/5192570/Blasphemous.Multiplayer/pull/4) (enemy sync handler refactor) and [#5](https://github.com/5192570/Blasphemous.Multiplayer/pull/5) (handoff) are merged into `main`; [#6](https://github.com/5192570/Blasphemous.Multiplayer/pull/6) (offline debug spawner) was continued on `claude/exciting-babbage-t7cn3q` and merged as [#7](https://github.com/5192570/Blasphemous.Multiplayer/pull/7). Later work is on `claude/project-thread-*` branches; [HANDOFF.md](HANDOFF.md) says which is current.
+
+`MIGRATION.md` (the December 2026 move to a new workspace) was removed once the move was done; it is in git history.

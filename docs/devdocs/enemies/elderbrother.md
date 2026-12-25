@@ -1,6 +1,6 @@
 # Warden of the Silent Sorrow (boss, `ElderBrother`)
 
-**Status:** synced, **untested in game**. First boss. Arena zone `D17Z01`.
+**Status:** synced. Fought and beaten in co-op (user, 25 December): movement, health, death and the open room afterwards match. The shared intro is newer and **untested**. First boss. Arena zone `D17Z01`.
 
 ## Vanilla
 - The scene script plays the intro (`ElderBrotherIntroDummy`), which calls `IntroJump`; a tree then repeats `LaunchRandomAction` while the boss is available.
@@ -15,7 +15,9 @@
 - Each client plays the intro from its own scene script. When one starts a cutscene in a live boss room, the others are moved to the same spot so theirs starts too (`LifeOp.Gather`, all boss rooms; untested).
 
 ## Known limits
+- Entry is through the host's prompt once everyone is there ([../architecture/DEATH.md](../architecture/DEATH.md#boss-rooms-user)).
 - A player who enters mid-fight plays the intro until the authority's next action.
+- Its death missed the slow motion of the black-and-white finish once (user, killed with cheat damage). The original has no execution here.
 - If the authority dies, the hand-over happens only when it leaves the room ([../BACKLOG.md](../BACKLOG.md#open-issues)).
 
 ## Logs

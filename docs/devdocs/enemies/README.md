@@ -10,7 +10,8 @@ All 34 debug spawn targets are synced and spawn offline and online (user). "Vali
 | --- | --- | --- | --- | --- | --- |
 | [Acolyte](acolyte.md) | `acolyte`, `acolyteb` | R X / H X | core | Validated; parry core validated for `acolyte` | `acolyteb` parry, log item, reach checks |
 | [Axe roller](axeroller.md) | `axeroller` | X | — | Validated | — |
-| [Bell ghost](bellghost.md) | `bellghost` | — | — | Untested | [../TESTING.md](../TESTING.md) G.1 to G.4 |
+| [Bell ghost](bellghost.md) | `bellghost` | — | — | Synced in game (user); shot direction fixed since | [../TESTING.md](../TESTING.md) G.2, G.4 |
+| [Warden of the Silent Sorrow](elderbrother.md) (boss) | — | — | — | Beaten in co-op (user) | [../TESTING.md](../TESTING.md) W.0 to W.3 |
 | [Ten Piedad](pietymonster.md) (boss) | — | — | — | Untested; doors shut by default | [../TESTING.md](../TESTING.md) P.1 to P.7 |
 | [Tres Angustias](tresangustias.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
 | [Our Lady of the Charred Visage](burntface.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
@@ -43,7 +44,7 @@ All 34 debug spawn targets are synced and spawn offline and online (user). "Vali
 | [Menina](menina.md) | `menina` | X | — | Validated | hand-over (authored Menina) |
 | [Nun](nun.md) | `nun` | X | — | Validated | — |
 | [Reek](reek.md) | `reek` | — | — | Validated | — |
-| [Patrolling flyers, cherub cages](patrollingflyer.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) C.1 to C.4 |
+| [Patrolling flyers, cherub cages](patrollingflyer.md) | none (authored only) | — | — | Cherub cages synced in game (user); flyers untested | [../TESTING.md](../TESTING.md) C.2 to C.4 |
 | [Big Reek spawner](reekleader.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) RL.1 to RL.4 |
 | [Chain-pulling nun](cauldronnun.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) CN.1, CN.2 |
 | [Swimmer](swimmer.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) SW.1 to SW.3 |

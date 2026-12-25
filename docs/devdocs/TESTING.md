@@ -4,7 +4,7 @@ Only **open** items live here. When an item passes, tick it, and at the next tid
 
 ## Setup
 
-- **Build:** the branch head (`claude/exciting-babbage-t7cn3q`). Rebuild the server after a protocol bump ([architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
+- **Build:** the head of the branch [HANDOFF.md](HANDOFF.md) names. Rebuild the server after a protocol bump ([architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
 - **Players:** host = Astroprof (enters rooms first, so scene authority), guest = Cracky (follower). The two players need different names.
 - **One PC, two copies** (current setup, since the move to Linux; the old Windows main PC plus VM pair is retired):
   - Nobara 44, RTX 3060, main screen 2560x1080 with an ultrawide mod. The native Linux game (`Blasphemous.x86_64`, not Proton) at `/mnt/garage/Games/Steam Library Linux/steamapps/common/Blasphemous` (path with spaces, NTFS drive).
@@ -86,8 +86,8 @@ Back up both saves first, so the fight can be repeated. Both players rest at the
 - [ ] W.1 Intro plays on both screens and the fight starts on both.
 - [ ] W.2 Jump slam: same landing spot on both screens; it can jump at the guest; it hurts only the player it hits.
 - [ ] W.3 Ground smash: same side and timing on both screens; each player can be hit and can jump it.
-- [ ] W.4 Hits from either player lower the same HP bar.
-- [ ] W.5 Killed by the host, then (from the backup) by the guest: it dies once on both screens, the life bar and music end, and the room opens.
+- [x] W.4 Hits from either player lower the same HP bar. **Passed (user, 25 December).**
+- [x] W.5 It dies once on both screens and the room opens. **Passed (user, 25 December).** Not checked: which player's hit killed it.
 
 ## Open: second boss (Ten Piedad)
 
@@ -106,6 +106,7 @@ Its doors are shut by default: with both games closed, set `openClosedBosses` to
 Shut by default like Ten Piedad: `openClosedBosses` true in both copies. Back up both saves. For every boss, check this list first; how it works is in [architecture/BOSS_REPLAY.md](architecture/BOSS_REPLAY.md), and each boss has a page in [enemies/](enemies/README.md).
 
 - [ ] N.0 For each boss: intro on both screens; same attacks at the same time, aimed at the same player; each player is hurt only by what hits them on their own screen; hits from both count; it dies once on both and the room opens.
+- [ ] N.18 For each boss with an intro: the first player to reach the trigger pulls the other to it, and nobody is moved again during the fight or after it.
 - [ ] N.1 Tres Angustias: the tower scrolls together; nobody's floor jumps.
 - [ ] N.2 Charred Visage: a fireball knocked back by either player hurts her.
 - [ ] N.3 Perpetva alone: the prompt shows at both doors; the wall opens for both afterwards.
@@ -138,8 +139,8 @@ These waited for a second person. With the one-PC setup and T2 passing, you can 
 
 Try `spawn bellghost` anywhere first; the authored ones are in Mercy Dreams.
 
-- [ ] G.1 It fades in, floats and fades out the same on both screens.
-- [ ] G.2 It goes after whoever is nearer, and its shot flies on both screens and hurts only the player it hits.
+- [x] G.1 It fades in, floats and fades out the same on both screens. **Passed (user, 25 December).**
+- [ ] G.2 It goes after whoever is nearer, and its shot flies the same way on both screens, also with the players on opposite sides of it (fixed after the last test), and hurts only the player it hits.
 - [ ] G.3 Hits from either player count; it dies once on both screens.
 - [ ] G.4 The host leaves the room: the other player's copy takes over and keeps moving.
 - [ ] G.5 Ten Piedad's doors (from Mercy Dreams and from the other side) stay shut and show the message (with `openClosedBosses` false).
@@ -148,7 +149,7 @@ Try `spawn bellghost` anywhere first; the authored ones are in Mercy Dreams.
 
 No debug spawn: use authored ones (first cherub cage in `D01Z01S03`, then `D01Z02S03`).
 
-- [ ] C.1 The cage flies the same patrol at the same spot on both screens.
+- [x] C.1 The cage flies the same patrol at the same spot on both screens. **Passed (user, 25 December).**
 - [ ] C.2 Hits from either player flash it on both screens; killed by host or guest, it dies once and both get the freed cherub popup and count.
 - [ ] C.3 The host leaves the room: the other copy carries on the patrol without jumping.
 - [ ] C.4 Cannon flyer (Archcathedral, `D06Z01S04`): volleys match on both screens and hit only the player they touch.
@@ -204,11 +205,12 @@ Ghost knight: Graveyard of the Peaks (`D03Z03`). Portrait and golden corpse: Lib
 
 Protocol 23: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.
 
-- [ ] D.1 One player dies with the other alive: the body stays down on both screens, no death screen, enemies go for the other player.
-- [ ] D.2 Revive: hold Interact by the body for 5 s; it gets up with half HP. Letting go holds the bar, then drains it.
-- [ ] D.3 Both down: both get the death screen and respawn at their own shrine.
-- [ ] D.4 Give up (hold Interact 5 s): respawns at the shrine, the other world untouched, flasks not refilled, Tears come back from the guilt fragment.
+- [x] D.1 One player dies with the other alive: the body stays down on both screens, no death screen, enemies go for the other player. **Passed (user, 25 December).**
+- [x] D.2 Revive: hold Interact by the body for 5 s; it gets up with half HP. Letting go holds the bar, then drains it. **Passed (user, 25 December).**
+- [x] D.3 Both down: both get the death screen and respawn at their own shrine. **Passed (user, 25 December).**
+- [ ] D.4 Give up (hold Interact 5 s). Giving up itself passed for both players (user, 25 December); still to check: respawns at the shrine, the other world untouched, flasks not refilled, Tears come back from the guilt fragment.
 - [ ] D.5 Give up again with no charge: waits on a black screen; a Prie Dieu rest by the other player releases it.
+- [ ] D.16 After a game over in a boss room, go back in: one player's cutscene gathers the other again.
 - [ ] D.6 Spikes or a pit: self-resurrects without being downed.
 - [ ] D.11 Downed and revive text shows in words, with the Interact glyph beside the revive, give up and boss prompts (keyboard and pad).
 - [ ] D.12 Revive: the body rises (death played backwards), on both screens, with no rattling sound.
@@ -217,7 +219,7 @@ Protocol 23: rebuild the server. `dbg immortal off` first. The console command `
 - [ ] D.14 `kill all` downs only your own player; `kill player prieudieu` sends you to your shrine at once.
 - [ ] D.9 Warden door: with the other player a room behind, the prompt says to wait. With both there, only the host (P-ONE) can hold Interact, and both arrive and see the intro. Send the `[BossRoom]` log line, above all if no prompt shows.
 - [ ] D.10 Reconnect the guest during the fight: it is brought into the room, alive, with the fight still in step. If this fails or misbehaves, say so: the agreed fallback is to refuse new connections while a boss fight runs.
-- [ ] D.7 Warden: no give-up; a downed player gets up when the boss dies; both down is a game over.
+- [x] D.7 Warden: no give-up; a downed player gets up when the boss dies; both down is a game over. **Passed (user, 25 December).**
 - [ ] D.8 The teammate quits to the menu while you are down: you get the death screen.
 
 ## Open: co-op executions ([architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs))

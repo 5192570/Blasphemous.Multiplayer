@@ -5,7 +5,7 @@ One page: where work stands and what comes next. Replace it each session; never 
 ## Where we are
 
 - **Co-op death** (branch `claude/project-thread-7nt3vl`, on top of the first boss branch): implemented with the boss room host prompt, **untested in game**, protocol 23 ([architecture/DEATH.md](architecture/DEATH.md); test items D.1 to D.10 in [TESTING.md](TESTING.md)). The notes below predate it.
-- **Branch:** `claude/project-thread-0vx1xs` (continues `claude/exciting-babbage-t7cn3q`). **Protocol 21** (rebuild the server after a pull that bumps it; [architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
+- **Branch:** `claude/project-thread-0vx1xs` (continues `claude/exciting-babbage-t7cn3q`). It also contains `claude/project-thread-7lu98t` (Warden, co-op death, bell ghost: untested in game). **Protocol 23** (rebuild the server after a pull that bumps it; [architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
 - **Enemies:** 27 pages in [enemies/](enemies/README.md), all synced; status per enemy in the table there.
 - **Parry core** ([architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md)): Legionary, vicious dasher, both flagellants, shield maiden and acolyte are on it and passed their one-person tests. The two-person items wait for a second player ([TESTING.md](TESTING.md)).
 - **Co-op reach rule** (acolyte, old and new flagellant; `e12efd3` … `75352ad`): the acolyte turn passed (user). Turn-before-attack, the flagellants and the edge cases are open (B25 in [TESTING.md](TESTING.md)).
@@ -13,7 +13,7 @@ One page: where work stands and what comes next. Replace it each session; never 
 - **Test setup changed:** one Linux PC running two copies of the game and the server (details in [TESTING.md](TESTING.md#setup)). The two-player items can now be run alone once `AcceptInputInBackground` (T2) passes.
 - **Since the migration** (both untested in game): a copy that loses focus while loading now switches its keyboard and mouse off (`5911d54`, T2); the published server no longer crashes when started with arguments such as `-p 27051` (`88ed522`, checked with a plain TCP connection).
 - **Local build works:** .NET 8 SDK in `~/.dotnet` on the user's PC (not on `PATH`); 88ed522 built with no errors and the access check showed only the known harmless lines. Zips in `publish/88ed522/` of the user's checkout.
-- **First one-PC session worked** (user, 24 December): `tools/coop-test/coop-test.sh` starts everything, both copies connect and see each other. No enemy spawned yet (rest of T3), T2 not reported yet.
+- **First one-PC session worked** (user, 24 December): `tools/coop-test/coop-test.sh` starts everything, both copies connect and see each other. Both controllers and a spawned acolyte work (T3 passed, 25 December). T2 (input while unfocused) is not confirmed in words yet.
 - **Validated (user, 24 December):** `AutoConnect` (joins the last server when the first save loads) and the window placement in the script.
 - **Docs:** rebuilt into this folder (`docs/devdocs/`); the old `docs/dev/` is deleted (in git history).
 

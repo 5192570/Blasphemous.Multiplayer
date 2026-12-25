@@ -41,6 +41,9 @@ public sealed class WaxCrawlerEnemySyncHandler : EnemySyncHandler
     private bool _isMoving;
     private byte _appliedPresentationState = PresentationUnknown;
     private bool _isAuthority;
+    // The last state shown as a follower, carried into the AI if this client takes over.
+    private byte _followerState = PresentationUnknown;
+    private bool _needsTreeTarget;
 
     private float _nextRiseDriveTime;
     private float _nextStateLogTime;
@@ -208,6 +211,7 @@ public sealed class WaxCrawlerEnemySyncHandler : EnemySyncHandler
 
         bool changed = state != _appliedPresentationState;
         _appliedPresentationState = state;
+        _followerState = state;
         if (_crawler.AnimatorInyector == null) return;
         Animator animator = _crawler.AnimatorInyector.Animator;
 
@@ -300,7 +304,33 @@ public sealed class WaxCrawlerEnemySyncHandler : EnemySyncHandler
             // StartBehaviour() is guarded vanilla-side: no-op when the tree is
             // null or already running.
             _crawler.Behaviour.StartBehaviour();
+            TakeOverFromFollower();
         }
+    }
+
+    // A follower's copy is only posed: its AI still says asleep while it crawls about. Left like that
+    // after a takeover, the tree never moves or submerges it until the room is loaded again.
+    private void TakeOverFromFollower()
+    {
+        if (_followerState == PresentationUnknown || _crawler.Status.Dead) return;
+        bool awake = _followerState != PresentationHidden;
+        _followerState = PresentationUnknown;
+        _crawler.Behaviour.Awake = awake;
+        if (awake) _crawler.AnimatorInyector?.AnimatorSpeed(1f);
+        else _crawler.Behaviour.Melting = false;
+        _needsTreeTarget = awake;
+    }
+
+    // The tree saves "Target" only when it wakes the crawler, which a takeover skips.
+    private void GiveTreeTarget(GameObject target)
+    {
+        NodeCanvas.BehaviourTrees.BehaviourTreeOwner owner = _crawler.GetComponentInChildren<NodeCanvas.BehaviourTrees.BehaviourTreeOwner>();
+        NodeCanvas.Framework.Variable saved = owner == null || owner.blackboard == null ? null : owner.blackboard.GetVariable("Target");
+        if (saved == null) return;
+        if (saved.varType == typeof(GameObject)) saved.value = target;
+        else if (saved.varType == typeof(Transform)) saved.value = target.transform;
+        else return;
+        _needsTreeTarget = false;
     }
 
     // dbg enemies: facing, targets and the tree's flags, to find why a crawler faces away from a guest.
@@ -357,6 +387,7 @@ public sealed class WaxCrawlerEnemySyncHandler : EnemySyncHandler
         // entity's; keep both pointing at the committed player in case the
         // behaviour tree reads the behaviour-side one.
         if (_crawler.Behaviour != null) _crawler.Behaviour.Target = target.transform;
+        if (_needsTreeTarget) GiveTreeTarget(target);
     }
 
     internal override void ApplySnapshot(byte orientation, byte state, bool walking)

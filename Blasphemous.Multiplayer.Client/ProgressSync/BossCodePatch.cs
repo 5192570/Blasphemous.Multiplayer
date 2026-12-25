@@ -32,6 +32,18 @@ internal static class BossCodePatch
         { typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Perpetua.PerpetuaBehaviour), 1 },
         // Esdras
         { typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Esdras.EsdrasBehaviour), 0 },
+        // Melquiades
+        { typeof(Gameplay.GameControllers.Bosses.BejeweledSaint.IA.BejeweledSaintBehaviour), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.BejeweledSaint.Attack.BejeweledSmashHandManager), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.BejeweledSaint.Attack.BejeweledSaintArmAttack), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.BejeweledSaint.BsDivineBeamManager), 0 },
+        // Exposito
+        { typeof(Gameplay.GameControllers.Bosses.BlindBaby.WickerWurmBehaviour), 0 },
+        { typeof(BlindBabyPoints), 0 },
+        { typeof(BodyChainMaster), 0 },
+        // Quirce
+        { typeof(Gameplay.GameControllers.Bosses.Quirce.QuirceBehaviour), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.Quirce.QuirceBossFightPoints), 0 },
         // Attack parts several bosses share
         { typeof(Gameplay.GameControllers.Bosses.Quirce.Attack.BossAreaSummonAttack), 0 },
     };
@@ -179,6 +191,8 @@ internal static class BossDeathOncePatch
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.BurntFace.AI.BurntFaceBehaviour), "Death");
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Perpetua.PerpetuaBehaviour), "Death");
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Esdras.EsdrasBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.BlindBaby.WickerWurmBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.Quirce.QuirceBehaviour), "Death");
     }
 
     [HarmonyPrefix]

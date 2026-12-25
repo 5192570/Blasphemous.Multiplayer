@@ -22,6 +22,9 @@ internal static class BossSyncIdentity
         typeof(Gameplay.GameControllers.Bosses.BurntFace.BurntFace), // Our Lady of the Charred Visage
         typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Perpetua.Perpetua), // Perpetva
         typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Esdras.Esdras), // Esdras
+        typeof(Gameplay.GameControllers.Bosses.BejeweledSaint.BejeweledSaintHead), // Melquiades
+        typeof(Gameplay.GameControllers.Bosses.BlindBaby.WickerWurm), // Exposito
+        typeof(Gameplay.GameControllers.Bosses.Quirce.Quirce), // Quirce
     };
 
     private static readonly Dictionary<string, Enemy> Found = new();

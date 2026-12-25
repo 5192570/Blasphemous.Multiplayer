@@ -30,9 +30,6 @@ public abstract class BossReplayHandler : EnemySyncHandler
 {
     /// <summary>Not an attack: the authority changed target in the middle of one.</summary>
     private const int KindRetarget = 255;
-    // A follower lets its running attack finish before it starts the next one. If its copy is stuck
-    // for longer than this, the authority's fight wins and the attack starts anyway.
-    private const float ForceAfter = 5f;
     // The first attack may arrive while this client still plays the room's intro.
     private const float ForceFirstAfter = 15f;
     private const int QueueLimit = 8;
@@ -76,6 +73,12 @@ public abstract class BossReplayHandler : EnemySyncHandler
     /// the boss free, so by default the first time it is free ends the intro.
     /// </summary>
     protected virtual bool IntroPlayed => _wasFree;
+
+    /// <summary>
+    /// A follower lets its running attack finish before it starts the next one. If its copy is stuck
+    /// for longer than this many seconds, the authority's fight wins and the attack starts anyway.
+    /// </summary>
+    protected virtual float ForceAfter => 5f;
 
     /// <summary>Start this attack with vanilla's own launch method.</summary>
     protected abstract void Launch(int kind);

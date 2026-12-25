@@ -88,6 +88,11 @@ main() {
         return
     fi
 
+    # A copy started without its controller gets every input device (player 1) or none (player 2).
+    step "Checking the controllers"
+    "$here/pad360.py" --wait 1
+    "$here/pad360.py" --wait 2
+
     # The server reads its keys from this terminal, so it runs in front and the games start behind it.
     start_games &
     step "Starting the server on port $PORT (Esc stops it)"

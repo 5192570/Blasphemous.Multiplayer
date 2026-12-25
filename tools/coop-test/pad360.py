@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """pad360.py PLAYER COMMAND...: pad.sh, for a controller that the game does not know.
+pad360.py --wait PLAYER: return once that player's controller is connected and on.
 
 Rewired in Blasphemous predates newer pads (such as the 8BitDo Pro 2, 2dc8:3106) and shows them as an
 unknown controller with numbered button prompts. This makes a virtual "Microsoft X-Box 360 pad" with
@@ -10,10 +11,13 @@ A real Xbox 360 pad, a missing pad, or any problem here falls back to plain pad.
 Needs python3-evdev and write access to /dev/uinput.
 
 Steam launch option:  /path/to/tools/coop-test/pad360.py 1 ./start_blas1_modded.sh # %command%
+Player 2: start-player2.sh calls it in place of pad.sh.
+A pad that shows up under another vendor ID (a mode switch) is still found, by its serial number.
 COOP_DIR is the folder with pad.sh and pads.conf; PAD_SOURCE overrides the controller, for tests.
 """
 import glob
 import os
+import pwd
 import re
 import select
 import signal
@@ -21,17 +25,40 @@ import subprocess
 import sys
 import time
 
-COOP_DIR = os.environ.get("COOP_DIR", os.path.expanduser("~/Public/ClaudeHome/blasphemous-coop"))
+COOP_DIR = os.environ.get("COOP_DIR", os.path.join(
+    pwd.getpwuid(os.getuid()).pw_dir, "Public/ClaudeHome/blasphemous-coop"))  # player 2 runs with its own HOME
 PAD_SH = os.path.join(COOP_DIR, "pad.sh")
 XBOX360 = (0x045E, 0x028E)
 
 
-def source_path(player):
+BY_ID = "/dev/input/by-id/usb-"
+EVENT, JS = "-event-joystick", "-joystick"
+
+
+def find_pad(player):
+    """The event link of the player's controller, or None while it is off or unplugged."""
     if "PAD_SOURCE" in os.environ:
         return os.environ["PAD_SOURCE"]
     with open(os.path.join(COOP_DIR, "pads.conf")) as conf:
         name = re.search(rf"^PLAYER{player}_PAD=(\S+)", conf.read(), re.M).group(1)
-    return f"/dev/input/by-id/usb-{name}-event-joystick"
+    exact = BY_ID + name + EVENT
+    if os.path.exists(exact):
+        return exact
+    serial = name.rpartition("_")[2]
+    if len(serial) < 8:
+        return None
+    return next(iter(sorted(glob.glob(f"{BY_ID}*_{serial}{EVENT}"))), None)
+
+
+def wait_for_pad(player):
+    told = False
+    while not find_pad(player):
+        if not told:
+            print(f"Player {player}'s controller is not connected. Plug it in or turn it on "
+                  "(Ctrl+C to stop).", flush=True)
+            told = True
+        time.sleep(1)
+    print(f"Player {player}'s controller: {os.path.basename(find_pad(player) or '')}", flush=True)
 
 
 def nodes_of(virtual):
@@ -66,14 +93,14 @@ def release_all(evdev, virtual, pad_caps):
     virtual.syn()
 
 
-def forward(evdev, pad, path, virtual, game):
+def forward(evdev, pad, player, virtual, game):
     """Copy the real pad's events to the virtual one until the game ends; survives a replug."""
     caps = pad.capabilities()
     while game.poll() is None:
         if pad is None:
             time.sleep(1)
             try:
-                pad = evdev.InputDevice(path)
+                pad = evdev.InputDevice(find_pad(player) or "")
             except OSError:
                 pass
             continue
@@ -97,15 +124,24 @@ def stop(game, number):
 
 def main():
     if len(sys.argv) < 3:
-        sys.exit("usage: pad360.py PLAYER COMMAND...")
+        sys.exit("usage: pad360.py PLAYER COMMAND... | --wait PLAYER")
+    if sys.argv[1] == "--wait":
+        wait_for_pad(sys.argv[2])
+        return
+    player = sys.argv[1]
     plain = [PAD_SH, *sys.argv[1:]]
 
     try:
         import evdev
 
-        path = source_path(sys.argv[1])
+        path = find_pad(player)
+        if not path:
+            raise RuntimeError("the controller is not connected")
         pad = evdev.InputDevice(path)
         if (pad.info.vendor, pad.info.product) == XBOX360:
+            # pads.conf may hold its other name, so pass on where it is.
+            os.environ.setdefault("PAD_EVENT", path)
+            os.environ.setdefault("PAD_JS", path.replace(EVENT, JS))
             raise RuntimeError("already an Xbox 360 pad")
         virtual = create_virtual(evdev, pad)
         event, js = nodes_of(virtual)
@@ -117,7 +153,7 @@ def main():
                             env={**os.environ, "PAD_EVENT": event, "PAD_JS": js})
     for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(number, lambda received, _: stop(game, received))
-    forward(evdev, pad, path, virtual, game)
+    forward(evdev, pad, player, virtual, game)
     virtual.close()
     sys.exit(game.returncode if game.returncode >= 0 else 128 - game.returncode)
 

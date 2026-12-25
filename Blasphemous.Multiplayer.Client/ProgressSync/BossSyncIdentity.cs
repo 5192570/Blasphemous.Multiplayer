@@ -9,12 +9,11 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 /// <summary>
 /// Sync identities for bosses. A boss is one object placed in its own arena, so its class names it
 /// (<c>BOSS|ElderBrother</c>) on every client without a spawn point. One row per synced boss.
-/// Crisanta's room holds her twice; her second fight is <c>BOSS|CrisantaRedux</c>.
+/// Where one class covers several fights, the fight is named too (<c>BOSS|Amanecidas:BOW</c>).
 /// </summary>
 internal static class BossSyncIdentity
 {
     private const string IdPrefix = "BOSS|";
-    private const string SecondFight = "Redux";
 
     private static readonly Type[] BossTypes =
     {
@@ -30,6 +29,7 @@ internal static class BossSyncIdentity
         typeof(Gameplay.GameControllers.Bosses.Crisanta.Crisanta), // Crisanta
         typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldman), // Escribar
         typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiant), // Last Son of the Miracle
+        typeof(Gameplay.GameControllers.Bosses.Amanecidas.Amanecidas), // Amanecidas and Laudes
     };
 
     private static readonly Dictionary<string, Enemy> Found = new();
@@ -51,17 +51,29 @@ internal static class BossSyncIdentity
 
     private static string IdOf(Type type, Enemy enemy)
     {
-        bool second = enemy is Gameplay.GameControllers.Bosses.Crisanta.Crisanta crisanta && crisanta.IsCrisantaRedux;
-        return IdPrefix + type.Name + (second ? SecondFight : string.Empty);
+        string fight = FightOf(enemy);
+        return IdPrefix + type.Name + (fight == null ? string.Empty : ":" + fight);
+    }
+
+    private static string FightOf(Enemy enemy)
+    {
+        // Her room holds her twice.
+        if (enemy is Gameplay.GameControllers.Bosses.Crisanta.Crisanta crisanta)
+            return crisanta.IsCrisantaRedux ? "Second" : null;
+        // One class for all four and Laudes. Only Laudes changes weapon during the fight.
+        if (enemy is Gameplay.GameControllers.Bosses.Amanecidas.Amanecidas amanecida)
+            return amanecida.IsLaudes ? "Laudes" : amanecida.GetComponent<Gameplay.GameControllers.Bosses.Amanecidas.AmanecidasBehaviour>().currentWeapon.ToString();
+        return null;
     }
 
     /// <summary>The boss in the loaded scene; false while it is absent or inactive.</summary>
     internal static bool TryGetEnemy(string id, out Enemy enemy)
     {
         enemy = null;
+        string typeName = id.Substring(IdPrefix.Length).Split(':')[0];
         foreach (Type type in BossTypes)
         {
-            if (id != IdPrefix + type.Name && id != IdPrefix + type.Name + SecondFight) continue;
+            if (typeName != type.Name) continue;
             // Unity's == also catches a cached boss of an unloaded scene.
             if (!Found.TryGetValue(id, out enemy) || enemy == null)
             {

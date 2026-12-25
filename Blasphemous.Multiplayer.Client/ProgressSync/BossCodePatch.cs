@@ -54,6 +54,11 @@ internal static class BossCodePatch
         // Last Son of the Miracle
         { typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiantBehaviour), 0 },
         { typeof(Gameplay.GameControllers.Bosses.PontiffSword.PontiffSwordBehaviour), 0 },
+        // Amanecidas and Laudes
+        { typeof(Gameplay.GameControllers.Bosses.Amanecidas.AmanecidasBehaviour), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.Quirce.Attack.BossSpawnedGeoAttack), 0 },
+        { typeof(Gameplay.GameControllers.Enemies.Framework.IA.WaitSeconds_EnemyAction), 0 },
+        { typeof(Gameplay.GameControllers.Enemies.Framework.IA.MoveEasing_EnemyAction), 0 },
         // Attack parts several bosses share
         { typeof(Gameplay.GameControllers.Bosses.Quirce.Attack.BossAreaSummonAttack), 0 },
     };
@@ -237,6 +242,7 @@ internal static class BossDeathOncePatch
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.Crisanta.CrisantaBehaviour), "Death");
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldmanBehaviour), "Death");
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiantBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.Amanecidas.AmanecidasBehaviour), "Death");
     }
 
     [HarmonyPrefix]

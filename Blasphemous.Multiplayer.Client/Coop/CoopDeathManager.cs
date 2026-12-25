@@ -872,6 +872,8 @@ public class CoopDeathManager
         Stuck = _respawnHeld = _dropTears = _keepWorld = false;
         // A Confessor arena's fight begins on arrival.
         _bossFight = inLevel && BossPortals.ConfessorArena(BossRooms.CurrentScene) != 0 && BossRooms.IsLive(BossRooms.CurrentScene);
+        // Coming back after a game over, the cutscene must gather everyone again.
+        if (!BossRooms.IsFightRunning()) _foughtScene = null;
         _roomWasLive = false;
         _arenaDoneAt = 0f;
         _graceUntil = 0f;

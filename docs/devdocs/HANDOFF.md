@@ -23,7 +23,7 @@ One page: where work stands and what comes next. Replace it each session; never 
 1. T2 and T3 (the new setup), then B25 and the two-player items in [TESTING.md](TESTING.md). Fix what they show.
 2. **Execution stage** (owner-only window): [architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md#execution-stage-plan). Then the WheelCarrier onto the parry core, last.
 3. Co-op death test items D.1 to D.10, then co-op rules R0–R3 ([plans/COOP_RULES.md](plans/COOP_RULES.md)), skill hits S1–S2 ([plans/SKILL_HITS.md](plans/SKILL_HITS.md)).
-4. Possible new ports, assessed: FlyingPortrait, LanceAngel, GhostKnight ([enemies/CANDIDATES.md](enemies/CANDIDATES.md)).
+4. Test the enemies synced on 25 December without a game: the later "Open" sections in [TESTING.md](TESTING.md), in the order the areas are reached. Known gaps: [enemies/CANDIDATES.md](enemies/CANDIDATES.md).
 
 Open issues and deferred work: [BACKLOG.md](BACKLOG.md). Working rules: [RULES.md](RULES.md).
 

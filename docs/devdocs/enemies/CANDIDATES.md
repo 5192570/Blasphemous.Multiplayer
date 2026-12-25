@@ -1,17 +1,11 @@
 # Candidates: enemies not yet synced
 
-Regular enemies still without a handler. Spawning tiers (flyers, room-object enemies, excluded prefabs) are in [../architecture/DEBUG_TOOLS.md](../architecture/DEBUG_TOOLS.md#not-yet-spawnable-tiers).
+Every regular enemy class found in the level scan now has a handler. The newer ones are untested in game: see their pages in [README.md](README.md) and [../TESTING.md](../TESTING.md).
 
-## Assessed (decompiled code; not started, not urgent)
+## Known gaps
 
-Suggested order: FlyingPortrait, then LanceAngel, then GhostKnight. All three are parryable (they would go on the parry core) and need the tier 2 spawner work (flyers: no floor search).
+- The `ChainedAngel` carried by a processioner (no spawn point, so no shared identity).
+- The demake variants, bosses (their own work) and scripted one-off objects.
+- Parries on the ghost knight, flying portrait and lance angel stay local.
 
-| Enemy | Effort | Why |
-| --- | --- | --- |
-| **FlyingPortrait** | easy–medium | State machine, horizontal flight; hangs asleep until woken. Its attack state hardcodes `Core.Logic.Penitent` (needs a target patch). Parry holds until hit (`RemainTimeParried` 10 in its controller). Executable. |
-| **LanceAngel** | medium–hard | Flying, `SmoothDamp` chase, a spline reposition coroutine, a dash. Parry state until hit. |
-| **GhostKnight** | medium–hard | Behaviour tree; an invisible stalker that teleports to a random side, DOTween fades, a dash, returns to its origin; stops its tree on the local Penitent's death. Parry `RemainTimeParried` 1. |
-
-## Others not synced
-
-Flyers and floaters (ChainedAngel, PatrollingFlyingEnemy), enemies that need room objects (ChimeRinger, GoldenCorpse, CauldronNun, MeltedLady/InkLady, ReekLeader, WallEnemy, Swimmers, HomingTurret, ShooterProcessioner), and the excluded set (bosses, scripted variants, demake): see the tiers table. Read each one's setup code before adding it, one at a time.
+Spawning tiers for the debug spawner (flyers, room-object enemies, excluded prefabs) are in [../architecture/DEBUG_TOOLS.md](../architecture/DEBUG_TOOLS.md#not-yet-spawnable-tiers).

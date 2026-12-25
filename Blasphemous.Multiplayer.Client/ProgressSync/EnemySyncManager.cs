@@ -90,6 +90,12 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Menina.Menina), typeof(MeninaEnemySyncHandler) },
         // Legionary (EN34, both prefabs): animator state and action counter as SpecialState, two-way parry; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.Legionary.Legionary), typeof(LegionaryEnemySyncHandler) },
+        // Bell ringer (EV13): rings relayed so every copy's traps fire together.
+        { typeof(Gameplay.GameControllers.Enemies.ChimeRinger.ChimeRinger), typeof(ChimeRingerEnemySyncHandler) },
+        // Floating ladies (MeltedLady EN27, InkLady EV18): teleport state mirrored, attacks replayed.
+        { typeof(Gameplay.GameControllers.Enemies.MeltedLady.FloatingLady), typeof(FloatingLadyEnemySyncHandler) },
+        // Shooting processioner (EN16, EV23): pacing by snapshots, shots replayed.
+        { typeof(Gameplay.GameControllers.Enemies.Processioner.ShooterProcessioner), typeof(ShooterProcessionerEnemySyncHandler) },
         // Swimmers (EN28): surface, swim and leap mirrored from the authority.
         { typeof(Gameplay.GameControllers.Enemies.Swimmer.Swimmer), typeof(SwimmerEnemySyncHandler) },
         // Wall enemies (melee, ranged, snow): the authority also senses puppets and relays attacks.

@@ -139,6 +139,18 @@ Swimmers: Where Olive Trees Wither (`D02Z01S03`). Wall enemies: Graveyard of the
 - [ ] CN.1 The nun pulls and the traps go off at the same time on both screens.
 - [ ] CN.2 Killed by either player, it dies once and the traps stop.
 
+## Open: floating ladies, bell ringer, processioner
+
+Floating ladies: Convent (`D02Z03S06`). Ringer: Jondo (`D03Z02S01`). Processioner: Patio of the Silent Steps (`D04Z01S04`).
+
+- [ ] FL.1 A floating lady disappears and reappears at the same spot on both screens, and can still be hit afterwards by either player.
+- [ ] FL.2 Its attacks show on both screens, once each, and hurt only the player they touch.
+- [ ] FL.3 It dies once on both screens. No errors in either log.
+- [ ] CR.1 The ringer rings and the traps go off on both screens; it dies once.
+- [ ] SP.1 It paces and shoots on both screens, and can aim at the guest.
+- [ ] SP.2 Walking into it hurts each player, host and guest.
+- [ ] SP.3 It dies once on both screens.
+
 ## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
 
 Protocol 23: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.

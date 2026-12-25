@@ -34,6 +34,9 @@ All 34 debug spawn targets are synced and spawn offline and online (user). "Vali
 | [Chain-pulling nun](cauldronnun.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) CN.1, CN.2 |
 | [Swimmer](swimmer.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) SW.1 to SW.3 |
 | [Wall enemies](wallenemy.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) WE.1 to WE.3 |
+| [Bell ringer](chimeringer.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) CR.1 |
+| [Floating ladies](floatinglady.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) FL.1 to FL.3 |
+| [Shooting processioner](processioner.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) SP.1 to SP.3 |
 | [Roller](roller.md) | `roller` | X | — | Validated | shot start lag (deferred) |
 | [Runner](runner.md) | `runner` | X | — | Validated | — |
 | [Shield maiden](shieldmaiden.md) | `shieldmaiden` | R G X | core | Validated | two-person items |

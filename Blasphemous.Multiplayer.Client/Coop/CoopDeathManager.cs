@@ -296,7 +296,7 @@ public class CoopDeathManager
         }
 
         PromptReady = PromptDoor != null && !BossRooms.IsClosed(PromptDoor.targetScene) && EveryoneReady(PromptDoor.targetScene);
-        if (PromptReady && IsHost && InteractHeld() && Time.timeScale > 0f && Time.unscaledTime >= _nextEntry)
+        if (PromptReady && IsHost && InteractHeld() && !GameHalted && Time.unscaledTime >= _nextEntry)
             EnterProgress += Time.unscaledDeltaTime / EnterHoldSeconds;
         else
             EnterProgress = 0f;
@@ -329,7 +329,7 @@ public class CoopDeathManager
     // Waits out a level load, a pause or a menu, and being down (the new room would stand this player up).
     private void UpdateFollow()
     {
-        if (_followScene == null || _following || Downed || Stuck || Time.unscaledTime < _followAfter || Time.timeScale <= 0f ||
+        if (_followScene == null || _following || Downed || Stuck || Time.unscaledTime < _followAfter || GameHalted ||
             Core.Input.HasBlocker("DOOR") || Core.Logic.Penitent.Status.Dead) return;
         _following = true;
         Core.SpawnManager.SpawnFromDoor(_followScene, _followTarget, true);
@@ -393,7 +393,7 @@ public class CoopDeathManager
         if (Time.unscaledTime > _gatherUntil) { _gatherScene = null; return; }
         PenitentEntity penitent = Core.Logic.Penitent;
         if (!Main.Multiplayer.CurrentlyInLevel || BossRooms.CurrentScene != _gatherScene || penitent == null ||
-            Time.timeScale <= 0f || Core.Input.HasBlocker("DOOR")) return;
+            GameHalted || Core.Input.HasBlocker("DOOR")) return;
         _gatherScene = null;
         if (Downed || Stuck || penitent.Status.Dead || BossRooms.IsFightRunning() ||
             Core.Input.HasBlocker("CINEMATIC_MODE") || (_sceneBlocker != null && Core.Input.HasBlocker(_sceneBlocker))) return;
@@ -652,7 +652,7 @@ public class CoopDeathManager
         // Interact must be released once first, so a button held while dying does not give up.
         bool held = InteractHeld();
         if (!held) _giveUpArmed = true;
-        if (held && _giveUpArmed && CanGiveUp && Time.timeScale > 0f)
+        if (held && _giveUpArmed && CanGiveUp && !GameHalted)
             GiveUpProgress += Time.unscaledDeltaTime / Mathf.Max(0.1f, Settings.giveUpSeconds);
         else
             GiveUpProgress = 0f;
@@ -740,7 +740,7 @@ public class CoopDeathManager
         }
 
         bool canRevive = name != null && !penitent.Status.Dead && !penitent.Status.IsHurt &&
-            penitent.Status.IsGrounded && !Core.Input.InputBlocked && Time.timeScale > 0f;
+            penitent.Status.IsGrounded && !Core.Input.InputBlocked && !GameHalted;
         if (canRevive && InteractHeld())
         {
             _reviving = true;
@@ -797,6 +797,9 @@ public class CoopDeathManager
         }
         return nearest;
     }
+
+    // Menus leave time running in co-op, so Interact pressed in one must not count here either.
+    private static bool GameHalted => Time.timeScale <= 0f || Core.Logic.IsPaused;
 
     private static bool InteractHeld() => ReInput.isReady && ReInput.players.GetPlayer(0).GetButton(InteractAction);
 

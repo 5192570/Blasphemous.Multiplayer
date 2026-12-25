@@ -126,6 +126,19 @@ Cistern, `D01Z05S02` (also S09, S11).
 - [ ] RL.3 Killing the spawner (as host, then as guest) ends it on both screens and its Reeks vanish.
 - [ ] RL.4 The host leaves the room: the other player's copy keeps summoning.
 
+## Open: swimmers, wall enemies, chain-pulling nun
+
+Swimmers: Where Olive Trees Wither (`D02Z01S03`). Wall enemies: Graveyard of the Peaks (`D02Z02S01`). Nun: Convent (`D02Z03S02`).
+
+- [ ] SW.1 A swimmer surfaces, swims and leaps at the same time on both screens, and can target the guest.
+- [ ] SW.2 Its leap projectiles appear on both screens and hit only the player they touch.
+- [ ] SW.3 Hits from either player count; it dies once on both screens.
+- [ ] WE.1 A wall enemy attacks when only the guest is in reach, and the attack shows on both screens.
+- [ ] WE.2 The ranged one's projectile hits only the player it touches.
+- [ ] WE.3 It dies once on both screens and its wall becomes climbable for both.
+- [ ] CN.1 The nun pulls and the traps go off at the same time on both screens.
+- [ ] CN.2 Killed by either player, it dies once and the traps stop.
+
 ## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
 
 Protocol 23: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.

@@ -90,6 +90,12 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Menina.Menina), typeof(MeninaEnemySyncHandler) },
         // Legionary (EN34, both prefabs): animator state and action counter as SpecialState, two-way parry; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.Legionary.Legionary), typeof(LegionaryEnemySyncHandler) },
+        // Swimmers (EN28): surface, swim and leap mirrored from the authority.
+        { typeof(Gameplay.GameControllers.Enemies.Swimmer.Swimmer), typeof(SwimmerEnemySyncHandler) },
+        // Wall enemies (melee, ranged, snow): the authority also senses puppets and relays attacks.
+        { typeof(Gameplay.GameControllers.Enemies.WallEnemy.WallEnemy), typeof(WallEnemySyncHandler) },
+        // Chain-pulling nun (EV14): pulls relayed so every copy's cauldron traps fire together.
+        { typeof(Gameplay.GameControllers.Enemies.CauldronNun.CauldronNun), typeof(CauldronNunEnemySyncHandler) },
         // Big Reek spawner (EN18): only the authority summons; each Reek is announced under a shared ID.
         { typeof(Gameplay.GameControllers.Enemies.ReekLeader.ReekLeader), typeof(ReekLeaderEnemySyncHandler) },
         // Patrolling flyers: cherub cages (EV09), small and cannon flyers (EV17, EV29); patrol phase as SpecialState.

@@ -20,6 +20,7 @@ Start here. Player-facing docs (`../README.md`, `../SETTINGS.md`, `../PVP_BALANC
 | [patches/](patches/README.md) | Drafted code patches waiting for a go-ahead. |
 | [BACKLOG.md](BACKLOG.md) | Known open issues, deferred work, diagnostics to remove before a release. |
 | [architecture/ENEMY_SYNC.md](architecture/ENEMY_SYNC.md) | How enemy sync works: authority, snapshots, targeting, perception, shared helpers, adding an enemy. |
+| [architecture/BOSS_REPLAY.md](architecture/BOSS_REPLAY.md) | How bosses are synced: attack replay, shared random numbers, reactions, adding a boss. |
 | [architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md) | The shared parry core, the execution stage plan and its decisions. |
 | [architecture/PROTOCOL.md](architecture/PROTOCOL.md) | Protocol version, message types, version history. |
 | [architecture/WORLD_SYNC.md](architecture/WORLD_SYNC.md) | Breakables, Prie Dieu world reset and its room restriction. |

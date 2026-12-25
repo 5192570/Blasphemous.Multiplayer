@@ -31,8 +31,17 @@ Nobody may be anywhere but the boss room while its fight runs. Code: `Coop/BossR
 - A pit or spikes in a boss room downs the player at their last standing position instead of self-resurrecting them.
 - A room whose boss is dead is an ordinary room.
 - The scene table lists the levels of the game data that hold a `BossFightManager`. Several death flags are not named after their arena (Ten Piedad: scene `D01Z04S18`, flag `D01Z06S01_BOSSDEAD`). Untested in game; the log line `[BossRoom] fight started in <scene>, known=...` shows the real one.
-- A boss whose sync is missing or untested keeps its doors shut, with a message (`BossRooms.Closed`; now Ten Piedad). The client setting `openClosedBosses` (default false) opens them for testing.
-- Not covered: Amanecidas, Laudes, Perpetva and Confessor arenas are not in the table (their fights still forbid giving up and leaving).
+- A boss whose sync is missing or untested keeps its entrance shut, with a message (`BossRooms.Closed`; now every boss except the Warden). The client setting `openClosedBosses` (default false) opens them for testing. Confessor arenas are not shut: they hold ordinary enemies.
+- The Last Son has no door: Escribar's script takes each player there.
+- Perpetva has no `BossFightManager`: her fight runs from her appearance to the flag `BROTHERS_EVENTPERPETVA_COMPLETED`.
+
+### Portals
+
+**Implemented, untested.** Code: `Coop/BossPortals.cs`. The Amanecidas' tombs and the Confessor portals teleport the one player who touches them. In co-op touching does nothing; the same host prompt shows there, and the entry message carries the teleport (and the Amanecida's weapon) in its door field, so no protocol change.
+
+- Confessor portals keep their vanilla condition: the bead `RB41` must be equipped, by the host. Without it the portal says that nothing happens.
+- Rewards that depend on how many are already owned (`QI107` to `QI110`, the Confessor nails) are given by each player's own script. The same reward from a teammate waits until this player leaves the arena; otherwise one win would give two.
+- A Confessor arena counts as a boss room until its `CONFESSOR_n_ARENACOMPLETED` flag: no give-up, latecomers are brought in, and the flag gets a downed player up. A player still inside 20 s after it is taken back to the Confessor.
 
 ## Known limits
 

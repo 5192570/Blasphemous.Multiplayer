@@ -23,7 +23,7 @@ namespace Blasphemous.Multiplayer.Client.Coop;
 public class CoopDeathManager
 {
     private const string Blocker = "COOP_DOWNED";
-    private const int InteractAction = 8;
+    internal const int InteractAction = 8;
     private const float ReviveRangeX = 1.8f;
     private const float ReviveRangeY = 1.5f;
     private const float ProgressSendInterval = 0.15f;
@@ -37,6 +37,8 @@ public class CoopDeathManager
     // Set by the trap, free-fall and pause-menu patches around the kill they cause.
     internal bool BodylessKill;
     internal bool IntentionalKill;
+    // Set while "kill player prieudieu" runs.
+    internal bool ForcedRespawn;
 
     private bool _releasing;
     private bool _dropTears;
@@ -46,6 +48,11 @@ public class CoopDeathManager
 
     private float _downedTime;
     private bool _bossFight;
+    private bool _poseHeld;
+    private int _deathState;
+    private readonly DeathAnimationPlayer _rising = new DeathAnimationPlayer();
+    // The teammate this player last revived, to show them getting up.
+    private string _revivedName;
     private float _nextBossCheck;
     private bool _giveUpArmed;
     private float _graceUntil;
@@ -120,6 +127,15 @@ public class CoopDeathManager
         if (_releasing || penitent.Status.Dead) return true;
 
         string route = BodylessKill ? "no body" : IntentionalKill ? "menu reset" : "damage";
+        if (ForcedRespawn && (Downed || RulesApply()))
+        {
+            // Straight to the shrine: no charge spent and the world kept.
+            if (Downed) StandBody(penitent);
+            _keepWorld = true;
+            SendState();
+            Log("forced respawn at the shrine");
+            return true;
+        }
         if (Downed)
         {
             if (BodylessKill && _bossFight && _hasSafePosition)
@@ -322,12 +338,15 @@ public class CoopDeathManager
         SendState();
     }
 
-    #endregion Boss room lock
+    #endregion Boss room entry
 
     private void GoDown(PenitentEntity penitent)
     {
         Downed = true;
         _downedTime = Time.time;
+        _poseHeld = false;
+        _deathState = 0;
+        _rising.Stop(penitent.Animator);
         _giveUpArmed = false;
         GiveUpProgress = 0f;
         _incomingUntil = 0f;
@@ -380,9 +399,17 @@ public class CoopDeathManager
         float life = Mathf.Max(1f, penitent.Stats.Life.CurrentMax * Mathf.Clamp01(Settings.reviveHealth));
         penitent.Stats.Life.Current = life;
         Core.Logic.PlayerCurrentLife = life;
-        penitent.Animator.Play("Idle");
+        if (_deathState != 0)
+        {
+            _rising.Start(_deathState);
+            Core.Input.SetBlocker(Blocker, true);
+        }
+        else
+        {
+            penitent.Animator.Play("Idle");
+        }
         penitent.Status.Invulnerable = true;
-        _graceUntil = Time.time + ReviveGraceSeconds;
+        _graceUntil = Time.time + ReviveGraceSeconds + (_rising.Active ? DeathAnimationPlayer.RiseSeconds : 0f);
         Log($"got up ({why}), life={life:0}");
         SendState();
     }
@@ -512,6 +539,7 @@ public class CoopDeathManager
     {
         PenitentEntity penitent = Core.Logic.Penitent;
         if (penitent == null) return;
+        UpdateRising(penitent);
 
         if (_graceUntil > 0f && Time.time >= _graceUntil)
         {
@@ -560,14 +588,57 @@ public class CoopDeathManager
     private void HoldPose(PenitentEntity penitent)
     {
         Animator animator = penitent.Animator;
-        if (animator == null || !animator.enabled) return;
+        if (animator == null) return;
+        if (_poseHeld)
+        {
+            // Something switched the animator back on: put the last frame back instead of replaying.
+            if (animator.enabled) FreezeDeath(animator);
+            return;
+        }
+        if (!animator.enabled) return;
         if (!penitent.Status.IsGrounded && Time.time - _downedTime < MaxAirSeconds) return;
 
         AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-        if (!state.IsName("Death") && !state.IsName("Death Fall"))
+        if (state.IsName("Death") || state.IsName("Death Fall"))
+        {
+            _deathState = state.shortNameHash;
+            if (state.normalizedTime >= 0.95f) FreezeDeath(animator);
+        }
+        else if (_deathState != 0)
+        {
+            Log("death animation ended before it could be held");
+            FreezeDeath(animator);
+        }
+        else
+        {
             animator.Play("Death");
-        else if (state.normalizedTime >= 0.95f)
-            animator.enabled = false;
+        }
+    }
+
+    private void FreezeDeath(Animator animator)
+    {
+        animator.enabled = true;
+        animator.Play(_deathState, 0, DeathAnimationPlayer.HeldTime);
+        animator.Update(0f);
+        animator.enabled = false;
+        _poseHeld = true;
+    }
+
+    // Getting up: the death animation backwards, with input still blocked.
+    private void UpdateRising(PenitentEntity penitent)
+    {
+        if (!_rising.Active) return;
+        if (Downed || penitent.Status.Dead) { StopRising(penitent); return; }
+        if (_rising.Advance(penitent.Animator)) return;
+        StopRising(penitent);
+        penitent.Animator.Play("Idle");
+    }
+
+    private void StopRising(PenitentEntity penitent)
+    {
+        if (!_rising.Active) return;
+        _rising.Stop(penitent == null ? null : penitent.Animator);
+        if (!Downed) Core.Input.SetBlocker(Blocker, false);
     }
 
     private void UpdateReviving(PenitentEntity penitent)
@@ -603,6 +674,7 @@ public class CoopDeathManager
         {
             Log($"revived {_targetName}");
             Send(LifeOp.Revive, Encoding.UTF8.GetBytes(_targetName));
+            _revivedName = _targetName;
             ResetRevive();
             return;
         }
@@ -650,6 +722,10 @@ public class CoopDeathManager
 
     public void LevelLoaded(bool inLevel)
     {
+        StopRising(Core.Logic.Penitent);
+        _poseHeld = false;
+        _deathState = 0;
+        _revivedName = null;
         // A new scene means a new body: nothing is held over, except that a stuck player who quit
         // to the menu is no longer stuck.
         if (Downed) Log("downed state dropped by a scene change");
@@ -735,7 +811,12 @@ public class CoopDeathManager
             Main.Multiplayer.NotificationManager.DisplayNotification(
                 $"{playerName} {Main.Multiplayer.LocalizationHandler.Localize(state == PlayerLifeState.Downed ? "down" : "stuck")}");
         OtherPlayerScript body = Main.Multiplayer.CurrentlyInLevel ? Main.Multiplayer.OtherPlayerManager.FindActivePlayer(playerName) : null;
-        if (body != null) body.RefreshLifeState();
+        if (body != null)
+        {
+            body.RefreshLifeState();
+            if (state == PlayerLifeState.Alive && playerName == _revivedName) body.Rise();
+        }
+        if (state == PlayerLifeState.Alive && playerName == _revivedName) _revivedName = null;
     }
 
     #endregion Session and network

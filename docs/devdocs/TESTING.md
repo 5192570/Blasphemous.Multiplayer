@@ -187,8 +187,8 @@ Protocol 23: rebuild the server. `dbg immortal off` first. The console command `
 - [ ] D.5 Give up again with no charge: waits on a black screen; a Prie Dieu rest by the other player releases it.
 - [ ] D.6 Spikes or a pit: self-resurrects without being downed.
 - [ ] D.11 Downed and revive text shows in words, with the Interact glyph beside the revive, give up and boss prompts (keyboard and pad).
-- [ ] D.12 Revive: the body rises (death played backwards), on both screens.
-- [ ] D.13 Die with the other player in another room: the body stays on its last frame on your own screen. Send the log if it replays.
+- [ ] D.12 Revive: the body rises (death played backwards), on both screens, with no rattling sound.
+- [ ] D.13 Walk into a room where the other player is already down: the body is lying still from the start, and stays so on both screens.
 - [ ] D.14 `kill all` downs only your own player; `kill player prieudieu` sends you to your shrine at once.
 - [ ] D.9 Warden door: with the other player a room behind, the prompt says to wait. With both there, only the host (P-ONE) can hold Interact, and both arrive and see the intro. Send the `[BossRoom]` log line, above all if no prompt shows.
 - [ ] D.10 Reconnect the guest during the fight: it is brought into the room, alive, with the fight still in step. If this fails or misbehaves, say so: the agreed fallback is to refuse new connections while a boss fight runs.

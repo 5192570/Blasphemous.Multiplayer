@@ -48,6 +48,8 @@ public class CoopDeathManager
 
     private float _downedTime;
     private bool _bossFight;
+    // Normalized time of the held last frame of a death.
+    private const float HeldTime = 0.98f;
     private bool _poseHeld;
     private int _deathState;
     private readonly DeathAnimationPlayer _rising = new DeathAnimationPlayer();
@@ -346,7 +348,8 @@ public class CoopDeathManager
         _downedTime = Time.time;
         _poseHeld = false;
         _deathState = 0;
-        _rising.Stop(penitent.Animator);
+        StopRising(penitent);
+        _rising.Clear();
         _giveUpArmed = false;
         GiveUpProgress = 0f;
         _incomingUntil = 0f;
@@ -399,9 +402,9 @@ public class CoopDeathManager
         float life = Mathf.Max(1f, penitent.Stats.Life.CurrentMax * Mathf.Clamp01(Settings.reviveHealth));
         penitent.Stats.Life.Current = life;
         Core.Logic.PlayerCurrentLife = life;
-        if (_deathState != 0)
+        if (_rising.Start())
         {
-            _rising.Start(_deathState);
+            penitent.Animator.enabled = false;
             Core.Input.SetBlocker(Blocker, true);
         }
         else
@@ -602,6 +605,7 @@ public class CoopDeathManager
         if (state.IsName("Death") || state.IsName("Death Fall"))
         {
             _deathState = state.shortNameHash;
+            _rising.Record(penitent.SpriteRenderer.sprite);
             if (state.normalizedTime >= 0.95f) FreezeDeath(animator);
         }
         else if (_deathState != 0)
@@ -618,10 +622,11 @@ public class CoopDeathManager
     private void FreezeDeath(Animator animator)
     {
         animator.enabled = true;
-        animator.Play(_deathState, 0, DeathAnimationPlayer.HeldTime);
+        animator.Play(_deathState, 0, HeldTime);
         animator.Update(0f);
         animator.enabled = false;
         _poseHeld = true;
+        _rising.Record(Core.Logic.Penitent.SpriteRenderer.sprite);
     }
 
     // Getting up: the death animation backwards, with input still blocked.
@@ -629,15 +634,19 @@ public class CoopDeathManager
     {
         if (!_rising.Active) return;
         if (Downed || penitent.Status.Dead) { StopRising(penitent); return; }
-        if (_rising.Advance(penitent.Animator)) return;
+        if (_rising.Advance(penitent.SpriteRenderer, penitent.Animator)) return;
         StopRising(penitent);
-        penitent.Animator.Play("Idle");
     }
 
     private void StopRising(PenitentEntity penitent)
     {
         if (!_rising.Active) return;
-        _rising.Stop(penitent == null ? null : penitent.Animator);
+        _rising.Stop();
+        if (penitent != null && penitent.Animator != null)
+        {
+            penitent.Animator.enabled = true;
+            penitent.Animator.Play("Idle");
+        }
         if (!Downed) Core.Input.SetBlocker(Blocker, false);
     }
 

@@ -16,6 +16,9 @@ namespace Blasphemous.Multiplayer.Client.Players
         private PlayerStatus playerStatus;
         private bool playerDead = false;
         private readonly DeathAnimationPlayer _rising = new DeathAnimationPlayer();
+        // A death animation that arrives this soon after the puppet appears happened before we got here.
+        private const float ArrivalSeconds = 2f;
+        private float _createdTime;
 
         private SpriteRenderer CharacterRenderer { get; set; }
 
@@ -54,6 +57,7 @@ namespace Blasphemous.Multiplayer.Client.Players
         public void SetupPlayer(PlayerStatus status)
         {
             playerStatus = status;
+            _createdTime = Time.time;
             playerStatus.SkinUpdateStatus = PlayerStatus.SkinStatus.NoUpdate;
 
             // Rendering
@@ -85,7 +89,10 @@ namespace Blasphemous.Multiplayer.Client.Players
         {
             set
             {
-                _rising.Stop(CharacterAnim);
+                bool death = value < 240 && AnimationStates.animations[value].name == "Death";
+                // The death of a body already lying there is sent again when someone enters: don't replay it.
+                if (death && playerDead && !IsTargetable) return;
+                _rising.Stop();
                 // If this player was previously assumed dead but now they are receiving another anim, turn them alive again
                 if (playerDead)
                 {
@@ -115,6 +122,14 @@ namespace Blasphemous.Multiplayer.Client.Players
                     CharacterAnim.Play(animState.name);
                     // Apply it now, so Update does not still read the old death state and freeze again.
                     CharacterAnim.Update(0f);
+                    if (death && !IsTargetable && Time.time - _createdTime < ArrivalSeconds)
+                    {
+                        // We walked in on a body: show it lying, not falling.
+                        CharacterAnim.Play(animState.name, 0, 0.98f);
+                        CharacterAnim.Update(0f);
+                        SetDeathStatus(true);
+                        playerDead = true;
+                    }
                     if (!IsTargetable) OtherPlayerAttack.SetHitboxStatus(false);
                 }
                 else
@@ -256,9 +271,7 @@ namespace Blasphemous.Multiplayer.Client.Players
         /// <summary>Shows this player getting up: their own next animation ends it.</summary>
         public void Rise()
         {
-            if (!playerDead) return;
-            _rising.Start(CharacterAnim.GetCurrentAnimatorStateInfo(0).shortNameHash);
-            CharacterAnim.enabled = true;
+            if (playerDead) _rising.Start();
         }
 
         private void Update()
@@ -266,11 +279,17 @@ namespace Blasphemous.Multiplayer.Client.Players
             // Stays on the standing first frame until the player's own animation arrives.
             if (_rising.Active)
             {
-                if (!_rising.Advance(CharacterAnim)) CharacterAnim.speed = 0f;
+                _rising.Advance(CharacterRenderer, CharacterAnim);
                 return;
             }
             AnimatorStateInfo state = CharacterAnim.GetCurrentAnimatorStateInfo(0);
-            if (!playerDead && state.normalizedTime >= 0.95f && (state.IsName("Death") || state.IsName("Death Spike") || state.IsName("Death Fall") || state.IsName("Grounding Over")))
+            bool dying = state.IsName("Death") || state.IsName("Death Spike") || state.IsName("Death Fall") || state.IsName("Grounding Over");
+            if (!playerDead)
+            {
+                if (dying) _rising.Record(CharacterRenderer.sprite);
+                else _rising.Clear();
+            }
+            if (!playerDead && state.normalizedTime >= 0.95f && dying)
             {
                 SetDeathStatus(true);
                 playerDead = true;

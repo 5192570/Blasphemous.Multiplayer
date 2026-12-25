@@ -36,7 +36,7 @@ Nobody may be anywhere but the boss room while its fight runs. Code: `Coop/BossR
 
 ## Getting up
 
-A revive plays the held death state backwards over a second (`Coop/DeathAnimationPlayer.cs`), input blocked. A proof of concept the user asked for. The reviver sees it on the teammate's puppet; a third player sees them pop up.
+A revive shows the sprites of the death backwards over a second (`Coop/DeathAnimationPlayer.cs`), animator off and input blocked: scrubbing the animator backwards fired its sound every frame (seen in game). A proof of concept the user asked for. The reviver sees it on the teammate's puppet; a third player sees them pop up.
 
 ## Debug commands
 

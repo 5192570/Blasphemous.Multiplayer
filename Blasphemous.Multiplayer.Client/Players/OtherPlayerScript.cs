@@ -19,6 +19,11 @@ namespace Blasphemous.Multiplayer.Client.Players
         // A death animation that arrives this soon after the puppet appears happened before we got here.
         private const float ArrivalSeconds = 2f;
         private float _createdTime;
+        // While the player is down their own animation messages can't be trusted to leave the body lying: a hit's
+        // hurt animation or a location resend can arrive after the death. Wait this long for the real death first.
+        private const float DeathWaitSeconds = 1f;
+        private float _downedSince;
+        private byte? _animationWhileDown;
 
         private SpriteRenderer CharacterRenderer { get; set; }
 
@@ -92,6 +97,12 @@ namespace Blasphemous.Multiplayer.Client.Players
                 bool death = value < 240 && AnimationStates.animations[value].name == "Death";
                 // The death of a body already lying there is sent again when someone enters: don't replay it.
                 if (death && playerDead && !IsTargetable) return;
+                if (!death && value < 240 && !IsTargetable)
+                {
+                    _animationWhileDown = value;
+                    return;
+                }
+                _animationWhileDown = null;
                 _rising.Stop();
                 // If this player was previously assumed dead but now they are receiving another anim, turn them alive again
                 if (playerDead)
@@ -282,6 +293,7 @@ namespace Blasphemous.Multiplayer.Client.Players
                 _rising.Advance(CharacterRenderer, CharacterAnim);
                 return;
             }
+            KeepBodyDown();
             AnimatorStateInfo state = CharacterAnim.GetCurrentAnimatorStateInfo(0);
             bool dying = state.IsName("Death") || state.IsName("Death Spike") || state.IsName("Death Fall") || state.IsName("Grounding Over");
             if (!playerDead)
@@ -294,6 +306,32 @@ namespace Blasphemous.Multiplayer.Client.Players
                 SetDeathStatus(true);
                 playerDead = true;
             }
+        }
+
+        // The life state, not the last animation message, says whether this body is lying.
+        private void KeepBodyDown()
+        {
+            if (IsTargetable)
+            {
+                _downedSince = 0f;
+                // An animation that overtook the news of getting up.
+                if (_animationWhileDown is byte waiting) CurrentAnimation = waiting;
+                return;
+            }
+            if (_downedSince == 0f) _downedSince = Time.time;
+            AnimatorStateInfo state = CharacterAnim.GetCurrentAnimatorStateInfo(0);
+            if (playerDead || state.IsName("Death") || state.IsName("Death Spike") || state.IsName("Death Fall")) return;
+            bool arrived = Time.time - _createdTime < ArrivalSeconds;
+            if (!arrived && Time.time - _downedSince < DeathWaitSeconds) return;
+
+            if (playerStatus.SpecialAnimation > 0)
+            {
+                CharacterAnim.runtimeAnimatorController = UnityReferences.PlayerAnimator;
+                playerStatus.SpecialAnimation = 0;
+            }
+            CharacterAnim.SetBool("IS_DEAD", true);
+            CharacterAnim.Play("Death", 0, arrived ? 0.98f : 0f);
+            CharacterAnim.Update(0f);
         }
 
         private void SetDeathStatus(bool dead)

@@ -66,7 +66,8 @@ public sealed class PatrollingFlyingEnemySyncHandler : EnemySyncHandler
         {
             if (_behaviour == null || _behaviour.secondsToFullLoop <= 0f) return 0;
             float phase = Mathf.Repeat(PatrolClock.Of(_behaviour) / _behaviour.secondsToFullLoop, 1f);
-            int state = Mathf.Clamp((int)(phase * PhaseSteps), 0, PhaseSteps - 1);
+            // 254 is reserved for the execution window: with the cannon bit, stop at 253.
+            int state = Mathf.Clamp((int)(phase * PhaseSteps), 0, PhaseSteps - 2);
             return (byte)(CannonTurned ? state | CannonBit : state);
         }
     }

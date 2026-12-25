@@ -107,4 +107,4 @@ bosswait: Waiting for all players before the boss
 bossenter: Hold Interact to start the boss fight
 bosshost: The boss fight is started by
 bossfight: No leaving during a boss fight
-bossclosed: Ten Piedad reached! This fight has not been tested in co-op yet, so the door stays shut
+bossclosed: Boss reached! This fight has not been tested in co-op yet, so the way in stays shut

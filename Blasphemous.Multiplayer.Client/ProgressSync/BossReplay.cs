@@ -54,6 +54,7 @@ public abstract class BossReplayHandler : EnemySyncHandler
     private bool _isAuthority = true;
     private bool _replaying;
     private bool _replayedAny;
+    private bool _wasFree;
     private bool _deathPlayed;
     private int _sequence;
     private int _seed;
@@ -67,8 +68,14 @@ public abstract class BossReplayHandler : EnemySyncHandler
     /// <summary>An attack is running (vanilla's MID_ACTION).</summary>
     protected abstract bool IsBusy { get; }
 
-    /// <summary>This client's own intro is over. Attacks that arrive earlier wait.</summary>
-    protected virtual bool IntroPlayed => true;
+    /// <summary>The boss waits for its next attack (vanilla's AVAILABLE_FOR_ACTION).</summary>
+    protected abstract bool IsFree { get; }
+
+    /// <summary>
+    /// This client's own intro is over; attacks that arrive earlier wait. Every intro ends by making
+    /// the boss free, so by default the first time it is free ends the intro.
+    /// </summary>
+    protected virtual bool IntroPlayed => _wasFree;
 
     /// <summary>Start this attack with vanilla's own launch method.</summary>
     protected abstract void Launch(int kind);
@@ -101,6 +108,12 @@ public abstract class BossReplayHandler : EnemySyncHandler
 
     /// <summary>0 for the boss of the room, 1 for a helper that fights beside it.</summary>
     protected virtual int Channel => 0;
+
+    /// <summary>
+    /// Vanilla queues some attacks when a phase starts. A follower never takes from that queue, so the
+    /// replayed attack is taken out here: a copy that becomes the authority must not repeat it.
+    /// </summary>
+    protected static void Unqueue<T>(List<T> queue, T attack) => queue?.Remove(attack);
 
     // ---- Shared state ----
 
@@ -188,8 +201,9 @@ public abstract class BossReplayHandler : EnemySyncHandler
     /// </summary>
     internal bool AllowLaunch(int kind)
     {
-        if (!EnemySyncManager.IsConnected || _replaying || IsDead) return true;
+        if (!EnemySyncManager.IsConnected || _replaying) return true;
         if (!_isAuthority) return false;
+        if (IsDead) return true;
         if (_candidate != null) _target = _candidate;
         ApplyTarget();
         Send(kind, AttackData);
@@ -300,6 +314,7 @@ public abstract class BossReplayHandler : EnemySyncHandler
     internal override void OnSyncUpdate()
     {
         if (Enemy == null || !EnemySyncManager.IsConnected || IsDead) return;
+        if (!_wasFree && IsFree) _wasFree = true;
         if (_isAuthority) UpdateAuthorityTarget();
         else
         {

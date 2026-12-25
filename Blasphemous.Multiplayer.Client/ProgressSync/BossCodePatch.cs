@@ -25,6 +25,13 @@ internal static class BossCodePatch
         { typeof(Gameplay.GameControllers.Bosses.TresAngustias.SingleAnguishBehaviour), 0 },
         { typeof(AnguishBossfightConfig), 0 },
         { typeof(FloatingWeapon), 0 },
+        // Our Lady of the Charred Visage
+        { typeof(Gameplay.GameControllers.Bosses.BurntFace.AI.BurntFaceBehaviour), 0 },
+        { typeof(Gameplay.GameControllers.Bosses.BurntFace.BurntFaceBossFightPoints), 0 },
+        // Perpetva
+        { typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Perpetua.PerpetuaBehaviour), 1 },
+        // Esdras
+        { typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Esdras.EsdrasBehaviour), 0 },
         // Attack parts several bosses share
         { typeof(Gameplay.GameControllers.Bosses.Quirce.Attack.BossAreaSummonAttack), 0 },
     };
@@ -169,6 +176,9 @@ internal static class BossDeathOncePatch
     private static IEnumerable<MethodBase> TargetMethods()
     {
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.TresAngustias.TresAngustiasMasterBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.BurntFace.AI.BurntFaceBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Perpetua.PerpetuaBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Esdras.EsdrasBehaviour), "Death");
     }
 
     [HarmonyPrefix]

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Gameplay.GameControllers.Bosses.ElderBrother;
 using Gameplay.GameControllers.Bosses.PietyMonster;
-using Gameplay.GameControllers.Bosses.TresAngustias;
 using Gameplay.GameControllers.Entities;
 
 namespace Blasphemous.Multiplayer.Client.ProgressSync;
@@ -19,7 +18,10 @@ internal static class BossSyncIdentity
     {
         typeof(ElderBrother), // Warden of the Silent Sorrow
         typeof(PietyMonster), // Ten Piedad
-        typeof(TresAngustiasMaster), // Tres Angustias
+        typeof(Gameplay.GameControllers.Bosses.TresAngustias.TresAngustiasMaster), // Tres Angustias
+        typeof(Gameplay.GameControllers.Bosses.BurntFace.BurntFace), // Our Lady of the Charred Visage
+        typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Perpetua.Perpetua), // Perpetva
+        typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Esdras.Esdras), // Esdras
     };
 
     private static readonly Dictionary<string, Enemy> Found = new();

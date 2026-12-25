@@ -44,6 +44,8 @@ public sealed class TresAngustiasEnemySyncHandler : BossReplayHandler
     }
 
     protected override bool IsBusy => _behaviour.currentState == BOSS_STATES.MID_ACTION;
+    protected override bool IsFree => _behaviour.currentState == BOSS_STATES.AVAILABLE_FOR_ACTION;
+    // The master is already free before its intro.
     protected override bool IntroPlayed => !_boss.Invencible;
     // The master follows the same path as its sisters, or stands where an attack put it.
     internal override bool HoldsFollowerPosition => true;

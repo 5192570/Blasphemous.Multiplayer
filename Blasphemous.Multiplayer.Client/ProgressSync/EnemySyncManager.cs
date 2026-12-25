@@ -90,6 +90,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Enemies.Menina.Menina), typeof(MeninaEnemySyncHandler) },
         // Legionary (EN34, both prefabs): animator state and action counter as SpecialState, two-way parry; execution disabled online.
         { typeof(Gameplay.GameControllers.Enemies.Legionary.Legionary), typeof(LegionaryEnemySyncHandler) },
+        // Patrolling flyers: cherub cages (EV09), small and cannon flyers (EV17, EV29); patrol phase as SpecialState.
+        { typeof(Gameplay.GameControllers.Enemies.PatrollingFlyingEnemy.PatrollingFlyingEnemy), typeof(PatrollingFlyingEnemySyncHandler) },
     };
 
     internal static void Initialize()

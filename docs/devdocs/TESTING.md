@@ -108,6 +108,15 @@ Try `spawn bellghost` anywhere first; the authored ones are in Mercy Dreams.
 - [ ] G.4 The host leaves the room: the other player's copy takes over and keeps moving.
 - [ ] G.5 Ten Piedad's doors (from Mercy Dreams and from the other side) stay shut and show the message.
 
+## Open: cherub cages and flyers ([enemies/patrollingflyer.md](enemies/patrollingflyer.md))
+
+No debug spawn: use authored ones (first cherub cage in `D01Z01S03`, then `D01Z02S03`).
+
+- [ ] C.1 The cage flies the same patrol at the same spot on both screens.
+- [ ] C.2 Hits from either player flash it on both screens; killed by host or guest, it dies once and both get the freed cherub popup and count.
+- [ ] C.3 The host leaves the room: the other copy carries on the patrol without jumping.
+- [ ] C.4 Cannon flyer (Archcathedral, `D06Z01S04`): volleys match on both screens and hit only the player they touch.
+
 ## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
 
 Protocol 23: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.

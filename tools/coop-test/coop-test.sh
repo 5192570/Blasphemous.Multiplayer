@@ -6,7 +6,8 @@
 #   --no-pull    use the code as it is (offline, or with local edits)
 #   --no-launch  stop after copying the mod
 #
-# The server stays in this terminal: press Esc here to stop it. The games keep running.
+# The server stays in this terminal. It stops by itself once both games are closed and nobody else
+# is connected; Esc stops it earlier, and the games keep running.
 # Its output is also kept in publish/server.log, until the next run.
 # Player 1's window goes top left and player 2's bottom right; for about 30 s they snap back if moved.
 # Both copies get AcceptInputInBackground and AutoConnect switched on in their mod config.
@@ -40,7 +41,7 @@ main() {
     [[ -x "$PLAYER2_START" ]] || die "player 2's start script was not found: $PLAYER2_START"
 
     # Replacing the mod under a running game, or keeping an old server, gives a mixed test.
-    if pgrep -f 'Blasphemous\.x86_64' >/dev/null; then die "Blasphemous is already running: close it first"; fi
+    if game_running; then die "Blasphemous is already running: close it first"; fi
     if port_open; then die "something already listens on port $PORT: stop the old server first"; fi
 
     cd "$repo"
@@ -94,9 +95,15 @@ main() {
     "$here/pad360.py" --wait 2
 
     # The server reads its keys from this terminal, so it runs in front and the games start behind it.
+    local terminal
+    terminal="$(stty -g 2>/dev/null || true)"
     start_games &
+    stop_server_after_games "$server_dir/blas1mpserver -p $PORT" &
     step "Starting the server on port $PORT (Esc stops it)"
-    "$server_dir/blas1mpserver" -p "$PORT" | tee "$repo/publish/server.log"
+    "$server_dir/blas1mpserver" -p "$PORT" | tee "$repo/publish/server.log" || true
+    # The server changes the terminal's settings to read single keys.
+    [[ -z "$terminal" ]] || stty "$terminal" || true
+    step "The server has stopped"
 }
 
 start_games() {
@@ -169,6 +176,30 @@ turn_on() {
     echo "Switched on $key in $config"
 }
 
+# Ends the server once no game has run here for a while and nobody is connected, such as a friend
+# on the network. Waits for a first game, and gives up when the server is stopped another way.
+stop_server_after_games() {
+    local server="$1" seen=0 idle=0
+    sleep 5
+    while pgrep -xf -- "$server" >/dev/null; do
+        if game_running; then
+            seen=1 idle=0
+        elif (( seen )) && ! anyone_connected; then
+            idle=$(( idle + 1 ))
+            if (( idle * 2 >= ${CLOSE_GRACE:-15} )); then
+                step "Both games are closed: stopping the server"
+                pkill -TERM -xf -- "$server" || true
+                return
+            fi
+        else
+            idle=0
+        fi
+        sleep 2
+    done
+}
+
+game_running() { pgrep -f 'Blasphemous\.x86_64' >/dev/null; }
+anyone_connected() { [[ -n "$(ss -Htn state established "sport = :$PORT" 2>/dev/null)" ]]; }
 port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
 step() { printf '\n==> %s\n' "$*"; }
 die() { printf 'coop-test: %s\n' "$*" >&2; exit 1; }

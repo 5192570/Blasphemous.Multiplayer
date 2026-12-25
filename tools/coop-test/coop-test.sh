@@ -10,6 +10,8 @@
 # is connected; Esc stops it earlier, and the games keep running.
 # Its output is also kept in publish/server.log, until the next run.
 # Player 1's window is put top left and player 2's bottom right, once; move them as you like after that.
+# --8bitdo shows player 1's game the 8BitDo Pro 2 Wired as an Xbox 360 pad (pad360.py), for button
+# prompts in place of numbers. Without it, both games get their real controllers.
 # Both copies get AcceptInputInBackground and AutoConnect switched on in their mod config.
 # Every path below can be overridden with an environment variable of the same name.
 set -euo pipefail
@@ -25,11 +27,12 @@ main() {
     PORT="${PORT:-27051}"
     PLAYER1_TIMEOUT="${PLAYER1_TIMEOUT:-180}"
 
-    local pull=1 launch=1 arg
+    local pull=1 launch=1 eightbitdo=0 arg
     for arg in "$@"; do
         case "$arg" in
             --no-pull) pull=0 ;;
             --no-launch) launch=0 ;;
+            --8bitdo) eightbitdo=1 ;;
             *) die "unknown option: $arg" ;;
         esac
     done
@@ -58,6 +61,7 @@ main() {
         if [[ "$(git rev-parse HEAD)" != "$before" ]]; then
             local next=(--no-pull)
             (( launch )) || next+=(--no-launch)
+            (( ! eightbitdo )) || next+=(--8bitdo)
             exec "$here/coop-test.sh" "${next[@]}"
         fi
     fi
@@ -91,6 +95,13 @@ main() {
 
     # A copy started without its controller gets every input device (player 1) or none (player 2).
     step "Checking the controllers"
+    # Read by pad360.py, which player 1's Steam launch option starts.
+    mkdir -p "$repo/publish"
+    rm -f "$repo/publish/pad360-on" "$repo/publish/pad360-p1.log"
+    if (( eightbitdo )); then
+        : >"$repo/publish/pad360-on"
+        echo "Player 1: Xbox 360 stand-in for the 8BitDo is on."
+    fi
     local conf n name
     conf="$(dirname "$PLAYER2_START")/pads.conf"
     for n in 1 2; do

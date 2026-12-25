@@ -166,8 +166,8 @@ internal static class ReekNativeDeathPatch
 /// ExplodingEnemy.OnUpdate despawns a reek after two seconds off this client's camera. Online, a
 /// synced reek must not vanish because the host is looking elsewhere, so the VANISH is skipped.
 /// It runs once per reek (OnUpdate sets IsFalling first, which stops it retrying); the AI it
-/// stopped restarts on its own when the target comes in range. Summoned reeks (a ReekLeader's
-/// pool) have no sync identity and keep vanilla behaviour, as does the leader's death vanish.
+/// stopped restarts on its own when the target comes in range. A ReekLeader's summons get an
+/// identity from <see cref="ReekSpawnSync"/>; the leader's death vanish stays vanilla.
 /// </summary>
 [HarmonyLib.HarmonyPatch(typeof(ExplodingEnemyAnimatorInyector), nameof(ExplodingEnemyAnimatorInyector.Vanish))]
 internal static class ReekOnlineVanishPatch
@@ -178,7 +178,9 @@ internal static class ReekOnlineVanishPatch
         if (!EnemySyncManager.IsConnected || __instance == null) return true;
         // OwnerEntity is protected; the reek is the injector's parent entity.
         ExplodingEnemy reek = __instance.GetComponentInParent<ExplodingEnemy>();
-        if (reek == null || reek.IsSummoned) return true;
+        if (reek == null) return true;
+        // A leader's death makes its summons vanish: keep that.
+        if (reek.IsSummoned && (reek.ReekLeader == null || reek.ReekLeader.Status.Dead)) return true;
         ReekEnemySyncHandler handler = reek.GetComponent<ReekEnemySyncHandler>();
         if (handler == null) return true;
         // A dead reek explodes and destroys itself; a late off-camera VANISH would cut the

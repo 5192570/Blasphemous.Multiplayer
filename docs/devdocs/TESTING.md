@@ -117,6 +117,15 @@ No debug spawn: use authored ones (first cherub cage in `D01Z01S03`, then `D01Z0
 - [ ] C.3 The host leaves the room: the other copy carries on the patrol without jumping.
 - [ ] C.4 Cannon flyer (Archcathedral, `D06Z01S04`): volleys match on both screens and hit only the player they touch.
 
+## Open: big Reek spawner ([enemies/reekleader.md](enemies/reekleader.md))
+
+Cistern, `D01Z05S02` (also S09, S11).
+
+- [ ] RL.1 Both screens see the same Reeks appear at the same spots when the spawner casts, and only that often (no doubles).
+- [ ] RL.2 A summoned Reek dies once on both screens, and the spawner summons again afterwards. No errors in either log.
+- [ ] RL.3 Killing the spawner (as host, then as guest) ends it on both screens and its Reeks vanish.
+- [ ] RL.4 The host leaves the room: the other player's copy keeps summoning.
+
 ## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
 
 Protocol 23: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.

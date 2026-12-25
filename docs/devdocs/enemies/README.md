@@ -30,6 +30,7 @@ All 34 debug spawn targets are synced and spawn offline and online (user). "Vali
 | [Nun](nun.md) | `nun` | X | — | Validated | — |
 | [Reek](reek.md) | `reek` | — | — | Validated | — |
 | [Patrolling flyers, cherub cages](patrollingflyer.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) C.1 to C.4 |
+| [Big Reek spawner](reekleader.md) | none (authored only) | — | — | Untested | [../TESTING.md](../TESTING.md) RL.1 to RL.4 |
 | [Roller](roller.md) | `roller` | X | — | Validated | shot start lag (deferred) |
 | [Runner](runner.md) | `runner` | X | — | Validated | — |
 | [Shield maiden](shieldmaiden.md) | `shieldmaiden` | R G X | core | Validated | two-person items |

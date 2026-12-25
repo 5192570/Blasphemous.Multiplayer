@@ -143,7 +143,14 @@ internal static class ChasingHeadSpawnSync
     {
         if (Core.LevelManager.currentLevel == null || Core.LevelManager.currentLevel.LevelName != sceneName ||
             !DebugEnemyRegistry.IsDebugId(headId) || DebugEnemyRegistry.TryGetEnemy(sceneName, headId, out Enemy _)) return;
-        if (!EnemyDeathSyncManager.TryResolveSyncEnemy(sceneName, throwerId, out Enemy enemy) || !(enemy is HeadThrowerEnemy thrower) ||
+        // The same packet announces a Reek leader's summons.
+        bool resolved = EnemyDeathSyncManager.TryResolveSyncEnemy(sceneName, throwerId, out Enemy enemy);
+        if (resolved && enemy is Gameplay.GameControllers.Enemies.ReekLeader.ReekLeader leader)
+        {
+            if (!leader.Status.Dead) ReekSpawnSync.CreateRemote(leader, sceneName, headId, position);
+            return;
+        }
+        if (!resolved || !(enemy is HeadThrowerEnemy thrower) ||
             thrower.Status.Dead || !EnemyDeathSyncManager.TryGetSyncIdentity(thrower, out string _, out string _, out int localGeneration) ||
             localGeneration != generation)
         {

@@ -15,15 +15,14 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync;
 
 /// <summary>
 /// Gameplay adapter for the four Amanecidas and Laudes (<see cref="Amanecidas"/>), on the shared
-/// attack replay (<see cref="BossReplayHandler"/>).
+/// attack replay (<see cref="BossAutomaticReplayHandler"/>).
 ///
-/// She floats between attacks and picks the next one herself when the wait is over, so a follower's
-/// copy goes on floating until the authority's attack arrives. Her shield has its own life: like the
+/// Between attacks she floats, and followers take her place from the host. Her shield has its own life: like the
 /// Last Son's sword, every client reports the damage it did and every copy subtracts it. A dodge and
 /// a parry are seen by one client only and are sent as reactions. The part of the fight she is in
 /// (for Laudes: which weapon comes next) is sent with every attack.
 /// </summary>
-public sealed class AmanecidasEnemySyncHandler : BossReplayHandler
+public sealed class AmanecidasEnemySyncHandler : BossAutomaticReplayHandler
 {
     private const int ReactionShieldHit = 1;
     private const int ReactionParried = 2;
@@ -59,7 +58,6 @@ public sealed class AmanecidasEnemySyncHandler : BossReplayHandler
 
     private Amanecidas _boss;
     private AmanecidasBehaviour _behaviour;
-    private bool _waitsForAuthority;
     private float _lifeSeen;
 
     protected override void OnAttach()
@@ -70,39 +68,22 @@ public sealed class AmanecidasEnemySyncHandler : BossReplayHandler
         _lifeSeen = float.MaxValue;
     }
 
-    protected override bool IsFree
+    protected override bool IsIdle
     {
         get
         {
-            if (_waitsForAuthority) return true;
             StateMachine<AmanecidasBehaviour> states = Fields.States(_behaviour);
             return states != null && states.IsInState(Fields.Floating(_behaviour));
         }
     }
 
-    protected override bool IsBusy => !IsFree;
-    // Several attacks repeat themselves and take longer than the usual five seconds.
-    protected override float ForceAfter => 12f;
-
     // Answers to a player: a dodged hit, and a broken shield while Laudes uses her bow.
     protected override bool Interrupts(int kind) =>
         kind == (int)Attack.FALCATA_CounterAttack || kind == (int)Attack.COMMON_MoveBattleBounds;
 
-    /// <summary>A follower's own copy wanted to attack; it now waits for the authority's attack.</summary>
-    internal void NoteRefused() => _waitsForAuthority = true;
-
-    protected override void Launch(int kind)
+    protected override void LaunchVanilla(int kind)
     {
-        _waitsForAuthority = false;
-        try
-        {
-            Fields.Launch.Invoke(_behaviour, new object[] { (Attack)kind });
-        }
-        catch
-        {
-            _waitsForAuthority = true;
-            throw;
-        }
+        Fields.Launch.Invoke(_behaviour, new object[] { (Attack)kind });
         // What vanilla notes where it picks the attack, which a follower never does.
         if (kind == (int)Attack.FALCATA_CounterAttack) return;
         Fields.AttackBefore(_behaviour) = Fields.LastAttack(_behaviour);
@@ -112,12 +93,7 @@ public sealed class AmanecidasEnemySyncHandler : BossReplayHandler
 
     private static bool IsCommon(Attack attack) => (int)attack < FirstCombo && attack.ToString().StartsWith("COMMON", StringComparison.Ordinal);
 
-    protected override void OnPromoted()
-    {
-        if (!_waitsForAuthority) return;
-        _waitsForAuthority = false;
-        Fields.Wait.Invoke(_behaviour, null);
-    }
+    protected override void RestartWait() => Fields.Wait.Invoke(_behaviour, null);
 
     // ---- Hits ----
 
@@ -195,7 +171,7 @@ public sealed class AmanecidasEnemySyncHandler : BossReplayHandler
     // The steps of AmanecidasBehaviour.Parry.
     private void ShowParry()
     {
-        _waitsForAuthority = false;
+        StopWaiting();
         Fields.StopAction.Invoke(_behaviour, null);
         Fields.LookAtPenitent.Invoke(_behaviour, new object[] { true });
         _behaviour.SetGhostTrail(false);
@@ -221,22 +197,7 @@ internal static class AmanecidasLaunchPatch
         // The intro belongs to the room, her death to the shared death path.
         if (action == Attack.COMMON_Intro || action == Attack.COMMON_Death) return true;
         AmanecidasEnemySyncHandler handler = __instance.GetComponent<AmanecidasEnemySyncHandler>();
-        if (handler == null || handler.AllowLaunch((int)action)) return true;
-        handler.NoteRefused();
-        return false;
-    }
-}
-
-/// <summary>Runs beside the shared <c>BossFollowerChoicePatch</c>, which stops a follower's pick.</summary>
-[HarmonyPatch(typeof(AmanecidasBehaviour), "LaunchAutomaticAction")]
-internal static class AmanecidasPickPatch
-{
-    [HarmonyPrefix]
-    [HarmonyPriority(Priority.First)]
-    private static void Prefix(AmanecidasBehaviour __instance)
-    {
-        AmanecidasEnemySyncHandler handler = __instance.GetComponent<AmanecidasEnemySyncHandler>();
-        if (handler != null && handler.IsFollowerCopy) handler.NoteRefused();
+        return handler == null || handler.AllowLaunch((int)action);
     }
 }
 

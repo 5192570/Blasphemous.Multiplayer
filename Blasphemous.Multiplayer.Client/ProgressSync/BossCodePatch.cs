@@ -59,6 +59,11 @@ internal static class BossCodePatch
         { typeof(Gameplay.GameControllers.Bosses.Quirce.Attack.BossSpawnedGeoAttack), 0 },
         { typeof(Gameplay.GameControllers.Enemies.Framework.IA.WaitSeconds_EnemyAction), 0 },
         { typeof(Gameplay.GameControllers.Enemies.Framework.IA.MoveEasing_EnemyAction), 0 },
+        // Isidora
+        { typeof(Gameplay.GameControllers.Bosses.Isidora.IsidoraBehaviour), 0 },
+        { typeof(Gameplay.GameControllers.Enemies.Projectiles.HomingProjectile), 0 },
+        // Sierpes
+        { typeof(Gameplay.GameControllers.Bosses.Snake.SnakeBehaviour), 0 },
         // Attack parts several bosses share
         { typeof(Gameplay.GameControllers.Bosses.Quirce.Attack.BossAreaSummonAttack), 0 },
     };
@@ -243,6 +248,8 @@ internal static class BossDeathOncePatch
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldmanBehaviour), "Death");
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiantBehaviour), "Death");
         yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.Amanecidas.AmanecidasBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.Isidora.IsidoraBehaviour), "Death");
+        yield return AccessTools.Method(typeof(Gameplay.GameControllers.Bosses.Snake.SnakeBehaviour), "Death");
     }
 
     [HarmonyPrefix]

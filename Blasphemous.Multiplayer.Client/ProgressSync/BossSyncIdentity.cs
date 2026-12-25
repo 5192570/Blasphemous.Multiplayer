@@ -30,6 +30,8 @@ internal static class BossSyncIdentity
         typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldman), // Escribar
         typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiant), // Last Son of the Miracle
         typeof(Gameplay.GameControllers.Bosses.Amanecidas.Amanecidas), // Amanecidas and Laudes
+        typeof(Gameplay.GameControllers.Bosses.Isidora.Isidora), // Isidora
+        typeof(Gameplay.GameControllers.Bosses.Snake.Snake), // Sierpes
     };
 
     private static readonly Dictionary<string, Enemy> Found = new();

@@ -50,6 +50,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldman), typeof(PontiffOldmanEnemySyncHandler) },
         { typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiant), typeof(PontiffGiantEnemySyncHandler) },
         { typeof(Gameplay.GameControllers.Bosses.Amanecidas.Amanecidas), typeof(AmanecidasEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.Isidora.Isidora), typeof(IsidoraEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.Snake.Snake), typeof(SnakeEnemySyncHandler) },
         // Floating wraith (BellGhostVariant_B, EV03): fade as SpecialState, shots replayed per copy.
         { typeof(Gameplay.GameControllers.Enemies.BellGhost.BellGhost), typeof(BellGhostEnemySyncHandler) },
         // WaxCrawler also backs the mud crawler prefab variants (MudCrawlerAudio).

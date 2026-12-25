@@ -251,6 +251,8 @@ public sealed class LegionaryEnemySyncHandler : EnemySyncHandler, IEnemyParryPre
         {
             animator.SetBool(WalkParam, phase == PhaseWalk);
             animator.SetBool(RunParam, phase == PhaseRun);
+            // The controller leaves Parry only through HURT, and a copy's own recovery is switched off.
+            if (previous == PhaseParry && CurrentPhase() == PhaseParry) animator.Play(PhaseHashes[PhaseIdle], 0, 0f);
             return;
         }
 

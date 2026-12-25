@@ -193,17 +193,18 @@ public sealed class WheelCarrierEnemySyncHandler : EnemySyncHandler
         // Scene-authority mirrors are recovered through OnAuthorityContextChanged.
         if (!_mirrorOwnerIsAuthority)
         {
-            if (IsPlayerStillConnected(_mirrorOwner))
+            // An owner who walked out of the room unloaded its copy and will never report the end.
+            if (IsPlayerInCurrentScene(_mirrorOwner))
             {
-                // Presence is only policed after the owner was actually seen connected,
+                // Presence is only policed after the owner was actually seen in this room,
                 // so a slow connection notice cannot drop a just-created mirror.
                 _mirrorOwnerPresenceKnown = true;
             }
             else if (_mirrorOwnerPresenceKnown)
             {
-                if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierStateDiag] Mirror owner left the session; restoring presentation enemyInstance={_wheelCarrier?.GetInstanceID()}, owner={_mirrorOwner}, state={_specialState}, localPlayer={Main.Multiplayer?.PlayerName}, time={Time.realtimeSinceStartup:0.000}");
+                if (EnemyDiagnostics.EnableWheelCarrierStateDiagnostics) SharedDiagnosticLogger.Warn($"[WheelCarrierStateDiag] Mirror owner left the room; restoring presentation enemyInstance={_wheelCarrier?.GetInstanceID()}, owner={_mirrorOwner}, state={_specialState}, localPlayer={Main.Multiplayer?.PlayerName}, time={Time.realtimeSinceStartup:0.000}");
                 RestoreAlivePresentation();
-                ClearSpecialState("mirror owner left session");
+                ClearSpecialState("mirror owner left the room");
                 return;
             }
         }
@@ -771,6 +772,18 @@ public sealed class WheelCarrierEnemySyncHandler : EnemySyncHandler
         }
     }
 
+    /// <summary>
+    /// This client's own hit killed an enemy it was mirroring. Vanilla already started the death;
+    /// only the mirror goes, because a set GotParry holds the animator in the parry pose.
+    /// </summary>
+    internal void EndMirrorOnLocalKill()
+    {
+        _wheelCarrier.Behaviour.GotParry = false;
+        _wheelCarrier.IsStunt = false;
+        TearDownExecutionablePresentation("killed by a local hit");
+        ClearSpecialState("killed by a local hit");
+    }
+
     /// <summary>Re-asserts the mirrored presentation after a local hit cleared GotParry.</summary>
     internal void ReassertMirroredSpecialState()
     {
@@ -1100,18 +1113,6 @@ public sealed class WheelCarrierEnemySyncHandler : EnemySyncHandler
         if (string.IsNullOrEmpty(_mirrorOwner)) return _mirrorOwnerIsAuthority ? "<scene-authority>" : "<unknown>";
         return _mirrorOwnerIsAuthority ? _mirrorOwner + " (scene authority)" : _mirrorOwner;
     }
-
-    private static bool IsPlayerStillConnected(string playerName)
-    {
-        if (string.IsNullOrEmpty(playerName)) return false;
-        if (Main.Multiplayer == null || Main.Multiplayer.OtherPlayerManager == null) return false;
-        foreach (PlayerStatus player in Main.Multiplayer.OtherPlayerManager.AllConnectedPlayers)
-        {
-            if (player != null && string.Equals(player.Name, playerName, StringComparison.Ordinal))
-                return true;
-        }
-        return false;
-    }
 }
 
 [HarmonyLib.HarmonyPatch(typeof(WheelCarrierAnimatorInyector), nameof(WheelCarrierAnimatorInyector.Attack))]
@@ -1293,7 +1294,8 @@ internal static class WheelCarrierDamageSyncPatch
         // would report a bogus "parry finished" to the authority, so re-assert the mirror.
         if (handler.IsMirroringRemoteSpecialState)
         {
-            handler.ReassertMirroredSpecialState();
+            if (__instance.Status.Dead) handler.EndMirrorOnLocalKill();
+            else handler.ReassertMirroredSpecialState();
             return;
         }
 

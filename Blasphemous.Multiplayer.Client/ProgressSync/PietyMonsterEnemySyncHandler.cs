@@ -203,6 +203,17 @@ public sealed class PietyMonsterEnemySyncHandler : EnemySyncHandler
         return true;
     }
 
+    /// <summary>
+    /// The tree keeps the player it saw and reads it every tick. Once that player is gone (left, or this
+    /// client disconnected) the read throws and stops the tree, so the local Penitent takes the place.
+    /// </summary>
+    internal void ReplaceGoneTarget(CheckTrigger2D check, Collider2D sensor)
+    {
+        if (sensor == null || sensor != _behaviour.GetVisualSensor() || Core.Logic.Penitent == null) return;
+        CheckTrigger2DRemotePlayerPatch.ReadSaved(check, out bool gone);
+        if (gone) CheckTrigger2DRemotePlayerPatch.TryWriteSaved(check, Core.Logic.Penitent.gameObject);
+    }
+
     // ---- Authority: announce ----
 
     private int Announce(int kind, EntityOrientation facing, Vector2 position)
@@ -506,11 +517,13 @@ internal static class PietyFrontSensorPatch
     private static void Postfix(CheckTrigger2D __instance, ref bool __result)
     {
         PietyMonsterEnemySyncHandler handler = PietyMonsterEnemySyncHandler.Current;
-        if (_failed || handler == null || __instance == null || !EnemySyncManager.IsConnected) return;
+        if (_failed || handler == null || __instance == null) return;
         // An exception here would stop the tree every frame: give up once instead.
         try
         {
             Collider2D sensor = __instance.agent;
+            handler.ReplaceGoneTarget(__instance, sensor);
+            if (!EnemySyncManager.IsConnected) return;
             if (!handler.TrySenseCommitted(sensor, __result, out GameObject target, out bool sensed)) return;
             __instance.saveGameObjectAs.value = target;
             __result = sensed;

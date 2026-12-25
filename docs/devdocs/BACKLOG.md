@@ -11,6 +11,7 @@ Known issues and deferred work that are not tied to one open test. Enemy-specifi
 | **Penitence PE02 and the shared reset.** `PenitencePE02.OnLevelLoaded` calls `EnemySpawner.RespawnDeadEnemies()` on every scene load; `RespawnDeadEnemiesSync_Patch` broadcasts every call as a Prie Dieu reset, so a player with PE02 would reset a teammate's scene each time. | Code reading, not seen in play | User decision first: send the reset only from `PrieDieu` and keep the penitence's respawn local. |
 | **Retarget when a player leaves:** one harmless `NullReferenceException` seen. | One log | Watch. |
 | **Joining again freezes some enemies.** An enemy's generation (how often it died and came back) is only counted on each client and starts at 0 on connect. A game that restarts or reconnects while the other plays on counts from 0 again, so for enemies that already came back once the two sides refuse each other's snapshots, hits and deaths. | Found by reading, not seen in game | Work around it: restart both games and the server. Fix needs a design: the server or the scene authority tells a joiner the counts. |
+| **A parry is not reported again when the scene authority changes.** With three or more players, a guest's running parry stays unknown to the new authority. Two players are not affected. | Found by reading, not seen in game | Report the parry again on the change, as `EnemyExecutionSync` does for an open window. |
 | **WheelCarrier death blink** after an execution | User, still present | [enemies/wheelcarrier.md](enemies/wheelcarrier.md) |
 
 ## Deferred

@@ -313,7 +313,7 @@ internal static class CheckTrigger2DRemotePlayerPatch
         SharedDiagnosticLogger.Info($"[EnemyTargetDiag] {owner.Enemy.GetType().Name} sensor {__instance.agent.name}: saved target was destroyed (player left), reset to local");
     }
 
-    private static GameObject ReadSaved(CheckTrigger2D check, out bool stale)
+    internal static GameObject ReadSaved(CheckTrigger2D check, out bool stale)
     {
         stale = false;
         try
@@ -330,7 +330,7 @@ internal static class CheckTrigger2DRemotePlayerPatch
         }
     }
 
-    private static bool TryWriteSaved(CheckTrigger2D check, GameObject value)
+    internal static bool TryWriteSaved(CheckTrigger2D check, GameObject value)
     {
         try
         {

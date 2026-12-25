@@ -38,6 +38,20 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Bosses.ElderBrother.ElderBrother), typeof(ElderBrotherEnemySyncHandler) },
         // Second boss (Ten Piedad): attacks, roots and thorns relayed as prop events.
         { typeof(Gameplay.GameControllers.Bosses.PietyMonster.PietyMonster), typeof(PietyMonsterEnemySyncHandler) },
+        // The later bosses replay the host's attacks (BossReplayHandler, architecture/BOSS_REPLAY.md).
+        { typeof(Gameplay.GameControllers.Bosses.TresAngustias.TresAngustiasMaster), typeof(TresAngustiasEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.BurntFace.BurntFace), typeof(BurntFaceEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Perpetua.Perpetua), typeof(PerpetuaEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.EcclesiaBros.Esdras.Esdras), typeof(EsdrasEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.BejeweledSaint.BejeweledSaintHead), typeof(BejeweledSaintEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.BlindBaby.WickerWurm), typeof(WickerWurmEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.Quirce.Quirce), typeof(QuirceEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.Crisanta.Crisanta), typeof(CrisantaEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.PontiffOldman.PontiffOldman), typeof(PontiffOldmanEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.PontiffGiant.PontiffGiant), typeof(PontiffGiantEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.Amanecidas.Amanecidas), typeof(AmanecidasEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.Isidora.Isidora), typeof(IsidoraEnemySyncHandler) },
+        { typeof(Gameplay.GameControllers.Bosses.Snake.Snake), typeof(SnakeEnemySyncHandler) },
         // Floating wraith (BellGhostVariant_B, EV03): fade as SpecialState, shots replayed per copy.
         { typeof(Gameplay.GameControllers.Enemies.BellGhost.BellGhost), typeof(BellGhostEnemySyncHandler) },
         // WaxCrawler also backs the mud crawler prefab variants (MudCrawlerAudio).

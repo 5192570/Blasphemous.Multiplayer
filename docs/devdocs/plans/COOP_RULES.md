@@ -52,6 +52,8 @@ Collect logs of both players while it happens.
 
 **Implemented, untested (user chose the host prompt):** entry by a host-only prompt once everyone is there, and doors refusing during a fight ([../architecture/DEATH.md](../architecture/DEATH.md#boss-rooms-user)). This replaces R1 and R2 above.
 
+**Crisanta's second fight** (Claude's choice, open to change): the True Heart in the sword of the player whose copy runs the fight decides for everyone, so nobody ends up in another fight.
+
 **Answers (user):**
 - Confessor arenas follow the same lock (the R0 probe also has to show how they start and end).
 - A boss room whose boss is dead is free: vanilla turns it into an ordinary room (the first boss's arena becomes a plain passage).

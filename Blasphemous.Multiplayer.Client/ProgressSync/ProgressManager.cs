@@ -59,11 +59,16 @@ namespace Blasphemous.Multiplayer.Client.ProgressSync
         {
             CurrentlyUpdatingProgress = true;
             
+            List<ProgressUpdate> held = null;
             for (int i = 0; i < progressQueue.Count; i++)
             {
-                ApplyProgress(progressQueue[i]);
+                if (Coop.BossPortals.HoldsReward(progressQueue[i]))
+                    (held ??= new List<ProgressUpdate>()).Add(progressQueue[i]);
+                else
+                    ApplyProgress(progressQueue[i]);
             }
             progressQueue.Clear();
+            if (held != null) progressQueue.AddRange(held);
 
             CurrentlyUpdatingProgress = false;
         }

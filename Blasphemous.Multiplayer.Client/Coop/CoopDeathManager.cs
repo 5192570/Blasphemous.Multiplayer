@@ -8,6 +8,7 @@ using Framework.FrameworkCore;
 using Framework.Managers;
 using HarmonyLib;
 using Rewired;
+using Tools.Level;
 using Tools.Level.Interactables;
 using UnityEngine;
 using PenitentEntity = Gameplay.GameControllers.Penitent.Penitent;
@@ -211,16 +212,20 @@ public class CoopDeathManager
     // The player connected longest, as the server says. Only they start a boss fight.
     private string _hostName;
     private Door[] _bossDoors = new Door[0];
+    private Interactable _bossPortal;
     private float _nextDoorScan;
     private float _nextEntry;
     private float _followAfter;
 
     public string HostName => _hostName;
     public bool IsHost => _hostName == Main.Multiplayer.PlayerName;
-    /// <summary>The boss door the player is standing at, or null.</summary>
-    public Door PromptDoor { get; private set; }
+    /// <summary>The boss room whose entrance the player is standing at, or null.</summary>
+    public string PromptScene { get; private set; }
+    private string _promptDoor;
     public bool PromptReady { get; private set; }
     public float EnterProgress { get; private set; }
+
+    internal bool EntryRulesApply => LockApplies();
 
     private bool LockApplies() =>
         RulesApply() && !_following && Core.LevelManager.currentLevel != null;
@@ -281,9 +286,10 @@ public class CoopDeathManager
             foreach (Door door in Object.FindObjectsOfType<Door>())
                 if (BossRooms.IsLive(door.targetScene)) doors.Add(door);
             _bossDoors = doors.ToArray();
+            _bossPortal = BossPortals.Find();
         }
 
-        PromptDoor = null;
+        PromptScene = null;
         if (LockApplies() && !Downed && !penitent.Status.Dead)
         {
             foreach (Door door in _bossDoors)
@@ -291,11 +297,20 @@ public class CoopDeathManager
                 if (door == null) continue;
                 Vector3 at = door.spawnPoint != null ? door.spawnPoint.position : door.transform.position;
                 Vector2 delta = at - penitent.transform.position;
-                if (Mathf.Abs(delta.x) <= DoorRangeX && Mathf.Abs(delta.y) <= DoorRangeY) PromptDoor = door;
+                if (Mathf.Abs(delta.x) <= DoorRangeX && Mathf.Abs(delta.y) <= DoorRangeY)
+                {
+                    PromptScene = door.targetScene;
+                    _promptDoor = door.targetDoor;
+                }
+            }
+            if (BossPortals.IsAt(_bossPortal, penitent.transform.position, out string arena, out string entry))
+            {
+                PromptScene = arena;
+                _promptDoor = entry;
             }
         }
 
-        PromptReady = PromptDoor != null && !BossRooms.IsClosed(PromptDoor.targetScene) && EveryoneReady(PromptDoor.targetScene);
+        PromptReady = PromptScene != null && !BossRooms.IsClosed(PromptScene) && EveryoneReady(PromptScene);
         if (PromptReady && IsHost && InteractHeld() && !GameHalted && Time.unscaledTime >= _nextEntry)
             EnterProgress += Time.unscaledDeltaTime / EnterHoldSeconds;
         else
@@ -306,10 +321,10 @@ public class CoopDeathManager
         _nextEntry = Time.unscaledTime + RefusalRepeatSeconds;
         using MemoryStream stream = new MemoryStream();
         using BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8);
-        writer.Write(PromptDoor.targetScene ?? string.Empty);
-        writer.Write(PromptDoor.targetDoor ?? string.Empty);
+        writer.Write(PromptScene);
+        writer.Write(_promptDoor ?? string.Empty);
         Send(LifeOp.BossEntry, stream.ToArray());
-        Log($"host starts the fight in {PromptDoor.targetScene}");
+        Log($"host starts the fight in {PromptScene}");
     }
 
     // From the server: everyone goes in, or a latecomer joins a running fight.
@@ -332,7 +347,8 @@ public class CoopDeathManager
         if (_followScene == null || _following || Downed || Stuck || Time.unscaledTime < _followAfter || GameHalted ||
             Core.Input.HasBlocker("DOOR") || Core.Logic.Penitent.Status.Dead) return;
         _following = true;
-        Core.SpawnManager.SpawnFromDoor(_followScene, _followTarget, true);
+        if (BossPortals.IsEntry(_followTarget)) BossPortals.Enter(_followTarget);
+        else Core.SpawnManager.SpawnFromDoor(_followScene, _followTarget, true);
     }
 
     #region Boss cutscene gathering
@@ -358,6 +374,9 @@ public class CoopDeathManager
         // _foughtScene: the cutscene after the boss dies must not pull anyone.
         if (!RulesApply() || penitent == null || penitent.Status.Dead || Downed || Stuck || !Main.Multiplayer.CurrentlyInLevel ||
             !BossRooms.IsLive(scene) || scene == _foughtScene || BossRooms.IsFightRunning() || Core.Input.HasBlocker("DOOR")) return;
+        // A Confessor arena puts everyone on the same spot and never says that its fight has begun, so
+        // a cutscene there could be in the middle of it.
+        if (BossPortals.ConfessorArena(scene) != 0) return;
         _sceneBlocker = blocker;
         _gatherScene = null;
         if (Time.unscaledTime - _gatherSentAt < GatherQuietSeconds) return;
@@ -408,6 +427,37 @@ public class CoopDeathManager
         _foughtScene = BossRooms.CurrentScene;
         _bossFight = true;
         SendState();
+    }
+
+    // Vanilla takes about ten seconds from the last kill to the way back.
+    private const float ArenaLeaveSeconds = 20f;
+    private bool _roomWasLive;
+    private float _nextRoomCheck;
+    private float _arenaDoneAt;
+
+    // Arenas without a BossFightManager say that they are over only by their flag.
+    private void UpdateRoomDone()
+    {
+        if (Time.unscaledTime < _nextRoomCheck) return;
+        _nextRoomCheck = Time.unscaledTime + 0.5f;
+        string scene = BossRooms.CurrentScene;
+        bool live = BossRooms.IsLive(scene);
+        if (_roomWasLive && !live) OnBossDefeated();
+        _roomWasLive = live;
+
+        // A player who was down at the last kill has an arena script that stopped for good, so
+        // nothing takes them back to the Confessor.
+        int arena = BossPortals.ConfessorArena(scene);
+        if (arena == 0 || live || Downed || Stuck || !LockApplies())
+        {
+            _arenaDoneAt = 0f;
+            return;
+        }
+        if (_arenaDoneAt == 0f) _arenaDoneAt = Time.unscaledTime;
+        if (Time.unscaledTime - _arenaDoneAt < ArenaLeaveSeconds) return;
+        _arenaDoneAt = 0f;
+        Log($"leaving finished arena {scene}");
+        BossPortals.LeaveConfessorArena(arena);
     }
 
     #endregion Boss room entry
@@ -628,6 +678,7 @@ public class CoopDeathManager
         UpdateFollow();
         UpdateGather();
         UpdatePrompt(penitent);
+        UpdateRoomDone();
 
         if (Downed) UpdateDowned(penitent);
         else UpdateReviving(penitent);
@@ -819,15 +870,19 @@ public class CoopDeathManager
         StandBody(Downed ? Core.Logic.Penitent : null);
         ResetRevive();
         Stuck = _respawnHeld = _dropTears = _keepWorld = false;
-        _bossFight = false;
+        // A Confessor arena's fight begins on arrival.
+        _bossFight = inLevel && BossPortals.ConfessorArena(BossRooms.CurrentScene) != 0 && BossRooms.IsLive(BossRooms.CurrentScene);
+        _roomWasLive = false;
+        _arenaDoneAt = 0f;
         _graceUntil = 0f;
         _incomingUntil = 0f;
         _followScene = null;
         _following = _recover = _hasSafePosition = false;
         _followAfter = Time.unscaledTime + FollowDelaySeconds;
         _bossDoors = new Door[0];
+        _bossPortal = null;
         _nextDoorScan = Time.unscaledTime + 0.5f;
-        PromptDoor = null;
+        PromptScene = null;
         SendState(inLevel);
         if (inLevel && BossRooms.IsFightRunning() && !BossRooms.IsKnown(BossRooms.CurrentScene))
             Log($"boss fight in a scene the boss room table lacks: {BossRooms.CurrentScene}");
@@ -839,7 +894,7 @@ public class CoopDeathManager
         _chargesUsed = 0;
         _hostName = null;
         _followScene = null;
-        PromptDoor = null;
+        PromptScene = null;
         ResetRevive();
     }
 

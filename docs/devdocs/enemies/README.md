@@ -12,6 +12,19 @@ All 34 debug spawn targets are synced and spawn offline and online (user). "Vali
 | [Axe roller](axeroller.md) | `axeroller` | X | — | Validated | — |
 | [Bell ghost](bellghost.md) | `bellghost` | — | — | Untested | [../TESTING.md](../TESTING.md) G.1 to G.4 |
 | [Ten Piedad](pietymonster.md) (boss) | — | — | — | Untested; doors shut by default | [../TESTING.md](../TESTING.md) P.1 to P.7 |
+| [Tres Angustias](tresangustias.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Our Lady of the Charred Visage](burntface.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Perpetva](perpetua.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Esdras, of the Anointed Legion](esdras.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Melquiades, the Exhumed Archbishop](bejeweledsaint.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Exposito, Scion of Abjuration](wickerwurm.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Quirce, Returned by the Flames](quirce.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Crisanta of the Wrapped Agony](crisanta.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [His Holiness Escribar](pontiffoldman.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [The Last Son of the Miracle](pontiffgiant.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Amanecidas and Laudes](amanecidas.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Isidora, Voice of the Dead](isidora.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
+| [Sierpes](snake.md) (boss) | — | — | — | Untested; entrance shut by default | [../TESTING.md](../TESTING.md) N.0 to N.17 |
 | [Bell carrier](bellcarrier.md) | `bellcarrier` | front guard | — | Validated | wall crash retest |
 | [Bishop](bishop.md) | `bishop` | X | — | Validated | — |
 | [Boomerang thrower](rangedboomerang.md) | `rangedboomerang`, `rangedboomerangb` | — / X | — | Validated | EV22 killing hit online |

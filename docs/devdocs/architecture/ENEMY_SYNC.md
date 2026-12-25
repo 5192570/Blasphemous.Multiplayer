@@ -102,7 +102,7 @@ Patterns that recur across handlers; check each when porting.
 3. **Death presentation:** check the animator's Any State transitions in order (the controller YAML in the prefab repo; an earlier session used a scratch script, `ac.py`, that is not in either repo). If Any State → Hurt (no transition to self) is listed before Any State → Death, have `ApplyDeath` clear the pending reaction triggers and `Play` the death state.
 4. Add one row to `HandlerTypes`, and its debug spawn target if spawnable. A row turns on tracking, HP, damage **and** death transport together; for a movement-and-HP-only stage, first propose an explicit gate change. Death *transport* is generic; death *presentation* stays per adapter and is never generalised.
 5. Copy [../enemies/_TEMPLATE.md](../enemies/_TEMPLATE.md), add its row to the enemy table and its block to [../TESTING.md](../TESTING.md).
-6. Test representative prefab variants. Never mass-register by class name; bosses and scripted enemies are out of scope.
+6. Test representative prefab variants. Never mass-register by class name; bosses have their own layer ([BOSS_REPLAY.md](BOSS_REPLAY.md)) and scripted enemies are out of scope.
 
 ## Diagnostics
 

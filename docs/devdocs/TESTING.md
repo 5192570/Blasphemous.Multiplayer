@@ -101,6 +101,29 @@ Its doors are shut by default: with both games closed, set `openClosedBosses` to
 - [ ] P.6 Hits from either player lower the same HP bar; it dies once on both screens and the room opens.
 - [ ] P.7 Player 1 leaves the game mid-fight: player 2's copy keeps fighting.
 
+## Open: the bosses after Ten Piedad
+
+Shut by default like Ten Piedad: `openClosedBosses` true in both copies. Back up both saves. For every boss, check this list first; how it works is in [architecture/BOSS_REPLAY.md](architecture/BOSS_REPLAY.md), and each boss has a page in [enemies/](enemies/README.md).
+
+- [ ] N.0 For each boss: intro on both screens; same attacks at the same time, aimed at the same player; each player is hurt only by what hits them on their own screen; hits from both count; it dies once on both and the room opens.
+- [ ] N.1 Tres Angustias: the tower scrolls together; nobody's floor jumps.
+- [ ] N.2 Charred Visage: a fireball knocked back by either player hurts her.
+- [ ] N.3 Perpetva alone: the prompt shows at both doors; the wall opens for both afterwards.
+- [ ] N.4 Esdras: a parry by the guest staggers him on both screens; Perpetva arrives on both.
+- [ ] N.5 Melquiades: arms break on both screens and the body falls on both.
+- [ ] N.6 Exposito: same side of the room; a grab holds only the player it caught.
+- [ ] N.7 Quirce: the jump-then-attack moves happen once, not twice.
+- [ ] N.8 Crisanta: parry and guard hit by the guest; with the True Heart on the host only, both get the second fight.
+- [ ] N.9 Escribar: he vanishes on every third hit on both screens; his death takes both players to the Last Son.
+- [ ] N.10 Last Son: the sword breaks on both; platforms move together.
+- [ ] N.11 An Amanecida: the prompt shows at the tomb and touching it does nothing; both arrive, with the same weapon; one win gives **one** reward to each.
+- [ ] N.12 Amanecida shield, dodge and parry by the guest show on the host's screen.
+- [ ] N.13 Laudes: weapons change together, the arena moves together.
+- [ ] N.14 Isidora: attacks fit the music on both screens.
+- [ ] N.15 Sierpes: the same head on both screens while the players are far apart.
+- [ ] N.16 Confessor arena (not shut): the prompt shows at the portal with `RB41` on; both arrive, waves come on both; one win upgrades the nail **once**.
+- [ ] N.17 Confessor arena with one player down at the last kill: they get up and are taken back within about 20 s.
+
 ## Open: two-player items (input on both sides at once)
 
 These waited for a second person. With the one-PC setup and T2 passing, you can run them alone (one controller per copy). Items that need three players (two guests in one parry) still wait.

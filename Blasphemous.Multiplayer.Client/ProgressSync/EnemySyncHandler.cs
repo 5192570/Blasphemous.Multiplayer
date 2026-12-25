@@ -86,6 +86,11 @@ public abstract class EnemySyncHandler : MonoBehaviour
     // existing hit-report path untouched.
     internal virtual bool OwnsUnattributedDeath => false;
 
+    // True when anything that damages this copy counts as the local player's hit: a shot the player
+    // knocked back or a prayer's projectile does not name the Penitent as its attacker. Other players'
+    // shots never damage this copy, so nothing is counted twice.
+    internal virtual bool OwnsEveryHit => false;
+
     internal virtual void ApplySpecialState(byte state, string authorityName) { }
 
     // Objects this enemy drops (EnemyPropEvent): op 0 = the authority spawned prop #index at a

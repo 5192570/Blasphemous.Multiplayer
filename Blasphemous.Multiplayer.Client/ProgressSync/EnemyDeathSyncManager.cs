@@ -67,7 +67,8 @@ public static class EnemyDeathSyncManager
 
         GameObject attacker = hit.AttackingEntity;
         Transform playerTransform = Core.Logic.Penitent.transform;
-        if (attacker == null || (attacker != Core.Logic.Penitent.gameObject && !attacker.transform.IsChildOf(playerTransform)))
+        bool playersOwnAttack = attacker != null && (attacker == Core.Logic.Penitent.gameObject || attacker.transform.IsChildOf(playerTransform));
+        if (!playersOwnAttack && !(EnemySyncManager.TryGetHandler(enemy, out EnemySyncHandler owner) && owner.OwnsEveryHit))
             return false;
 
         if (!EnemySyncManager.Supports(enemy) || enemy.Status.Dead)

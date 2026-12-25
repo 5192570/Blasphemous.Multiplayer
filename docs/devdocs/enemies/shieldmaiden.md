@@ -7,7 +7,7 @@
 | Status | Validated (user): B4 (first port), B23 (parry core) |
 | Combat | R G X (guards its front) |
 | Parry | two-way core (`3f85819`) |
-| Execution | disabled online |
+| Execution | disabled online by default; opt-in window untested ([PARRY_AND_EXECUTION.md](../architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs)) |
 | Reach rule | no |
 
 ## Vanilla

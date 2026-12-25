@@ -28,7 +28,7 @@ How enemies are shared between players. Per-enemy details are in [../enemies/](.
 | Peer snapshot timeout | 1 s |
 | Follower smoothing | time constant about 55 ms |
 
-A snapshot carries position, facing, health, a walking flag and one **SpecialState** byte whose meaning belongs to each handler (attack phase, parried, rolling, animator state...). Each handler checks its own values; the byte is not capped (history: capped 0–2 until protocol 17, 0–7 until 20, which silently dropped snapshots of the jumper and jar thrower).
+A snapshot carries position, facing, health, a walking flag and one **SpecialState** byte whose meaning belongs to each handler (attack phase, parried, rolling, animator state...). Each handler checks its own values; the byte is not capped, but `254` is reserved for an open execution window (history: capped 0–2 until protocol 17, 0–7 until 20, which silently dropped snapshots of the jumper and jar thrower).
 
 Followers trail the authority by the interval plus smoothing plus network. Players look tighter because they send every frame. Smoothing work is deferred ([BACKLOG.md](../BACKLOG.md#deferred)).
 
@@ -74,7 +74,7 @@ Trees that cache their first target (`GetTarget` under a once-only filter) chase
 
 | Helper | Role |
 | --- | --- |
-| `DisableExecutionOnline` (handler flag) | Execution off while connected: a killing hit just kills. Until the execution stage ([PARRY_AND_EXECUTION.md](PARRY_AND_EXECUTION.md)). |
+| `DisableExecutionOnline` (handler flag) | Execution off while connected: a killing hit just kills. Exception: a player with `coopExecutions` on ([PARRY_AND_EXECUTION.md](PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs)). |
 | `BlockFollowerBehaviourStart` / `EnemyFollowerBehaviourStartGuard` | Vanilla restarts trees after hurt, parry or `EnablePhysics`; a follower's tree must stay off. |
 | `SyncHitOnDamage` (handler flag) | Play the hit reaction (flash, hurt) on every copy. |
 | `EnemyParrySync` | Two-way parry core. |

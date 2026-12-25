@@ -12,6 +12,7 @@
         public bool enableFriendlyFire;
         public bool runInBackground;
         public bool openClosedBosses;
+        public bool coopExecutions;
         public SyncSettings syncSettings;
         public DeathSettings deathSettings;
 
@@ -27,6 +28,7 @@
             enableFriendlyFire = false;
             runInBackground = false;
             openClosedBosses = false;
+            coopExecutions = false;
             syncSettings = new SyncSettings();
             deathSettings = new DeathSettings();
         }

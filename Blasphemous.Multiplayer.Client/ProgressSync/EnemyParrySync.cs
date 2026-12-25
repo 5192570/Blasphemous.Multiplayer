@@ -151,7 +151,7 @@ internal sealed class EnemyParrySync
             EndMirror($"{owner} recovered", restore: true);
             return;
         }
-        // State 2 (executable) is not used by this core yet: execution stays off online.
+        // State 2 (executable) never gets here: EnemyExecutionSync takes it.
         if (state != EnemySyncHandler.CombatStateParried) return;
         if (_mirroring)
         {
@@ -188,6 +188,16 @@ internal sealed class EnemyParrySync
         if (!_presentation.ApplyParriedHit()) return;
         EndOwnedParry(byAuthority: true);
         SharedDiagnosticLogger.Info($"[CombatStateSync] {Label} own parry ended by the authority's hit");
+    }
+
+    /// <summary>
+    /// An execution opened on this enemy (<see cref="EnemyExecutionSync"/>) and replaces the stagger. The owner's
+    /// report of the window stands for the parry's end, so nothing is reported here.
+    /// </summary>
+    internal void OnExecutionWindow(bool nativeWindow)
+    {
+        EndMirror("execution opened", restore: !nativeWindow);
+        _ownsLocalParry = false;
     }
 
     internal void OnDeath()

@@ -7,7 +7,7 @@
 | Status | Validated (user): B9 (own two-way parry), B20 (parry core), except the two-person items |
 | Combat | R X |
 | Parry | two-way core (`fb505d5`) |
-| Execution | disabled online |
+| Execution | disabled online by default; opt-in window untested ([PARRY_AND_EXECUTION.md](../architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs)) |
 | Reach rule | no |
 
 ## Vanilla

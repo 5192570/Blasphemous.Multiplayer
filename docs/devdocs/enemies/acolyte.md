@@ -7,7 +7,7 @@
 | Status | Validated (user), both variants. Parry core: validated for `acolyte` (B24); `acolyteb` parry and the log item open. Reach rule turn validated (B25) |
 | Combat | `acolyte` R X; `acolyteb` H X (its attack is Heavy, so a parry becomes a guard slide, user-observed) |
 | Parry | two-way core (`8413bd0`) |
-| Execution | disabled online |
+| Execution | disabled online by default; opt-in window untested ([PARRY_AND_EXECUTION.md](../architecture/PARRY_AND_EXECUTION.md#execution-window-enemyexecutionsynccs)) |
 | Reach rule | yes |
 
 ## Vanilla

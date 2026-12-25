@@ -18,7 +18,7 @@ Base mod messages (0–13: position, animation, direction, scenes, skin, team, c
 | 22 | `SceneAuthority` | server → clients | who is each scene's authority, and the epoch |
 | 23 | `EnemyDamageReport` | follower → authority | a follower's hit |
 | 24 | `EnemyStateReport` | owner → authority | combat state 0/1/2 ([PARRY_AND_EXECUTION.md](PARRY_AND_EXECUTION.md)); also the drowned corpse's "sunk by a hit" |
-| 25 | `EnemyExecutionStarted` | owner → scene | finisher presentation (WheelCarrier) |
+| 25 | `EnemyExecutionStarted` | owner → scene | finisher presentation (any executable enemy) |
 | 26 | `EnemyDebugSpawn` | client → server → scene | debug spawn (op 0) and clear (op 1) ([DEBUG_TOOLS.md](DEBUG_TOOLS.md)) |
 | 27 | `BreakableBroken` | any → scene | decor breakable broken ([WORLD_SYNC.md](WORLD_SYNC.md)) |
 | 28 | `EnemyHeadSpawn` | authority → scene | a head thrower's head, with its ID |

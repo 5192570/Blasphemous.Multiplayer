@@ -1,4 +1,5 @@
 ﻿using Blasphemous.ModdingAPI;
+using Blasphemous.Multiplayer.Client.Coop;
 using Blasphemous.Multiplayer.Client.Data;
 using Blasphemous.Multiplayer.Client.PvP.Models;
 using Blasphemous.Multiplayer.Common.Enums;
@@ -14,6 +15,7 @@ namespace Blasphemous.Multiplayer.Client.Players
     {
         private PlayerStatus playerStatus;
         private bool playerDead = false;
+        private readonly DeathAnimationPlayer _rising = new DeathAnimationPlayer();
 
         private SpriteRenderer CharacterRenderer { get; set; }
 
@@ -83,6 +85,7 @@ namespace Blasphemous.Multiplayer.Client.Players
         {
             set
             {
+                _rising.Stop(CharacterAnim);
                 // If this player was previously assumed dead but now they are receiving another anim, turn them alive again
                 if (playerDead)
                 {
@@ -248,8 +251,22 @@ namespace Blasphemous.Multiplayer.Client.Players
         }
 
         // Check if death animation is playing
+        /// <summary>Shows this player getting up: their own next animation ends it.</summary>
+        public void Rise()
+        {
+            if (!playerDead) return;
+            _rising.Start(CharacterAnim.GetCurrentAnimatorStateInfo(0).shortNameHash);
+            CharacterAnim.enabled = true;
+        }
+
         private void Update()
         {
+            // Stays on the standing first frame until the player's own animation arrives.
+            if (_rising.Active)
+            {
+                if (!_rising.Advance(CharacterAnim)) CharacterAnim.speed = 0f;
+                return;
+            }
             AnimatorStateInfo state = CharacterAnim.GetCurrentAnimatorStateInfo(0);
             if (!playerDead && state.normalizedTime >= 0.95f && (state.IsName("Death") || state.IsName("Death Spike") || state.IsName("Death Fall") || state.IsName("Grounding Over")))
             {

@@ -1,4 +1,6 @@
 using Framework.Managers;
+using Rewired;
+using Tools.UI;
 using UnityEngine;
 
 namespace Blasphemous.Multiplayer.Client.Coop;
@@ -8,6 +10,7 @@ internal class CoopDeathDisplay : MonoBehaviour
 {
     private const float Width = 520f;
     private const float BarWidth = 260f;
+    private const float GlyphSize = 30f;
     private GUIStyle _style;
 
     private void OnGUI()
@@ -22,7 +25,8 @@ internal class CoopDeathDisplay : MonoBehaviour
         {
             Line(ref y, BossRooms.IsClosed(death.PromptDoor.targetScene) ? Text("bossclosed") :
                 !death.PromptReady ? Text("bosswait") :
-                death.IsHost ? Text("bossenter") : $"{Text("bosshost")} {death.HostName}");
+                death.IsHost ? Text("bossenter") : $"{Text("bosshost")} {death.HostName}",
+                death.PromptReady && death.IsHost);
             if (death.EnterProgress > 0f) Bar(ref y, death.EnterProgress);
         }
         else if (death.Downed)
@@ -32,7 +36,7 @@ internal class CoopDeathDisplay : MonoBehaviour
             if (reviver != null) Bar(ref y, death.IncomingProgress);
             if (death.CanGiveUp)
             {
-                Line(ref y, $"{Text("giveup")} ({Text("charges")}: {death.ChargesLeft})");
+                Line(ref y, $"{Text("giveup")} ({Text("charges")}: {death.ChargesLeft})", true);
                 if (death.GiveUpProgress > 0f) Bar(ref y, death.GiveUpProgress);
             }
         }
@@ -42,7 +46,7 @@ internal class CoopDeathDisplay : MonoBehaviour
         }
         else if (death.ReviveTargetName != null && (death.Reviving || death.ReviveProgress > 0f || IsNearTarget(death)))
         {
-            Line(ref y, $"{Text("revive")} {death.ReviveTargetName}");
+            Line(ref y, $"{Text("revive")} {death.ReviveTargetName}", true);
             Bar(ref y, death.ReviveProgress);
         }
     }
@@ -56,8 +60,41 @@ internal class CoopDeathDisplay : MonoBehaviour
 
     private static string Text(string key) => Main.Multiplayer.LocalizationHandler.Localize(key);
 
-    private void Line(ref float y, string text)
+    // The game's own glyph for Interact, for whichever controller is in use.
+    private void DrawInteractGlyph(float right, float centreY)
     {
+        if (!ReInput.isReady) return;
+        InputAction action = ReInput.mapping.GetAction(CoopDeathManager.InteractAction);
+        if (action == null) return;
+        ActionElementMap map = Core.ControlRemapManager.FindLastElementMapByInputAction(action, AxisRange.Positive, Core.Input.ActiveController);
+        if (map == null) return;
+        ButtonDescription button = InputIcon.GetButtonDescriptionByButtonKey(map.elementIdentifierName);
+
+        float width = GlyphSize;
+        if (button.icon != null)
+        {
+            Rect source = button.icon.textureRect;
+            width = GlyphSize * source.width / source.height;
+        }
+        float labelWidth = string.IsNullOrEmpty(button.text) ? 0f : _style.CalcSize(new GUIContent(button.text)).x;
+        width = Mathf.Max(width, labelWidth + 8f);
+        Rect rect = new Rect(right - width, centreY - GlyphSize / 2f, width, GlyphSize);
+
+        GUI.color = Color.white;
+        if (button.icon != null)
+        {
+            Texture2D texture = button.icon.texture;
+            Rect source = button.icon.textureRect;
+            GUI.DrawTextureWithTexCoords(rect, texture, new Rect(source.x / texture.width, source.y / texture.height,
+                source.width / texture.width, source.height / texture.height));
+        }
+        if (labelWidth > 0f) GUI.Label(rect, button.text, _style);
+    }
+
+    private void Line(ref float y, string text, bool interact = false)
+    {
+        if (interact)
+            DrawInteractGlyph((Screen.width - _style.CalcSize(new GUIContent(text)).x) / 2f - 8f, y + 14f);
         Rect rect = new Rect((Screen.width - Width) / 2f, y, Width, 28f);
         GUI.color = Color.black;
         GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), text, _style);

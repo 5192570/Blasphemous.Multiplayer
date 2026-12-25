@@ -92,6 +92,42 @@ internal static class CoopDeathMenuResetPatch
     }
 }
 
+// "kill player prieudieu" must respawn at the shrine, not leave a downed body.
+[HarmonyPatch(typeof(Gameplay.UI.Console.Kill), "KillPlayer")]
+internal static class CoopDeathForcedKillPatch
+{
+    [HarmonyPrefix]
+    private static void Prefix(bool forceInPrieudieu)
+    {
+        if (CoopDeathAccess.Manager != null) CoopDeathAccess.Manager.ForcedRespawn = forceInPrieudieu;
+    }
+
+    [HarmonyFinalizer]
+    private static void Finalizer()
+    {
+        if (CoopDeathAccess.Manager != null) CoopDeathAccess.Manager.ForcedRespawn = false;
+    }
+}
+
+// The game's "kill all" hits the player with no attacker, which throws and stops the loop there.
+[HarmonyPatch(typeof(Gameplay.UI.Console.Kill), "KillAll")]
+internal static class CoopDeathKillAllPatch
+{
+    [HarmonyPrefix]
+    private static void Prefix(ref Entity[] entities, out PenitentEntity __state)
+    {
+        PenitentEntity player = Core.Logic.Penitent;
+        __state = Array.IndexOf(entities, player) >= 0 ? player : null;
+        if (__state != null) entities = Array.FindAll(entities, entity => entity != player);
+    }
+
+    [HarmonyPostfix]
+    private static void Postfix(PenitentEntity __state)
+    {
+        if (__state != null) __state.KillInstanteneously();
+    }
+}
+
 // A downed body takes no hits (a trap under it would otherwise hit it forever).
 [HarmonyPatch]
 internal static class CoopDeathNoDamagePatch

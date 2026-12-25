@@ -34,6 +34,14 @@ Nobody may be anywhere but the boss room while its fight runs. Code: `Coop/BossR
 - A boss whose sync is missing or untested keeps its doors shut, with a message (`BossRooms.Closed`; now Ten Piedad). The client setting `openClosedBosses` (default false) opens them for testing.
 - Not covered: Amanecidas, Laudes, Perpetva and Confessor arenas are not in the table (their fights still forbid giving up and leaving).
 
+## Getting up
+
+A revive plays the held death state backwards over a second (`Coop/DeathAnimationPlayer.cs`), input blocked. A proof of concept the user asked for. The reviver sees it on the teammate's puppet; a third player sees them pop up.
+
+## Debug commands
+
+`kill player` downs. `kill player prieudieu` goes straight to the shrine, spending no self-resurrection charge. `kill all` acts on the game it is typed in: its enemies die and its own player is downed (the game's own command throws on the player, so the mod handles the player separately).
+
 ## Known limits
 
 - A boss that is not synced only dies on the killer's screen, so it does not get a downed teammate up.

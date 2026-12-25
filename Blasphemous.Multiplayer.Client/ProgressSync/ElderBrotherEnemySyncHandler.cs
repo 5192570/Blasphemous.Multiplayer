@@ -69,6 +69,8 @@ public sealed class ElderBrotherEnemySyncHandler : EnemySyncHandler
     {
         bool promoted = authority && !_isAuthority;
         _isAuthority = authority;
+        // The jump that was being wound up never comes. One already in the air lands by itself.
+        if (promoted && !IsDead && _jumpReplay == null && Time.time >= _introUntil) _boss.AnimatorInyector.SetMidAir(false);
         // A copy that just took over would attack at once, possibly in the middle of a replay.
         if (promoted && !IsDead && _behaviour.currentState == ElderBrotherBehaviour.BOSS_STATES.AVAILABLE_FOR_ACTION)
             StartWaitingPeriod?.Invoke(_behaviour, new object[] { PromotionPause });
@@ -137,7 +139,7 @@ public sealed class ElderBrotherEnemySyncHandler : EnemySyncHandler
         int kind = index & 7;
         SharedDiagnosticLogger.Info($"[BossSync] Replaying kind={kind} position={position} from {sourcePlayerName}");
         // The room's own intro has not finished on this copy: the authority's fight takes over.
-        _introUntil = 0f;
+        if (Time.time < _introUntil) CutIntro();
         Vector3 here = new Vector3(position.x, position.y, _boss.transform.position.z);
         switch (kind)
         {
@@ -164,6 +166,18 @@ public sealed class ElderBrotherEnemySyncHandler : EnemySyncHandler
                 Smash(kind == SmashRight ? Vector3.right : Vector3.left);
                 break;
         }
+    }
+
+    // Stops vanilla's intro jump, which would otherwise pull the boss away later, and does what its end does.
+    private void CutIntro()
+    {
+        _introUntil = 0f;
+        _behaviour.StopAllCoroutines();
+        _behaviour.jumpAttack.StopJump();
+        _behaviour.jumpAttack.StopAllCoroutines();
+        _boss.AnimatorInyector.SetMidAir(false);
+        _behaviour.StartBehaviour();
+        StartWaitingPeriod?.Invoke(_behaviour, new object[] { 1f });
     }
 
     private void Smash(Vector3 direction)

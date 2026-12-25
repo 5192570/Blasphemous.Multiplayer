@@ -375,6 +375,7 @@ public class Server
         }
 
         current.sceneName = nextScene;
+        current.enteringBossRoom = false;
         sendPlayerEnterScene(playerIp);
         ApplySceneAuthorityUpdates(_sceneAuthority.Enter(playerIp, current.name, current.sceneName));
     }
@@ -1586,8 +1587,9 @@ public class Server
         Logger.Info($"{host.name} starts the boss fight in {scene}");
         foreach (KeyValuePair<string, PlayerInfo> pair in connectedPlayers)
         {
-            if (pair.Value.lifeState != PlayerLifeState.Absent && pair.Value.sceneName != scene)
-                Send(pair.Key, getLifePacket(host, LifeOp.BossEntry, entry), NetworkType.PlayerLife);
+            if (pair.Value.lifeState == PlayerLifeState.Absent || pair.Value.sceneName == scene) continue;
+            pair.Value.enteringBossRoom = true;
+            Send(pair.Key, getLifePacket(host, LifeOp.BossEntry, entry), NetworkType.PlayerLife);
         }
     }
 
@@ -1600,6 +1602,7 @@ public class Server
         {
             if (other != current && other.inBossFight && other.sceneName == _bossScene)
             {
+                current.enteringBossRoom = true;
                 Send(playerIp, getLifePacket(other, LifeOp.BossEntry, _bossEntry), NetworkType.PlayerLife);
                 return;
             }
@@ -1627,6 +1630,7 @@ public class Server
         if (current.lifeState != state)
             Logger.Info($"{current.name} is now {state}");
         current.lifeState = state;
+        if (state != PlayerLifeState.Alive) current.enteringBossRoom = false;
 
         // Sent even when unchanged: it costs little and repairs a client that missed one.
         foreach (string ip in connectedPlayers.Keys)
@@ -1673,7 +1677,9 @@ public class Server
         if (!downed.inBossFight) return false;
         foreach (PlayerInfo other in connectedPlayers.Values)
         {
-            if (other.lifeState == PlayerLifeState.Alive && downed.isInSameScene(other))
+            if (other.lifeState != PlayerLifeState.Alive) continue;
+            // A teammate who is still loading the room will be there to help.
+            if (downed.isInSameScene(other) || (other.enteringBossRoom && downed.sceneName == _bossScene))
                 return false;
         }
         return true;

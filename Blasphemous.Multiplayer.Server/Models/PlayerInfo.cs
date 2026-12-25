@@ -19,6 +19,8 @@ public class PlayerInfo
 
     public PlayerLifeState lifeState;
     public bool inBossFight;
+    /// <summary>Sent to the boss room and still loading it.</summary>
+    public bool enteringBossRoom;
 
     public PlayerInfo(string name, byte team)
     {

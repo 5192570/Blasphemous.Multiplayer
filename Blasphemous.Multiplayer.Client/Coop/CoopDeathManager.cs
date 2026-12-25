@@ -307,10 +307,10 @@ public class CoopDeathManager
         Log($"going into {scene}");
     }
 
-    // Waits out a level load, a pause or a menu.
+    // Waits out a level load, a pause or a menu, and being down (the new room would stand this player up).
     private void UpdateFollow()
     {
-        if (_followScene == null || _following || Time.unscaledTime < _followAfter || Time.timeScale <= 0f ||
+        if (_followScene == null || _following || Downed || Stuck || Time.unscaledTime < _followAfter || Time.timeScale <= 0f ||
             Core.Input.HasBlocker("DOOR") || Core.Logic.Penitent.Status.Dead) return;
         _following = true;
         Core.SpawnManager.SpawnFromDoor(_followScene, _followTarget, true);
@@ -573,6 +573,9 @@ public class CoopDeathManager
     private void UpdateReviving(PenitentEntity penitent)
     {
         _reviving = false;
+        // Out of reach keeps the progress; getting up, by whatever means, ends it.
+        if (_targetName != null && Main.Multiplayer.OtherPlayerManager.FindActivePlayer(_targetName)?.LifeState != PlayerLifeState.Downed)
+            ResetRevive();
         OtherPlayerScript body = NearestDownedTeammate(penitent);
         string name = body == null ? null : body.PlayerName;
         if (name != null && name != _targetName)
@@ -672,6 +675,7 @@ public class CoopDeathManager
         ReleaseToVanilla("disconnected");
         _chargesUsed = 0;
         _hostName = null;
+        _followScene = null;
         PromptDoor = null;
         ResetRevive();
     }

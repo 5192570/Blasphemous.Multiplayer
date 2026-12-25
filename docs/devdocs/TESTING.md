@@ -88,6 +88,18 @@ Back up both saves first, so the fight can be repeated. Both players rest at the
 - [ ] W.4 Hits from either player lower the same HP bar.
 - [ ] W.5 Killed by the host, then (from the backup) by the guest: it dies once on both screens, the life bar and music end, and the room opens.
 
+## Open: second boss (Ten Piedad)
+
+Its doors are shut by default: with both games closed, set `openClosedBosses` to true in both copies' `Multiplayer.cfg`. Back up both saves first. Details: [enemies/pietymonster.md](enemies/pietymonster.md).
+
+- [ ] P.1 The intro plays on both screens and the fight starts on both.
+- [ ] P.2 It walks and turns the same on both screens, and goes after whoever is nearer (it can take 3 s to change its mind).
+- [ ] P.3 Stomp and claw: same side and timing; each hurts only the player it hits. With player 1 far away it still attacks player 2 at its feet.
+- [ ] P.4 Ground smash after losing life: once per threshold on both screens, roots in the same places.
+- [ ] P.5 Spit (stay far after two stomps): thorns land in the same places. A thorn or bush broken on one screen disappears on the other.
+- [ ] P.6 Hits from either player lower the same HP bar; it dies once on both screens and the room opens.
+- [ ] P.7 Player 1 leaves the game mid-fight: player 2's copy keeps fighting.
+
 ## Open: two-player items (input on both sides at once)
 
 These waited for a second person. With the one-PC setup and T2 passing, you can run them alone (one controller per copy). Items that need three players (two guests in one parry) still wait.
@@ -106,7 +118,7 @@ Try `spawn bellghost` anywhere first; the authored ones are in Mercy Dreams.
 - [ ] G.2 It goes after whoever is nearer, and its shot flies on both screens and hurts only the player it hits.
 - [ ] G.3 Hits from either player count; it dies once on both screens.
 - [ ] G.4 The host leaves the room: the other player's copy takes over and keeps moving.
-- [ ] G.5 Ten Piedad's doors (from Mercy Dreams and from the other side) stay shut and show the message.
+- [ ] G.5 Ten Piedad's doors (from Mercy Dreams and from the other side) stay shut and show the message (with `openClosedBosses` false).
 
 ## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
 

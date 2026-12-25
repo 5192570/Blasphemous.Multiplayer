@@ -5,6 +5,7 @@ One page: where work stands and what comes next. Replace it each session; never 
 ## Where we are
 
 - **Co-op death** (branch `claude/project-thread-7nt3vl`, on top of the first boss branch): implemented with the boss room host prompt, **untested in game**, protocol 23 ([architecture/DEATH.md](architecture/DEATH.md); test items D.1 to D.10 in [TESTING.md](TESTING.md)). The notes below predate it.
+- **Ten Piedad** (branch `claude/project-thread-fhk846`): synced, **untested in game**, no protocol change. Doors shut unless `openClosedBosses` is set ([enemies/pietymonster.md](enemies/pietymonster.md); test items P.1 to P.7).
 - **Branch:** `claude/project-thread-0vx1xs` (continues `claude/exciting-babbage-t7cn3q`). It also contains `claude/project-thread-7lu98t` (Warden, co-op death, bell ghost: untested in game). **Protocol 23** (rebuild the server after a pull that bumps it; [architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
 - **Enemies:** 27 pages in [enemies/](enemies/README.md), all synced; status per enemy in the table there.
 - **Parry core** ([architecture/PARRY_AND_EXECUTION.md](architecture/PARRY_AND_EXECUTION.md)): Legionary, vicious dasher, both flagellants, shield maiden and acolyte are on it and passed their one-person tests. The two-person items wait for a second player ([TESTING.md](TESTING.md)).

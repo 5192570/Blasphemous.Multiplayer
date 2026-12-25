@@ -11,6 +11,7 @@ All 34 debug spawn targets are synced and spawn offline and online (user). "Vali
 | [Acolyte](acolyte.md) | `acolyte`, `acolyteb` | R X / H X | core | Validated; parry core validated for `acolyte` | `acolyteb` parry, log item, reach checks |
 | [Axe roller](axeroller.md) | `axeroller` | X | — | Validated | — |
 | [Bell ghost](bellghost.md) | `bellghost` | — | — | Untested | [../TESTING.md](../TESTING.md) G.1 to G.4 |
+| [Warden of the Silent Sorrow](elderbrother.md) (boss) | — | — | — | Untested; doors open | [../TESTING.md](../TESTING.md) W.1 to W.5 |
 | [Ten Piedad](pietymonster.md) (boss) | — | — | — | Untested; doors shut by default | [../TESTING.md](../TESTING.md) P.1 to P.7 |
 | [Bell carrier](bellcarrier.md) | `bellcarrier` | front guard | — | Validated | wall crash retest |
 | [Bishop](bishop.md) | `bishop` | X | — | Validated | — |

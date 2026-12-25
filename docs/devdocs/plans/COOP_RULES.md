@@ -1,6 +1,6 @@
 # Co-op rules (plan)
 
-**Status:** notes from the user, not implemented. Item 2 has a first investigation and a proposed plan (R0–R3); each item still needs the user's agreement before code.
+**Status:** item 1 works today apart from its config toggle, which is not built. Item 2 is implemented as the host's prompt, untested; the R0 to R3 plan below is kept as the record. New work still needs the user's agreement before code.
 
 ## 1. Prie Dieu world reset needs everyone in the same room
 

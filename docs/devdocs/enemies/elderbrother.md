@@ -15,7 +15,7 @@
 - Each client plays the intro from its own scene script.
 
 ## Known limits
-- No boss room lock yet ([../plans/COOP_RULES.md](../plans/COOP_RULES.md)): enter together.
+- Entry is through the host's prompt once everyone is there ([../architecture/DEATH.md](../architecture/DEATH.md#boss-rooms-user), untested).
 - A player who enters mid-fight plays the intro until the authority's next action.
 - If the authority dies, the hand-over happens only when it leaves the room ([../BACKLOG.md](../BACKLOG.md#open-issues)).
 

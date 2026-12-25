@@ -4,7 +4,7 @@ Only **open** items live here. When an item passes, tick it, and at the next tid
 
 ## Setup
 
-- **Build:** the branch head (`claude/exciting-babbage-t7cn3q`). Rebuild the server after a protocol bump ([architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
+- **Build:** the head of the branch [HANDOFF.md](HANDOFF.md) names. Rebuild the server after a protocol bump ([architecture/PROTOCOL.md](architecture/PROTOCOL.md)).
 - **Players:** host = Astroprof (enters rooms first, so scene authority), guest = Cracky (follower). The two players need different names.
 - **One PC, two copies** (current setup, since the move to Linux; the old Windows main PC plus VM pair is retired):
   - Nobara 44, RTX 3060, main screen 2560x1080 with an ultrawide mod. The native Linux game (`Blasphemous.x86_64`, not Proton) at `/mnt/garage/Games/Steam Library Linux/steamapps/common/Blasphemous` (path with spaces, NTFS drive).

@@ -1,15 +1,15 @@
 # Multiplayer Configuration Settings
 
-### Server:
-- These settings can be passed as command line arguments
+### Server
+- These are command line arguments of `blas1mpserver`
 
 | Setting | Description | Default |
 | ------- | ----------- | :-----: |
-| -port | The port to start the server on | 27051 |
-| -max-players | The maximum number of players to allow on the server| 10 |
-| -password | The password for players to join the server | "" |
+| -p | The port to start the server on | 27051 |
+| -mp | The maximum number of players to allow on the server | 10 |
+| -ps | The password for players to join the server | "" |
 
-### Client:
+### Client
 - These settings can be modified in the 'Modding/config/Multiplayer.cfg' file
 
 | Setting | Description | Default |
@@ -32,3 +32,12 @@
 | deathSettings.reviveDecayPerSecond | Then the fraction of the bar lost per second | 0.2 |
 | deathSettings.selfResurrectCharges | Self-resurrections between world resets | 1 |
 | deathSettings.giveUpSeconds | Time to hold Interact to give up | 5 |
+
+### Client, BepInEx settings
+- These are in the game folder's `BepInEx/config/Blasphemous.Multiplayer.Client.cfg`, section `General`. The file appears after the first start with the mod
+
+| Setting | Description | Default |
+| ------- | ----------- | :-----: |
+| RunInBackground | Keep the game running while its window is not focused | true |
+| AcceptInputInBackground | Keep reading the controller while the window is not focused, to play two copies on one PC. Keyboard and mouse are switched off while unfocused. Needs RunInBackground. Untested | false |
+| AutoConnect | Connect to the last used server when the first save is loaded | false |

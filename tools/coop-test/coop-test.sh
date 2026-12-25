@@ -126,7 +126,11 @@ main() {
     local terminal
     terminal="$(stty -g 2>/dev/null || true)"
     start_games &
+    local helpers=$!
     stop_server_after_games "$server_dir/blas1mpserver -p $PORT" &
+    helpers+=" $!"
+    # Otherwise a start_games still waiting for player 1 would add a second player 2 to the next run.
+    trap "kill $helpers 2>/dev/null || true" EXIT
     step "Starting the server on port $PORT (Esc stops it)"
     "$server_dir/blas1mpserver" -p "$PORT" | tee "$repo/publish/server.log" || true
     # The server changes the terminal's settings to read single keys.
@@ -148,6 +152,8 @@ start_games() {
 
     # BepInEx starts a new log each run and writes this line once the mods are loaded.
     for (( i = 0; i < PLAYER1_TIMEOUT; i++ )); do
+        # $$ is the main script: without it this run is over, however it ended.
+        kill -0 $$ 2>/dev/null || return 0
         if [[ "$log" -nt "$started" ]] && grep -qs 'Chainloader startup complete' "$log"; then
             local first
             first="$(game_windows | head -n 1)"
@@ -176,10 +182,13 @@ wait_for_player2() {
 }
 
 # Process IDs of the running games, found by what they execute (wrappers only name the game).
+# A game that crashes while closing can leave a copy of itself behind that has no window, a single
+# thread and ignores SIGTERM. That is not a running game: a real one has dozens of threads.
 game_pids() {
     local p
     for p in /proc/[0-9]*; do
-        if [[ "$(readlink "$p/exe" 2>/dev/null)" == */Blasphemous.x86_64 ]]; then echo "${p#/proc/}"; fi
+        if [[ "$(readlink "$p/exe" 2>/dev/null)" == */Blasphemous.x86_64 ]] &&
+            ! grep -qs '^Threads:[[:space:]]*1$' "$p/status"; then echo "${p#/proc/}"; fi
     done
 }
 

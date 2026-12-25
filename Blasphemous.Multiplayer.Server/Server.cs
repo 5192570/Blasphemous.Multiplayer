@@ -931,7 +931,7 @@ public class Server
             string name = player.Value.name;
             ushort ping = player.Value.ping;
 
-            bytes.Add((byte)name.Length);
+            bytes.Add((byte)Encoding.UTF8.GetByteCount(name));
             bytes.AddRange(Encoding.UTF8.GetBytes(name));
             bytes.AddRange(BitConverter.GetBytes(ping));
         }

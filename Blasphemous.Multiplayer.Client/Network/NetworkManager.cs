@@ -462,13 +462,13 @@ namespace Blasphemous.Multiplayer.Client.Network
             var bytes = new List<byte>();
             bytes.Add(Protocol.VERSION);
 
-            bytes.Add((byte)room.Length);
+            bytes.Add((byte)Encoding.UTF8.GetByteCount(room));
             bytes.AddRange(Encoding.UTF8.GetBytes(room));
 
-            bytes.Add((byte)player.Length);
+            bytes.Add((byte)Encoding.UTF8.GetByteCount(player));
             bytes.AddRange(Encoding.UTF8.GetBytes(player));
 
-            bytes.Add((byte)password.Length);
+            bytes.Add((byte)Encoding.UTF8.GetByteCount(password));
             if (password.Length > 0)
                 bytes.AddRange(Encoding.UTF8.GetBytes(password));
 

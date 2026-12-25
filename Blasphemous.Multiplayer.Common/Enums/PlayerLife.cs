@@ -29,4 +29,6 @@ public enum LifeOp
     BossEntry = 5,
     // Server only: the named player is the host.
     Host = 6,
+    // Client: scene, x, y where a boss cutscene started. Server (to the others): gather there.
+    Gather = 7,
 }

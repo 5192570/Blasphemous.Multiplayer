@@ -193,3 +193,24 @@ internal static class CoopDeathBossPatch
     [HarmonyPostfix]
     private static void Postfix() => CoopDeathAccess.Manager?.OnBossDefeated();
 }
+
+// The two ways a scene script takes control for a cutscene.
+[HarmonyPatch(typeof(Tools.PlayMaker.Action.InputBlock), nameof(Tools.PlayMaker.Action.InputBlock.OnEnter))]
+internal static class CoopCutsceneInputPatch
+{
+    [HarmonyPostfix]
+    private static void Postfix(Tools.PlayMaker.Action.InputBlock __instance)
+    {
+        if (__instance.active.Value) CoopDeathAccess.Manager?.OnSceneCutscene(__instance.inputBlockName.Value);
+    }
+}
+
+[HarmonyPatch(typeof(Gameplay.UI.Widgets.CinematicBars), nameof(Gameplay.UI.Widgets.CinematicBars.CinematicMode))]
+internal static class CoopCutsceneBarsPatch
+{
+    [HarmonyPostfix]
+    private static void Postfix(bool active)
+    {
+        if (active) CoopDeathAccess.Manager?.OnSceneCutscene("CINEMATIC_MODE");
+    }
+}

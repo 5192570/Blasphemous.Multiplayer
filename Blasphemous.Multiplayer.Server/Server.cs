@@ -1520,6 +1520,18 @@ public class Server
                 EnterBossRoom(playerIp, data);
                 break;
 
+            case LifeOp.Gather:
+                // To everyone else: a teammate still loading into the room is not listed there yet.
+                if (data.Length < 2 || current.lifeState != PlayerLifeState.Alive) return;
+                byte[] place = new byte[data.Length - 1];
+                Array.Copy(data, 1, place, 0, place.Length);
+                foreach (string ip in connectedPlayers.Keys)
+                {
+                    if (ip != playerIp)
+                        Send(ip, getLifePacket(current, LifeOp.Gather, place), NetworkType.PlayerLife);
+                }
+                break;
+
             case LifeOp.ReviveProgress:
                 if (data.Length < 3 || !TryFindDownedTeammate(current, data, 2, out string progressIp)) return;
                 Send(progressIp, getLifePacket(current, LifeOp.ReviveProgress, data[1]), NetworkType.PlayerLife);

@@ -82,6 +82,7 @@ A ground enemy that sees a player it cannot walk to (ledge, gap, more than 4 uni
 
 Back up both saves first, so the fight can be repeated. Both players rest at the shrine before the arena, then walk in together, host first. Details: [enemies/elderbrother.md](enemies/elderbrother.md).
 
+- [ ] W.0 One player walks into the trigger while the other hangs back: the other is moved there and both cutscenes play together; nobody can move or hit the boss early (log: `cutscene in ... calling the others`, `moved to the cutscene`).
 - [ ] W.1 Intro plays on both screens and the fight starts on both.
 - [ ] W.2 Jump slam: same landing spot on both screens; it can jump at the guest; it hurts only the player it hits.
 - [ ] W.3 Ground smash: same side and timing on both screens; each player can be hit and can jump it.

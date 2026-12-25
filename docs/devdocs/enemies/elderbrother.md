@@ -12,11 +12,11 @@
 - The authority picks actions and sends wind-up and launch/smash as prop events (op 0, index = sequence * 8 + kind). No protocol change.
 - Followers refuse `LaunchAction`, replay the events with the vanilla attacks (damage to their own player) and hold their snapshot position during the intro and jumps.
 - The jump aims at the authority's committed (nearest) player.
-- Each client plays the intro from its own scene script.
+- Each client plays the intro from its own scene script. When one starts a cutscene in a live boss room, the others are moved to the same spot so theirs starts too (`LifeOp.Gather`, all boss rooms; untested).
 
 ## Known limits
 - No boss room lock yet ([../plans/COOP_RULES.md](../plans/COOP_RULES.md)): enter together.
-- A player who enters mid-fight plays the intro until the authority's next action.
+- A player who joins a fight already running still plays the intro until the authority's next action.
 - If the authority dies, the hand-over happens only when it leaves the room ([../BACKLOG.md](../BACKLOG.md#open-issues)).
 
 ## Logs

@@ -334,8 +334,77 @@ public class CoopDeathManager
         Core.SpawnManager.SpawnFromDoor(_followScene, _followTarget, true);
     }
 
+    #region Boss cutscene gathering
+
+    // A boss intro starts where one player walks in, and only on that player's copy. The others are
+    // moved to the same spot, so their own copy of the trigger starts it at the same moment.
+    private const float GatherWaitSeconds = 10f;
+    private const float GatherQuietSeconds = 5f;
+    private const float GatherStep = 0.5f;
+
+    private string _foughtScene;
+    private string _sceneBlocker;
+    private float _gatherSentAt = float.NegativeInfinity;
+    private string _gatherScene;
+    private Vector2 _gatherPoint;
+    private float _gatherUntil;
+
+    /// <summary>A scene script took control away (a cutscene) in a boss room whose fight has not begun.</summary>
+    internal void OnSceneCutscene(string blocker)
+    {
+        string scene = BossRooms.CurrentScene;
+        PenitentEntity penitent = Core.Logic.Penitent;
+        // _foughtScene: the cutscene after the boss dies must not pull anyone.
+        if (!RulesApply() || penitent == null || penitent.Status.Dead || Downed || Stuck || !Main.Multiplayer.CurrentlyInLevel ||
+            !BossRooms.IsLive(scene) || scene == _foughtScene || BossRooms.IsFightRunning() || Core.Input.HasBlocker("DOOR")) return;
+        _sceneBlocker = blocker;
+        _gatherScene = null;
+        if (Time.unscaledTime - _gatherSentAt < GatherQuietSeconds) return;
+        _gatherSentAt = Time.unscaledTime;
+
+        // A step further in, so that the others land well inside the trigger.
+        float ahead = penitent.Status.Orientation == EntityOrientation.Right ? GatherStep : -GatherStep;
+        using MemoryStream stream = new MemoryStream();
+        using BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8);
+        writer.Write(scene);
+        writer.Write(penitent.transform.position.x + ahead);
+        writer.Write(penitent.transform.position.y);
+        Send(LifeOp.Gather, stream.ToArray());
+        Log($"cutscene in {scene} ({blocker}): calling the others to {penitent.transform.position}");
+    }
+
+    private void ReceiveGather(string playerName, byte[] data, int start)
+    {
+        // This copy started its own cutscene just now.
+        if (Time.unscaledTime - _gatherSentAt < GatherQuietSeconds) return;
+        using MemoryStream stream = new MemoryStream(data, start, data.Length - start);
+        using BinaryReader reader = new BinaryReader(stream, Encoding.UTF8);
+        _gatherScene = reader.ReadString();
+        _gatherPoint = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+        _gatherUntil = Time.unscaledTime + GatherWaitSeconds;
+        Log($"{playerName} started the cutscene in {_gatherScene}");
+    }
+
+    // Waits for this copy to finish walking in.
+    private void UpdateGather()
+    {
+        if (_gatherScene == null) return;
+        if (Time.unscaledTime > _gatherUntil) { _gatherScene = null; return; }
+        PenitentEntity penitent = Core.Logic.Penitent;
+        if (!Main.Multiplayer.CurrentlyInLevel || BossRooms.CurrentScene != _gatherScene || penitent == null ||
+            Time.timeScale <= 0f || Core.Input.HasBlocker("DOOR")) return;
+        _gatherScene = null;
+        if (Downed || Stuck || penitent.Status.Dead || BossRooms.IsFightRunning() ||
+            Core.Input.HasBlocker("CINEMATIC_MODE") || (_sceneBlocker != null && Core.Input.HasBlocker(_sceneBlocker))) return;
+        penitent.Teleport(_gatherPoint);
+        Log($"moved to the cutscene at {_gatherPoint}");
+    }
+
+    #endregion Boss cutscene gathering
+
     internal void OnBossFightStarted()
     {
+        _foughtScene = BossRooms.CurrentScene;
         _bossFight = true;
         SendState();
     }
@@ -556,6 +625,7 @@ public class CoopDeathManager
             _hasSafePosition = true;
         }
         UpdateFollow();
+        UpdateGather();
         UpdatePrompt(penitent);
 
         if (Downed) UpdateDowned(penitent);
@@ -799,6 +869,9 @@ public class CoopDeathManager
                 break;
             case LifeOp.Host:
                 _hostName = playerName;
+                break;
+            case LifeOp.Gather:
+                ReceiveGather(playerName, data, start);
                 break;
             case LifeOp.Rest:
                 OnWorldRest();

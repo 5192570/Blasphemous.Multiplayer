@@ -122,6 +122,16 @@ def stop(game, number):
         pass
 
 
+def note(player, text):
+    """Steam hides what its launch options print, so keep the outcome next to the build."""
+    folder = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "publish")
+    try:
+        with open(os.path.join(folder, f"pad360-p{player}.log"), "w") as log:
+            log.write(f"{time.strftime('%F %T')} {text}\n")
+    except OSError:
+        pass
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit("usage: pad360.py PLAYER COMMAND... | --wait PLAYER")
@@ -147,12 +157,14 @@ def main():
         event, js = nodes_of(virtual)
     except Exception as error:
         print(f"pad360: using pad.sh alone: {error}", file=sys.stderr)
+        note(player, f"using pad.sh alone: {error}")
         os.execv(PAD_SH, plain)
 
     game = subprocess.Popen(plain, start_new_session=True,
                             env={**os.environ, "PAD_EVENT": event, "PAD_JS": js})
     for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(number, lambda received, _: stop(game, received))
+    note(player, f"Xbox 360 stand-in running for {os.path.basename(path)}")
     forward(evdev, pad, player, virtual, game)
     virtual.close()
     sys.exit(game.returncode if game.returncode >= 0 else 128 - game.returncode)

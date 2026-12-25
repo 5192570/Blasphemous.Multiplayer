@@ -9,7 +9,7 @@
 # The server stays in this terminal. It stops by itself once both games are closed and nobody else
 # is connected; Esc stops it earlier, and the games keep running.
 # Its output is also kept in publish/server.log, until the next run.
-# Player 1's window goes top left and player 2's bottom right; for about 30 s they snap back if moved.
+# Player 1's window is put top left and player 2's bottom right, once; move them as you like after that.
 # Both copies get AcceptInputInBackground and AutoConnect switched on in their mod config.
 # Every path below can be overridden with an environment variable of the same name.
 set -euo pipefail
@@ -91,6 +91,8 @@ main() {
 
     # A copy started without its controller gets every input device (player 1) or none (player 2).
     step "Checking the controllers"
+    # Without this the pads are passed through as they are, with numbered button prompts.
+    [[ -w /dev/uinput ]] || echo "Warning: no write access to /dev/uinput, so the Xbox 360 stand-in cannot start. Try: sudo modprobe uinput"
     "$here/pad360.py" --wait 1
     "$here/pad360.py" --wait 2
 
@@ -169,16 +171,15 @@ place_windows() {
 
     # Positions are the game area without the frame: a 1 px border, and 35 px with the title bar.
     local border=1 title=35 width height
-    for (( i = 0; i < 30; i++ )); do
-        # The game can replace its window while it loads.
-        second="$(game_windows | grep -vx "$first" | tail -n 1 || true)"
-        [[ -n "$second" ]] || { sleep 2; continue; }
-        read -r width height < <(wmctrl -lG | awk -v id="$second" '$1 == id { print $5, $6 }') || return 0
-        wmctrl -ir "$first" -e "0,$(( left + border )),$(( top + title )),-1,-1" || return 0
-        wmctrl -ir "$second" -e "0,$(( right - width - border )),$(( bottom - height - border )),-1,-1" || return 0
-        sleep 2
-    done
+    # Once, after the game has settled: afterwards the windows are yours to move.
+    sleep 5
+    second="$(game_windows | grep -vx "$first" | tail -n 1 || true)"
+    [[ -n "$second" ]] || return 1
+    read -r width height < <(wmctrl -lG | awk -v id="$second" '$1 == id { print $5, $6 }') || return 1
+    wmctrl -ir "$first" -e "0,$(( left + border )),$(( top + title )),-1,-1" || return 1
+    wmctrl -ir "$second" -e "0,$(( right - width - border )),$(( bottom - height - border )),-1,-1" || return 1
     # For diagnosing a window that ended up elsewhere.
+    sleep 1
     { echo "area left=$left top=$top right=$right bottom=$bottom"; wmctrl -lG; } >"$repo/publish/windows.log" || true
 }
 

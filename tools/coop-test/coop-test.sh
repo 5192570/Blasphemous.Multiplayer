@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One-command two-player test on one Linux PC: git pull, build, copy the mod into player 1's game,
-# then start the server, player 1 (through Steam) and player 2.
+# then start the server, player 1 and player 2. Steam has to be running, with the game's launch options
+# left empty: this script starts both copies itself.
 #
 # Usage: tools/coop-test/coop-test.sh [--no-pull] [--no-launch]
 #   --no-pull    use the code as it is (offline, or with local edits)
@@ -26,6 +27,7 @@ main() {
     STEAM_APP_ID="${STEAM_APP_ID:-774361}"
     PORT="${PORT:-27051}"
     PLAYER1_TIMEOUT="${PLAYER1_TIMEOUT:-180}"
+    PADS_DIR="${PADS_DIR:-/dev/input/by-id}"
 
     local pull=1 launch=1 eightbitdo=0 arg
     for arg in "$@"; do
@@ -44,8 +46,13 @@ main() {
     [[ -x "$PLAYER2_START" ]] || die "player 2's start script was not found: $PLAYER2_START"
 
     # Replacing the mod under a running game, or keeping an old server, gives a mixed test.
-    if game_running; then die "Blasphemous is already running: close it first"; fi
-    if port_open; then die "something already listens on port $PORT: stop the old server first"; fi
+    [[ -x "$GAME_DIR/start_blas1_modded.sh" ]] || die "no start_blas1_modded.sh in $GAME_DIR"
+    if game_running; then
+        die "Blasphemous is already running. Close it, or end every copy with: pkill -f 'Blasphemous\.x86_64'"
+    fi
+    if port_open; then die "something already listens on port $PORT. End an old server with: pkill -f blas1mpserver"; fi
+    # Player 1 finds its Steam saves only while Steam runs.
+    pgrep -x steam >/dev/null || die "Steam is not running: start it first"
 
     cd "$repo"
     # The build rewrites this tracked file, which would block the next pull.
@@ -95,7 +102,7 @@ main() {
 
     # A copy started without its controller gets every input device (player 1) or none (player 2).
     step "Checking the controllers"
-    # Read by pad360.py, which player 1's Steam launch option starts.
+    # Read by pad360.py, which player 1 is started through.
     mkdir -p "$repo/publish"
     rm -f "$repo/publish/pad360-on" "$repo/publish/pad360-p1.log"
     if (( eightbitdo )); then
@@ -106,11 +113,12 @@ main() {
     conf="$(dirname "$PLAYER2_START")/pads.conf"
     for n in 1 2; do
         name="$(sed -n "s/^PLAYER${n}_PAD=//p" "$conf")"
-        if [[ -e "/dev/input/by-id/usb-$name-event-joystick" ]]; then
+        if [[ -n "$name" && -e "$PADS_DIR/usb-$name-event-joystick" ]]; then
             echo "Player $n's controller: $name"
         else
-            echo "Warning: player $n's controller ($name, in pads.conf) is not there. Connected now:"
-            ls /dev/input/by-id/ 2>/dev/null | grep -- '-event-joystick$' || echo "  none"
+            echo "Player $n's controller ($name, in $conf) is not there. Connected now:"
+            ls "$PADS_DIR" 2>/dev/null | grep -- '-event-joystick$' || echo "  none"
+            die "games not started: without its controller, player 1 would listen to both and player 2 to none"
         fi
     done
 
@@ -133,8 +141,10 @@ start_games() {
 
     started="$(mktemp)"
     trap 'rm -f "$started"' EXIT
-    step "Starting player 1 through Steam"
-    setsid steam "steam://rungameid/$STEAM_APP_ID" >/dev/null 2>&1 </dev/null &
+    # Started here, not through Steam, so nothing has to be set in Steam's launch options.
+    step "Starting player 1"
+    (cd "$GAME_DIR" && SteamAppId="$STEAM_APP_ID" SteamGameId="$STEAM_APP_ID" \
+        exec setsid "$here/pad360.py" 1 ./start_blas1_modded.sh) >"${TMPDIR:-/tmp}/blas-player1.log" 2>&1 </dev/null &
 
     # BepInEx starts a new log each run and writes this line once the mods are loaded.
     for (( i = 0; i < PLAYER1_TIMEOUT; i++ )); do
@@ -145,12 +155,13 @@ start_games() {
             : >"$started"
             setsid "$PLAYER2_START" >"${TMPDIR:-/tmp}/blas-player2.log" 2>&1 </dev/null &
             wait_for_player2 "$started"
+            report_games
             place_windows "$first" || echo "Note: the windows were not placed."
             return
         fi
         sleep 1
     done
-    die "player 1 did not load its mods within $PLAYER1_TIMEOUT s: player 2 not started (run $PLAYER2_START by hand)"
+    die "player 1 did not load its mods within $PLAYER1_TIMEOUT s: player 2 not started (see ${TMPDIR:-/tmp}/blas-player1.log)"
 }
 
 # Player 2 takes longer to start, and its window settles only once it has loaded.
@@ -162,6 +173,31 @@ wait_for_player2() {
         sleep 1
     done
     echo "Note: player 2 did not report that it loaded."
+}
+
+# Process IDs of the running games, found by what they execute (wrappers only name the game).
+game_pids() {
+    local p
+    for p in /proc/[0-9]*; do
+        if [[ "$(readlink "$p/exe" 2>/dev/null)" == */Blasphemous.x86_64 ]]; then echo "${p#/proc/}"; fi
+    done
+}
+
+# There must be exactly two games. What runs is kept in publish/games.log, for when there are not.
+report_games() {
+    local pids pid
+    pids="$(game_pids)"
+    for pid in $pids; do
+        echo "pid $pid, started by: $(ps -o ppid=,lstart= -p "$pid")"
+        echo "  folder: $(readlink "/proc/$pid/cwd" 2>/dev/null)"
+        echo "  command: $(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null)"
+    done >"$repo/publish/games.log" || true
+    pid="$(grep -c . <<<"$pids" || true)"
+    if [[ "$pid" == 2 ]]; then
+        echo "Two games are running."
+    else
+        echo "Warning: $pid games are running instead of 2. Details: $repo/publish/games.log"
+    fi
 }
 
 # IDs of the game's windows (the server's terminal has a longer title).
@@ -235,7 +271,7 @@ stop_server_after_games() {
     done
 }
 
-game_running() { pgrep -f 'Blasphemous\.x86_64' >/dev/null; }
+game_running() { [[ -n "$(game_pids)" ]]; }
 anyone_connected() { [[ -n "$(ss -Htn state established "sport = :$PORT" 2>/dev/null)" ]]; }
 port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
 step() { printf '\n==> %s\n' "$*"; }

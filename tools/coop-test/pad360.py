@@ -9,7 +9,7 @@ It is opt-in: only for player 1, only while publish/pad360-on exists (coop-test.
 for 2dc8:3106. Everything else, and any problem here, is plain pad.sh.
 Needs python3-evdev and write access to /dev/uinput. The outcome is kept in publish/pad360-p1.log.
 
-Steam launch option:  /path/to/tools/coop-test/pad360.py 1 ./start_blas1_modded.sh # %command%
+coop-test.sh starts player 1 through this, so Steam needs no launch option.
 COOP_DIR is the folder with pad.sh and pads.conf; PAD_SOURCE overrides the controller, for tests.
 """
 import glob
@@ -131,7 +131,10 @@ def main():
         sys.exit("usage: pad360.py PLAYER COMMAND...")
     player, command = sys.argv[1], sys.argv[2:]
     plain = [PAD_SH, player, *command]
-    if player != "1" or not os.path.exists(os.path.join(PUBLISH, "pad360-on")):
+    if player != "1":
+        os.execv(PAD_SH, plain)
+    if not os.path.exists(os.path.join(PUBLISH, "pad360-on")):
+        note(player, "using pad.sh alone: started without --8bitdo")
         os.execv(PAD_SH, plain)
     try:
         import evdev

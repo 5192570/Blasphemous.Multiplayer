@@ -39,4 +39,8 @@ public enum NetworkType
     EnemyPropEvent = 29,
     // Co-op death: life states, revive and game over (first payload byte is a LifeOp).
     PlayerLife = 30,
+    // Server to a new player: how often each enemy has died this session, so its enemies count on from there.
+    EnemyDeathCounts = 31,
+    // The scene host tells a player who enters its scene which enemies are alive and which are dead.
+    EnemyRoster = 32,
 }

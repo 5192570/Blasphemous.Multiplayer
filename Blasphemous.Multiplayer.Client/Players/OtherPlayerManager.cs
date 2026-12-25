@@ -363,6 +363,7 @@ namespace Blasphemous.Multiplayer.Client.Players
                 AddActivePlayer(playerName);
 
             Main.Multiplayer.MapManager.QueueMapUpdate();
+            ProgressSync.EnemyRosterSync.OnPlayerEntered(playerName, scene);
         }
 
         public void ReceiveLeaveScene(string playerName)

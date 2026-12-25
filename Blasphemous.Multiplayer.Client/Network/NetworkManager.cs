@@ -238,6 +238,8 @@ namespace Blasphemous.Multiplayer.Client.Network
                 case NetworkType.WorldReset: ReceiveWorldReset(messageData); break;
                 case NetworkType.BreakableBroken: ReceiveBreakableBroken(messageData); break;
                 case NetworkType.EnemyDeath: ReceiveEnemyDeath(messageData); break;
+                case NetworkType.EnemyDeathCounts: ReceiveEnemyDeathCounts(messageData); break;
+                case NetworkType.EnemyRoster: ReceiveEnemyRoster(messageData); break;
                 case NetworkType.EnemyDamageReport: ReceiveEnemyDamageReport(messageData); break;
                 case NetworkType.EnemyStateReport: ReceiveEnemyStateReport(messageData); break;
                 case NetworkType.EnemyHit: ReceiveEnemyHit(messageData); break;
@@ -818,6 +820,50 @@ namespace Blasphemous.Multiplayer.Client.Network
                 }
             }
             catch (Exception ex) { ModLog.Warn($"Ignored malformed WheelCarrier execution packet: {ex.GetType().Name}: {ex.Message}"); }
+        }
+
+        // Sent by the server right after the intro, before anything about enemies.
+        private void ReceiveEnemyDeathCounts(byte[] data)
+        {
+            using (MemoryStream stream = new MemoryStream(data))
+            using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+            {
+                int count = reader.ReadInt32();
+                for (int i = 0; i < count; i++)
+                    EnemyDeathSyncManager.ReceiveDeathCount(reader.ReadString(), reader.ReadString(), reader.ReadInt32());
+            }
+            EnemySyncManager.RefreshIdentities();
+        }
+
+        internal void SendEnemyRoster(string targetPlayerName, string sceneName, long epoch, List<EnemyRosterSync.Entry> entries)
+        {
+            if (!IsConnected) return;
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8))
+            {
+                writer.Write(targetPlayerName); writer.Write(sceneName); writer.Write(epoch); writer.Write(entries.Count);
+                foreach (EnemyRosterSync.Entry entry in entries)
+                {
+                    writer.Write(entry.SpawnPointId); writer.Write(entry.Generation); writer.Write(entry.Alive);
+                }
+                QueueMesssage(stream.ToArray(), NetworkType.EnemyRoster);
+            }
+        }
+
+        private void ReceiveEnemyRoster(byte[] data)
+        {
+            int offset = ExtractNameFromData(data, out string sourcePlayerName);
+            string sceneName; long epoch;
+            List<EnemyRosterSync.Entry> entries = new List<EnemyRosterSync.Entry>();
+            using (MemoryStream stream = new MemoryStream(data, offset, data.Length - offset))
+            using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+            {
+                reader.ReadString(); sceneName = reader.ReadString(); epoch = reader.ReadInt64();
+                int count = reader.ReadInt32();
+                for (int i = 0; i < count; i++)
+                    entries.Add(new EnemyRosterSync.Entry(reader.ReadString(), reader.ReadInt32(), reader.ReadBoolean()));
+            }
+            EnemyRosterSync.Apply(sourcePlayerName, sceneName, epoch, entries);
         }
 
         public void SendEnemyHeadSpawn(string sceneName, string throwerId, int generation, long epoch, string headId, Vector2 position)

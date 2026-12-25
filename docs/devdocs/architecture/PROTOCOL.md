@@ -1,6 +1,6 @@
 # Protocol
 
-Current version: **23** (`Blasphemous.Multiplayer.Common/Protocol.cs`). Client and server must match: **rebuild the server after pulling a version bump.**
+Current version: **24** (`Blasphemous.Multiplayer.Common/Protocol.cs`). Client and server must match: **rebuild the server after pulling a version bump.**
 
 ## Message types (`Enums/NetworkType.cs`)
 
@@ -24,8 +24,10 @@ Base mod messages (0–13: position, animation, direction, scenes, skin, team, c
 | 28 | `EnemyHeadSpawn` | authority → scene | a head thrower's head, with its ID |
 | 29 | `EnemyPropEvent` | both | enemy-dropped objects: op 0 spawned (authority), 1 broken (anyone), 2 guarded (legionary spin) |
 | 30 | `PlayerLife` | both | co-op death: life state, revive progress, revive, Prie Dieu rest, game over, boss room entry, host ([DEATH.md](DEATH.md)) |
+| 31 | `EnemyDeathCounts` | server → new player | how often each enemy has died, sent right after the intro (also when empty) |
+| 32 | `EnemyRoster` | authority → one player | which enemies of the room are alive or dead, sent when that player enters it (`EnemyRosterSync`) |
 
-Every enemy message identifies the enemy by scene, a spawn ID string, generation, epoch and revision. The server never interprets the spawn ID; it checks scene, authority and epoch.
+Every enemy message identifies the enemy by scene, a spawn ID string, generation, epoch and revision. The server never interprets the spawn ID; it checks scene, authority and epoch. It does count committed deaths per scene and ID: a client counts generations itself, from zero, so one that joins later is given the counts. The counts are cleared when the last player leaves.
 
 ## Version history (from the docs; earlier bumps are in git history)
 
@@ -39,3 +41,4 @@ Every enemy message identifies the enemy by scene, a spawn ID string, generation
 | 21 | `EnemyPropEvent` op 2: a guest's guard of the legionary's spin |
 | 22 | `PlayerLife` (30): co-op death |
 | 23 | `PlayerLife` ops 5 and 6: boss room entry and the host |
+| 24 | `EnemyDeathCounts` (31) and `EnemyRoster` (32): a game that rejoins matches the running session |

@@ -38,6 +38,8 @@ internal static class EnemySyncManager
         { typeof(Gameplay.GameControllers.Bosses.ElderBrother.ElderBrother), typeof(ElderBrotherEnemySyncHandler) },
         // Second boss (Ten Piedad): attacks, roots and thorns relayed as prop events.
         { typeof(Gameplay.GameControllers.Bosses.PietyMonster.PietyMonster), typeof(PietyMonsterEnemySyncHandler) },
+        // The later bosses replay the host's attacks (BossReplayHandler, architecture/BOSS_REPLAY.md).
+        { typeof(Gameplay.GameControllers.Bosses.TresAngustias.TresAngustiasMaster), typeof(TresAngustiasEnemySyncHandler) },
         // Floating wraith (BellGhostVariant_B, EV03): fade as SpecialState, shots replayed per copy.
         { typeof(Gameplay.GameControllers.Enemies.BellGhost.BellGhost), typeof(BellGhostEnemySyncHandler) },
         // WaxCrawler also backs the mud crawler prefab variants (MudCrawlerAudio).

@@ -149,6 +149,16 @@ internal static class EnemySyncManager
         EnemyTierProbe.DescribeExisting();
     }
 
+    /// <summary>The death counts changed under enemies that already stand in the room.</summary>
+    internal static void RefreshIdentities()
+    {
+        foreach (Entity entity in Entity.LivingEntities)
+        {
+            EnemySync sync = entity == null ? null : entity.GetComponent<EnemySync>();
+            if (sync != null) sync.RefreshIdentity();
+        }
+    }
+
     private static void OnEntityStarted(Entity entity) => Attach(entity);
 
     internal static bool IsConnected =>

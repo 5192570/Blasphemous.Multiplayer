@@ -201,9 +201,18 @@ Ghost knight: Graveyard of the Peaks (`D03Z03`). Portrait and golden corpse: Lib
 - [ ] CA.1 The chain lunges at about the same moment on both screens, toward either player. CA.2 It dies once.
 - [ ] HT.1 The turret appears and fires for either player on both screens. HT.2 It dies once and its barrier goes on both.
 
+## Open: rejoining a running session ([architecture/PROTOCOL.md](architecture/PROTOCOL.md), `EnemyRosterSync`)
+
+Protocol 24: rebuild the server.
+
+- [ ] RJ.1 Kill an enemy, rest at a Prie Dieu so it returns, then restart one game and join again. In that room it moves, hits and dies on both screens.
+- [ ] RJ.2 Restart one game while some enemies are dead, and walk into the other player's room: those enemies fall dead at once instead of standing still.
+- [ ] RJ.3 The restarted player goes ahead into a room the other had cleared. The other follows and sees the same living enemies.
+- [ ] RJ.4 Without restarting, walk through a few rooms behind each other: nothing dies or appears on entering.
+
 ## Open: co-op death ([architecture/DEATH.md](architecture/DEATH.md))
 
-Protocol 23: rebuild the server. `dbg immortal off` first. The console command `kill` is a quick way to die.
+`dbg immortal off` first. The console command `kill` is a quick way to die.
 
 - [x] D.1 One player dies with the other alive: the body stays down on both screens, no death screen, enemies go for the other player. **Passed (user, 25 December).**
 - [x] D.2 Revive: hold Interact by the body for 5 s; it gets up with half HP. Letting go holds the bar, then drains it. **Passed (user, 25 December).**

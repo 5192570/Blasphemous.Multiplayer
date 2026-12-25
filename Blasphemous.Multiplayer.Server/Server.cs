@@ -19,6 +19,8 @@ public class Server
     private SimpleTcpServer server;
     private Dictionary<string, PlayerInfo> connectedPlayers;
     private readonly List<string> _connectionOrder = new List<string>();
+    // How often each enemy has died since the first player joined, by scene and enemy.
+    private readonly Dictionary<(string scene, string enemy), int> _enemyDeaths = new Dictionary<(string scene, string enemy), int>();
     // SimpleTCP listens on every local address with a thread of its own, so a player on localhost and one on the
     // LAN arrive on different threads. Everything they bring in is handled one at a time.
     private readonly object _receiveLock = new object();
@@ -61,6 +63,7 @@ public class Server
     {
         connectedPlayers = new Dictionary<string, PlayerInfo>();
         _connectionOrder.Clear();
+        _enemyDeaths.Clear();
         _receiveBuffers.Clear();
         _bossScene = null;
         _bossEntry = null;
@@ -160,6 +163,7 @@ public class Server
                 case NetworkType.Ping:          ReceivePing(e.ip, data); break;
                 case NetworkType.WorldReset:   receivePlayerWorldReset(e.ip, data); break;
                 case NetworkType.EnemyDeath:   receivePlayerEnemyDeath(e.ip, data); break;
+                case NetworkType.EnemyRoster:  receivePlayerEnemyRoster(e.ip, data); break;
                 case NetworkType.EnemyHealth:  Logger.Warn("Ignored legacy non-authoritative enemy health packet"); break;
                 case NetworkType.EnemyHit:     receivePlayerEnemyHit(e.ip, data); break;
                 case NetworkType.EnemyDamageReport: receivePlayerEnemyDamageReport(e.ip, data); break;
@@ -211,6 +215,9 @@ public class Server
         List<SceneAuthorityManager.Update> sceneUpdates = _sceneAuthority.Leave(e.ip);
         connectedPlayers.Remove(e.ip);
         _connectionOrder.Remove(e.ip);
+        // Everyone who joins from here on starts at zero together.
+        if (connectedPlayers.Count == 0)
+            _enemyDeaths.Clear();
         ApplySceneAuthorityUpdates(sceneUpdates);
         // The last living player may have just left.
         CheckGameOver();
@@ -671,6 +678,7 @@ public class Server
 
         sendPlayerConnection(playerIp, true);
         sendPlayerIntro(playerIp, RefusalType.Accepted);
+        SendEnemyDeathCounts(playerIp);
         BroadcastHost();
         BroadcastDiagnosticCollectorAssignment();
         if (collectorAssigned)
@@ -958,12 +966,12 @@ public class Server
         if (data == null || data.Length == 0) return;
         try
         {
-            string sceneName; long epoch;
+            string sceneName; string spawnPointId; int generation; long epoch;
             using (MemoryStream stream = new MemoryStream(data))
             using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
             {
-                sceneName = reader.ReadString(); string spawnPointId = reader.ReadString();
-                int generation = reader.ReadInt32(); epoch = reader.ReadInt64(); long revision = reader.ReadInt64();
+                sceneName = reader.ReadString(); spawnPointId = reader.ReadString();
+                generation = reader.ReadInt32(); epoch = reader.ReadInt64(); long revision = reader.ReadInt64();
                 if (stream.Position != stream.Length || string.IsNullOrEmpty(sceneName) || string.IsNullOrEmpty(spawnPointId) || generation < 0 || epoch < 0 || revision < 0) return;
             }
             PlayerInfo current = getCurrentPlayer(playerIp);
@@ -972,11 +980,59 @@ public class Server
                 Logger.Warn($"Rejected enemy death from non-authority or stale epoch: player={current?.name}, scene={sceneName}, epoch={epoch}");
                 return;
             }
+            // The dying enemy's number is how often it died before.
+            _enemyDeaths[(sceneName, spawnPointId)] = generation + 1;
             // Host-committed deaths are world state and must reach players in every scene.
             foreach (string ip in connectedPlayers.Keys)
                 if (playerIp != ip) Send(ip, data, NetworkType.EnemyDeath);
         }
         catch (Exception ex) { Logger.Warn($"Ignored malformed enemy death packet: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    // Every client counts an enemy's deaths to tell its lives apart and refuses messages about another life.
+    // A new player missed the earlier ones. Sent even when empty: enemies already loaded then start over too.
+    private void SendEnemyDeathCounts(string playerIp)
+    {
+        const int EntriesPerMessage = 100;
+        int sent = 0;
+        do
+        {
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream, Encoding.UTF8))
+            {
+                List<KeyValuePair<(string scene, string enemy), int>> entries = _enemyDeaths.Skip(sent).Take(EntriesPerMessage).ToList();
+                writer.Write(entries.Count);
+                foreach (KeyValuePair<(string scene, string enemy), int> entry in entries)
+                {
+                    writer.Write(entry.Key.scene); writer.Write(entry.Key.enemy); writer.Write(entry.Value);
+                }
+                Send(playerIp, stream.ToArray(), NetworkType.EnemyDeathCounts);
+            }
+            sent += EntriesPerMessage;
+        }
+        while (sent < _enemyDeaths.Count);
+    }
+
+    // The scene host's list of living and dead enemies, for one player who has just entered.
+    private void receivePlayerEnemyRoster(string playerIp, byte[] data)
+    {
+        string targetName; string sceneName; long epoch;
+        using (MemoryStream stream = new MemoryStream(data))
+        using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8))
+        {
+            targetName = reader.ReadString(); sceneName = reader.ReadString(); epoch = reader.ReadInt64();
+        }
+        PlayerInfo sender = getCurrentPlayer(playerIp);
+        if (sender.sceneName != sceneName || !_sceneAuthority.IsHost(playerIp, sceneName, epoch))
+        {
+            Logger.Warn($"Rejected enemy roster from non-authority or stale epoch: player={sender.name}, scene={sceneName}, epoch={epoch}");
+            return;
+        }
+        List<byte> routed = addPlayerNameToData(sender.name);
+        routed.AddRange(data);
+        foreach (KeyValuePair<string, PlayerInfo> pair in connectedPlayers)
+            if (pair.Key != playerIp && pair.Value.name == targetName && pair.Value.sceneName == sceneName)
+                Send(pair.Key, routed.ToArray(), NetworkType.EnemyRoster);
     }
 
     // A follower reports the resolved local hit; the server routes it only to the assigned scene host.

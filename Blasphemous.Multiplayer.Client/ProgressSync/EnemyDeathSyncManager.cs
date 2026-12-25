@@ -823,7 +823,7 @@ public static class EnemyDeathSyncManager
         ApplyNativeRemoteDeath(sceneName, spawnPointId, generation, enemy);
     }
 
-    private static void ApplyNativeRemoteDeath(string sceneName, string spawnPointId, int generation, Enemy enemy)
+    internal static void ApplyNativeRemoteDeath(string sceneName, string spawnPointId, int generation, Enemy enemy)
     {
         if (enemy == null || enemy.Status.Dead)
             return;
@@ -967,6 +967,18 @@ public static class EnemyDeathSyncManager
         return sceneName + "::" + spawnPointId + "::" + generation + "::" + epoch;
     }
 
+    internal static int GetGeneration(string sceneName, string spawnPointId) => GetGeneration(MakeGenerationKey(sceneName, spawnPointId));
+
+    internal static void ForgetPendingDeath(string sceneName, string spawnPointId) =>
+        pendingRemoteDeaths.Remove(MakeGenerationKey(sceneName, spawnPointId));
+
+    /// <summary>The server's death counts, received on joining: this client's own count starts at zero.</summary>
+    internal static void ReceiveDeathCount(string sceneName, string spawnPointId, int count)
+    {
+        string key = MakeGenerationKey(sceneName, spawnPointId);
+        if (count > GetGeneration(key)) generations[key] = count;
+    }
+
     private static string MakeGenerationKey(string sceneName, string spawnPointId)
     {
         return sceneName + "::" + spawnPointId;
@@ -1098,7 +1110,7 @@ public static class EnemyDeathSyncManager
         return true;
     }
 
-    private static bool TryFindSpawnPoint(string sceneName, string identity, out EnemySpawnPoint match)
+    internal static bool TryFindSpawnPoint(string sceneName, string identity, out EnemySpawnPoint match)
     {
         match = null;
         if (string.IsNullOrEmpty(identity)) return false;
@@ -1123,7 +1135,7 @@ public static class EnemyDeathSyncManager
         return spawnPointsByIdentity.TryGetValue(identity, out match) && match != null;
     }
 
-    private static string BuildSpawnPointId(EnemySpawnPoint point)
+    internal static string BuildSpawnPointId(EnemySpawnPoint point)
     {
         Vector3 position = point.Position;
         string entityName = point.EntityName ?? string.Empty;

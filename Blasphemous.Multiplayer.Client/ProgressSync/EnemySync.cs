@@ -232,7 +232,7 @@ public sealed class EnemySync : MonoBehaviour
         if (maximumHealth > 0f) _enemy.SetHealth(Mathf.Min(currentHealth, maximumHealth));
     }
 
-    private void RefreshIdentity()
+    internal void RefreshIdentity()
     {
         string previousIdentity = _sceneName + "::" + _spawnPointId + "::" + _generation;
         if (EnemyDeathSyncManager.TryGetSyncIdentity(_enemy, out string scene, out string spawn, out int generation))

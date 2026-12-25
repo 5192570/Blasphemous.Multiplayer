@@ -182,10 +182,13 @@ internal static class FloatingLadyFollowerBehaviourPatch
 [HarmonyPatch]
 internal static class FloatingLadyFollowerIdlePatch
 {
+    // StateMachineBehaviour has two OnStateEnter overloads, so the parameters must be named
+    private static readonly System.Type[] StateArguments = new[] { typeof(Animator), typeof(AnimatorStateInfo), typeof(int) };
+
     private static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
     {
-        yield return AccessTools.Method(typeof(MeltedLadyIdleBehaviour), "OnStateEnter");
-        yield return AccessTools.Method(typeof(InkLadyIdleBehaviour), "OnStateEnter");
+        yield return AccessTools.Method(typeof(MeltedLadyIdleBehaviour), "OnStateEnter", StateArguments);
+        yield return AccessTools.Method(typeof(InkLadyIdleBehaviour), "OnStateEnter", StateArguments);
     }
 
     [HarmonyPrefix]

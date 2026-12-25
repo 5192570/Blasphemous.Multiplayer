@@ -50,6 +50,7 @@ public class CoopDeathManager
     private bool _bossFight;
     // Normalized time of the held last frame of a death.
     private const float HeldTime = 0.98f;
+    private const float HurtSettleSeconds = 1f;
     private bool _poseHeld;
     private int _deathState;
     private readonly DeathAnimationPlayer _rising = new DeathAnimationPlayer();
@@ -678,7 +679,8 @@ public class CoopDeathManager
             _rising.Record(penitent.SpriteRenderer.sprite);
             if (state.normalizedTime >= 0.95f) FreezeDeath(animator);
         }
-        else if (_deathState != 0)
+        // The killing hit's own hurt animation can cut the fall off at once: then start it again.
+        else if (_deathState != 0 && Time.time - _downedTime > HurtSettleSeconds)
         {
             Log("death animation ended before it could be held");
             FreezeDeath(animator);
@@ -696,6 +698,9 @@ public class CoopDeathManager
         animator.Update(0f);
         animator.enabled = false;
         _poseHeld = true;
+        // The frozen animator is never read again, so the death is announced here.
+        Main.Multiplayer.NetworkManager.SendAnimation(
+            (byte)System.Array.FindIndex(Data.AnimationStates.animations, x => x.name == "Death"));
         _rising.Record(Core.Logic.Penitent.SpriteRenderer.sprite);
     }
 

@@ -38,6 +38,8 @@ Nobody may be anywhere but the boss room while its fight runs. Code: `Coop/BossR
 
 A revive shows the sprites of the death backwards over a second (`Coop/DeathAnimationPlayer.cs`), animator off and input blocked: scrubbing the animator backwards fired its sound every frame (seen in game). A proof of concept the user asked for. The reviver sees it on the teammate's puppet; a third player sees them pop up.
 
+A puppet of a downed player is kept lying by its life state, whatever animation arrives: seen standing in game after an enemy kill, where the hit's hurt animation cut the death off (log: "death animation ended before it could be held") and the death was never sent.
+
 ## Debug commands
 
 `kill player` downs. `kill player prieudieu` goes straight to the shrine, spending no self-resurrection charge. `kill all` acts on the game it is typed in: its enemies die and its own player is downed (the game's own command throws on the player, so the mod handles the player separately).

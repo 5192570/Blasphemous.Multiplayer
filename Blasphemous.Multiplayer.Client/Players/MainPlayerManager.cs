@@ -58,7 +58,11 @@ namespace Blasphemous.Multiplayer.Client.Players
         public void SendAllLocationData()
         {
             Main.Multiplayer.NetworkManager.SendPosition(lastPosition = CurrentPosition);
-            Main.Multiplayer.NetworkManager.SendAnimation(lastAnimation = 0);
+            // A downed body sends its death, not "idle": the receiver would stand it up.
+            lastAnimation = Coop.CoopDeathAccess.LocalDowned
+                ? (byte)System.Array.FindIndex(AnimationStates.animations, x => x.name == "Death")
+                : (byte)0;
+            Main.Multiplayer.NetworkManager.SendAnimation(lastAnimation);
             Main.Multiplayer.NetworkManager.SendDirection(lastDirection = CurrentDirection);
         }
 

@@ -22,6 +22,7 @@ public sealed class GoldenCorpseEnemySyncHandler : EnemySyncHandler
     private const byte Awake = 1;
     private const byte Napping = 2;
     private int _mirrored = -1;
+    private bool _wasAwake;
 
     protected override void OnAttach() => _corpse = Enemy as Gameplay.GameControllers.Enemies.GoldenCorpse.GoldenCorpse;
 
@@ -43,8 +44,15 @@ public sealed class GoldenCorpseEnemySyncHandler : EnemySyncHandler
             _corpse.Behaviour.StopBehaviour();
             _corpse.Behaviour.StopMovement();
         }
-        else if (wasFollower && !IsDead && _corpse.Behaviour.isAwake && !_corpse.Behaviour.isNapping)
-            _corpse.Behaviour.StartBehaviour();
+        else if (wasFollower && !IsDead)
+        {
+            if (_corpse.Behaviour.isAwake)
+            {
+                if (!_corpse.Behaviour.isNapping) _corpse.Behaviour.StartBehaviour();
+            }
+            // Every copy is a follower until the server names the host, which cancelled its own wake-up call.
+            else if (_corpse.Behaviour.startAwaken && !_wasAwake) _corpse.Behaviour.Invoke("Awaken", 1f);
+        }
     }
 
     internal override void SetTarget(GameObject target)
@@ -82,6 +90,7 @@ public sealed class GoldenCorpseEnemySyncHandler : EnemySyncHandler
         if (_isAuthority || IsDead || state == _mirrored || _corpse.Behaviour == null || _corpse.AnimatorInyector == null) return;
         _mirrored = state;
         _corpse.Behaviour.isAwake = (state & Awake) != 0;
+        _wasAwake |= _corpse.Behaviour.isAwake;
         _corpse.Behaviour.isNapping = (state & Napping) != 0;
         if (_corpse.Animator != null) _corpse.Animator.speed = 1f;
         if (_corpse.Behaviour.isAwake && !_corpse.Behaviour.isNapping)
